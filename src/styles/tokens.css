@@ -1,0 +1,122 @@
+/* Tokens de DESIGN.md §5. Ningún otro archivo escribe colores, fuentes ni tamaños literales. */
+@font-face { font-family: "Sora"; font-weight: 400; font-display: swap; src: url("/fuentes/sora-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Sora"; font-weight: 600; font-display: swap; src: url("/fuentes/sora-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Big Shoulders Display"; font-weight: 900; font-display: swap; src: url("/fuentes/big-shoulders-display-latin-900-normal.woff2") format("woff2"); }
+
+:root {
+  --color-fondo: #F6F3FB;
+  --color-superficie: #FFFFFF;
+  --color-superficie-alta: #EDE8F7;
+  --color-borde: #DCD5E8;
+  --color-borde-control: #7A7285;
+  --color-texto: #0B0612;
+  --color-texto-suave: #5D5568;
+  --color-acento: #5B2BB5;
+  --color-sobre-acento: #FFFFFF;
+  --color-franja: #050307;
+  --color-sobre-franja: #FFFFFF;
+  --color-sobre-franja-suave: #B8AFC8;
+  --color-acento-franja: #5CF000;
+  --color-riel-franja: #2A2236;
+
+  --color-no-asignado-fondo: #ECEAF0;
+  --color-no-asignado: #4A4358;
+  --color-pendiente: #5B2BB5;
+  --color-sobre-pendiente: #FFFFFF;
+  --color-en-ejecucion: #5CF000;
+  --color-sobre-en-ejecucion: #0B0612;
+  --color-completada: #1E6B3A;
+  --color-sobre-completada: #FFFFFF;
+  --color-vencida: #B3261E;
+  --color-sobre-vencida: #FFFFFF;
+
+  --color-por-vencer: #FFC857;
+  --color-atencion: #FFC857;
+  --color-sobre-aviso: #0B0612;
+  --color-en-edicion: #EDE8F7;
+  --color-urgente: #0B0612;
+  --color-sobre-urgente: #FFFFFF;
+  --color-sin-responsables: #EDE8F7;
+
+  --fuente-texto: "Sora", "Segoe UI", system-ui, sans-serif;
+  --fuente-titulo: "Big Shoulders Display", "Arial Narrow", sans-serif;
+
+  --texto-titulo: 32px;
+  --texto-cifra: 48px;
+  --texto-seccion: 18px;
+  --texto-base: 16px;
+  --texto-pequeno: 14px;
+  --texto-etiqueta: 14px;
+  --texto-navegacion: 12px;
+
+  --espacio-1: 4px; --espacio-2: 8px; --espacio-3: 12px; --espacio-4: 16px;
+  --espacio-5: 24px; --espacio-6: 32px; --espacio-7: 48px; --espacio-8: 64px;
+
+  --radio-control: 14px;
+  --radio-ventana: 20px;
+  --radio-casilla: 8px;
+  --radio-pildora: 999px;
+  --borde: 1px solid;
+  --borde-estado: 4px;
+  --alto-tactil: 44px;
+  --alto-boton: 48px;
+
+  --curva: cubic-bezier(0.16, 1, 0.3, 1);
+  --duracion-rapida: 120ms;
+  --duracion-media: 200ms;
+  --pulso: 1400ms;
+}
+
+[data-tema="oscuro"] {
+  --color-fondo: #0E0A16;
+  --color-superficie: #17111F;
+  --color-superficie-alta: #231A30;
+  --color-borde: #3A2F4A;
+  --color-borde-control: #8F86A0;
+  --color-texto: #F5F2FA;
+  --color-texto-suave: #B8AFC8;
+  --color-acento: #B794FF;
+  --color-sobre-acento: #0B0612;
+  --color-no-asignado-fondo: #2A2236;
+  --color-no-asignado: #CFC6DD;
+  --color-pendiente: #B794FF;
+  --color-sobre-pendiente: #0B0612;
+  --color-completada: #52D982;
+  --color-sobre-completada: #0B0612;
+  --color-vencida: #FF6B61;
+  --color-sobre-vencida: #0B0612;
+  --color-en-edicion: #231A30;
+  --color-urgente: #F5F2FA;
+  --color-sobre-urgente: #0B0612;
+  --color-sin-responsables: #231A30;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]):not([data-tema="oscuro"]) {
+    --color-fondo: #0E0A16;
+    --color-superficie: #17111F;
+    --color-superficie-alta: #231A30;
+    --color-borde: #3A2F4A;
+    --color-borde-control: #8F86A0;
+    --color-texto: #F5F2FA;
+    --color-texto-suave: #B8AFC8;
+    --color-acento: #B794FF;
+    --color-sobre-acento: #0B0612;
+    --color-no-asignado-fondo: #2A2236;
+    --color-no-asignado: #CFC6DD;
+    --color-pendiente: #B794FF;
+    --color-sobre-pendiente: #0B0612;
+    --color-completada: #52D982;
+    --color-sobre-completada: #0B0612;
+    --color-vencida: #FF6B61;
+    --color-sobre-vencida: #0B0612;
+    --color-en-edicion: #231A30;
+    --color-urgente: #F5F2FA;
+    --color-sobre-urgente: #0B0612;
+    --color-sin-responsables: #231A30;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --duracion-rapida: 0ms; --duracion-media: 0ms; --pulso: 0ms; }
+}
