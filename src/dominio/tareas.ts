@@ -148,12 +148,13 @@ export function estaBloqueada(t: Tarea, ahora: number): boolean {
 
 // R29: avisar si el estudiante ya tiene otra tarea que vence a la misma hora.
 export function choqueDeHora(tareas: Tarea[], usuarioId: string, vence: string, ahora: number): Tarea | undefined {
-  const hora = new Date(vence).getTime()
+  const minuto = (iso: string) => Math.floor(new Date(iso).getTime() / 60000) // las tareas se crean con precisión de minuto
+  const hora = minuto(vence)
   return tareas.find(
     (t) =>
       t.responsables.includes(usuarioId) &&
       estadoDe(t, ahora) !== 'completada' &&
-      new Date(t.vence).getTime() === hora,
+      minuto(t.vence) === hora,
   )
 }
 

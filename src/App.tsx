@@ -44,6 +44,8 @@ export function App() {
   const [tema, setTema] = useState<Tema>(() => (localStorage.getItem('i2h-tema') as Tema) || 'auto')
   const ahora = useAhora()
   const conectado = useConexion()
+  const [cargando, setCargando] = useState(true)
+  useEffect(() => { const id = setTimeout(() => setCargando(false), 350); return () => clearTimeout(id) }, [])
 
   useEffect(() => { try { localStorage.setItem(CLAVE, JSON.stringify(tareas)) } catch { /* ignorar */ } }, [tareas])
   useEffect(() => {
@@ -55,6 +57,7 @@ export function App() {
   const actualizar = (t: Tarea) => setTareas((ts) => ts.map((x) => (x.id === t.id ? t : x)))
   const reiniciar = () => setTareas(tareasIniciales(Date.now()))
 
+  if (cargando) return <Cargando />
   if (!usuario) return <Entrada onEntrar={setUsuario} />
   const comun = { tareas, ahora, conectado, usuario, tema, setTema, salir: () => setUsuario(null), reiniciar }
   return usuario.perfil === 'staff'
@@ -65,6 +68,17 @@ export function App() {
 interface Comun {
   tareas: Tarea[]; ahora: number; conectado: boolean; usuario: Usuario
   tema: Tema; setTema: (t: Tema) => void; salir: () => void; reiniciar: () => void
+}
+
+function Cargando() {
+  return (
+    <div className="app" aria-busy="true">
+      <Franja detalle="Cargando" />
+      <main className="contenido">
+        <div className="esqueleto" /><div className="esqueleto" /><div className="esqueleto" />
+      </main>
+    </div>
+  )
 }
 
 function Franja({ detalle }: { detalle: string }) {
@@ -197,13 +211,13 @@ function DetalleStaff({ c, t, volver }: { c: Comun & { actualizar: (t: Tarea) =>
       {exito && <Aviso tipo="exito" icono="exito">Tarea finalizada. ¡Buen trabajo!</Aviso>}
       <div className="tarjeta">
         <div className="fila"><Insignia estado={e} />{t.urgente && <Marca tipo="urgente" />}</div>
-        <h1 style={{ fontSize: 28 }}>{t.titulo}</h1>
+        <h1 className="titulo-detalle">{t.titulo}</h1>
         <p className="suave">{t.lugar} · {formatoHora(t.vence)}</p>
         <p className={esPorVencer(t, c.ahora) ? 'negrita' : 'suave'}>{textoRestante(t, c.ahora)}</p>
         {t.ejecutaPor && t.ejecutaPor !== c.usuario.id && e === 'enEjecucion' &&
           <p className="suave">Ejecuta: {USUARIOS.find((u) => u.id === t.ejecutaPor)?.nombre}</p>}
         {companeros.map((u) => (
-          <p key={u.id} className="suave">Con {u.nombre}: <a href={`tel:${u.telefono}`} style={{ color: 'var(--color-acento)' }}>{u.telefono}</a></p>
+          <p key={u.id} className="suave">Con {u.nombre}: <a className="enlace-tel" href={`tel:${u.telefono}`}>{u.telefono}</a></p>
         ))}
       </div>
 
@@ -236,7 +250,7 @@ function DetalleStaff({ c, t, volver }: { c: Comun & { actualizar: (t: Tarea) =>
               onChange={(ev) => c.actualizar({ ...t, observaciones: ev.target.value })} />
           </div>
           <button className="boton primario" disabled={!puedeFinalizar(t) || bloqueado} onClick={() => setConfirmar(true)}>Finalizar tarea</button>
-          {!puedeFinalizar(t) && <p className="suave">Marca todos los pasos para poder finalizar.</p>}
+          {!puedeFinalizar(t) && <p className="suave">Faltan {t.pasos.length - hechos} {t.pasos.length - hechos === 1 ? 'paso' : 'pasos'} para poder finalizar.</p>}
         </>
       )}
       {confirmar && (
@@ -388,13 +402,13 @@ function NuevaTarea({ c, onCreada }: { c: Comun & { agregar: (t: Tarea) => void 
       <div>
         <span className="etiqueta">Pasos del checklist</span>
         {pasos.map((p, i) => (
-          <input key={i} type="text" aria-label={`Paso ${i + 1}`} value={p} style={{ marginBottom: 8 }}
+          <input key={i} type="text" className="separado" aria-label={`Paso ${i + 1}`} value={p}
             onChange={(e) => setPasos(pasos.map((x, j) => (j === i ? e.target.value : x)))} />
         ))}
         {errPasos && <p className="error-campo">{errPasos}</p>}
         <button className="boton secundario" onClick={() => setPasos([...pasos, ''])}>Agregar paso</button>
       </div>
-      <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+      <fieldset className="grupo-campos">
         <legend className="etiqueta">Responsables (opcional)</legend>
         {USUARIOS.filter((u) => u.perfil === 'staff').map((u) => (
           <label key={u.id} className="opcion">
@@ -413,7 +427,8 @@ function NuevaTarea({ c, onCreada }: { c: Comun & { agregar: (t: Tarea) => void 
         <input type="checkbox" checked={urgente} onChange={(e) => setUrgente(e.target.checked)} />
         Urgente (abierta a todo el staff)
       </label>
-      <button className="boton primario" onClick={guardar}>Guardar tarea</button>
+      <button className="boton primario" onClick={guardar} disabled={!c.conectado}>Guardar tarea</button>
+      {!c.conectado && <p className="suave">Sin conexión: no se puede guardar.</p>}
     </>
   )
 }

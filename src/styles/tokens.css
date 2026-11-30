@@ -4,6 +4,7 @@
 @font-face { font-family: "Big Shoulders Display"; font-weight: 900; font-display: swap; src: url("/fuentes/big-shoulders-display-latin-900-normal.woff2") format("woff2"); }
 
 :root {
+  color-scheme: light;
   --color-fondo: #F6F3FB;
   --color-superficie: #FFFFFF;
   --color-superficie-alta: #EDE8F7;
@@ -60,6 +61,15 @@
   --borde-estado: 4px;
   --alto-tactil: 44px;
   --alto-boton: 48px;
+  --alto-barra: 56px;
+  --ancho-celular: 640px;
+  --ancho-ventana: 400px;
+  --tam-casilla: 24px;
+  --alto-barra-progreso: 8px;
+  --alto-esqueleto: 96px;
+  --texto-logo: 28px;
+  --texto-titulo-detalle: 28px;
+  --color-fondo-ventana: rgba(5, 3, 7, 0.6);
 
   --curva: cubic-bezier(0.16, 1, 0.3, 1);
   --duracion-rapida: 120ms;
@@ -68,6 +78,7 @@
 }
 
 [data-tema="oscuro"] {
+  color-scheme: dark;
   --color-fondo: #0E0A16;
   --color-superficie: #17111F;
   --color-superficie-alta: #231A30;
@@ -93,6 +104,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema="claro"]):not([data-tema="oscuro"]) {
+    color-scheme: dark;
     --color-fondo: #0E0A16;
     --color-superficie: #17111F;
     --color-superficie-alta: #231A30;

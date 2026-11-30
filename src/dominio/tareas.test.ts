@@ -109,6 +109,7 @@ describe('avisos', () => {
     const otra = tarea({ id: 'x', vence: en(120) })
     expect(choqueDeHora([otra], 'u1', en(120), AHORA)?.id).toBe('x')
     expect(choqueDeHora([otra], 'u1', en(121), AHORA)).toBeUndefined()
+    expect(choqueDeHora([tarea({ id: 'y', vence: new Date(AHORA + 120 * 60000 + 44000).toISOString() })], 'u1', en(120), AHORA)?.id).toBe('y')
   })
   it('R21: contador de tiempo', () => {
     expect(textoRestante(tarea({ vence: en(45) }), AHORA)).toBe('Faltan 45 min')
