@@ -10,6 +10,8 @@ npm run dev
 npm test
 ```
 
+Para verlo en el celular (misma red wifi que la compu): `npm run dev -- --host` y abre en el celular la dirección «Network» que muestra la terminal.
+
 Abre la dirección que muestra la terminal y, en el navegador, activa la vista de celular (F12, icono de teléfono).
 
 ## // Qué incluye
