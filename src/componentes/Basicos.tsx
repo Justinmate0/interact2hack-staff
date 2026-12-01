@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { estadoDe, type Estado, type Tarea } from '../dominio/tareas'
 import { IconoCirculo, type Icono } from './iconos'
 
@@ -41,40 +41,12 @@ export function Aviso({ tipo, icono, children }: { tipo: 'por-vencer' | 'sin-con
 export const formatoHora = (iso: string) =>
   new Date(iso).toLocaleString('es-EC', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
-// Ventana de confirmación (DESIGN.md §7.7): atrapa el foco, se cierra con Esc.
-export function Ventana({ titulo, texto, si, no, onSi, onNo }: { titulo: string; texto: string; si: string; no: string; onSi: () => void; onNo: () => void }) {
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const previo = document.activeElement as HTMLElement | null
-    ref.current?.querySelector<HTMLButtonElement>('button')?.focus()
-    const tecla = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onNo()
-      if (e.key === 'Tab' && ref.current) {
-        const b = ref.current.querySelectorAll<HTMLButtonElement>('button')
-        const primero = b[0], ultimo = b[b.length - 1]
-        if (e.shiftKey && document.activeElement === primero) { e.preventDefault(); ultimo.focus() }
-        else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primero.focus() }
-      }
-    }
-    document.addEventListener('keydown', tecla)
-    return () => { document.removeEventListener('keydown', tecla); previo?.focus() }
-  }, [onNo])
-  return (
-    <div className="fondo-ventana">
-      <div className="ventana" role="dialog" aria-modal="true" aria-labelledby="vt" ref={ref}>
-        <h2 id="vt">{titulo}</h2>
-        <p>{texto}</p>
-        <button className="boton primario" onClick={onSi}>{si}</button>
-        <button className="boton secundario" onClick={onNo}>{no}</button>
-      </div>
-    </div>
-  )
-}
-
-export function TarjetaTarea({ t, ahora, onAbrir, extra }: { t: Tarea; ahora: number; onAbrir: () => void; extra?: ReactNode }) {
+export function TarjetaTarea({ t, ahora, onAbrir, extra, clase = '', estilo }: {
+  t: Tarea; ahora: number; onAbrir: () => void; extra?: ReactNode; clase?: string; estilo?: CSSProperties
+}) {
   const e = estadoDe(t, ahora)
   return (
-    <button className={`tarjeta ${e === 'vencida' ? 'vencida' : ''}`} onClick={onAbrir}>
+    <button className={`tarjeta presionable entra ${e === 'vencida' ? 'vencida' : ''} ${clase}`} style={estilo} onClick={onAbrir}>
       <div className="fila">
         <Insignia estado={e} />
         {t.urgente && <Marca tipo="urgente" />}
