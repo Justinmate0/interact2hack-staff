@@ -1,0 +1,352 @@
+import { useEffect, useState } from 'react'
+import {
+  aplicarEdicion, choqueDeHora, eliminarTarea, estadoDe, gruposTablero, ORDEN_GRUPOS, puedeEditar, puedeEliminar, textoRestante,
+  type Estado, type Grupo, type Paso, type Tarea,
+} from '../dominio/tareas'
+import { disponiblesPara } from '../dominio/usuarios'
+import { Aviso, Insignia, Marca, formatoHora, nombreEstado } from '../componentes/Basicos'
+import { IconoCirculo } from '../componentes/iconos'
+import { Hoja } from '../componentes/Hoja'
+import { Plegable } from '../componentes/Plegable'
+import { ms, useCuenta, useFueraDeVista } from '../componentes/movimiento'
+import { actualizarTarea, Avatar, Campo, EncabezadoCompacto, EstadoVacio, nombreDe, Titulo, type Comun } from './comunes'
+import { Marco } from './Marco'
+import { Perfil } from './Perfil'
+import { Equipo } from './Equipo'
+import { Mapa } from './Mapa'
+import { MarcaEdicion, TarjetaAdmin } from './TarjetaAdmin'
+
+const TITULOS: Record<Grupo, string> = {
+  vencidas: 'Vencidas', porVencer: 'Próximas a vencer', enEjecucion: 'En ejecución',
+  pendientes: 'Pendientes', sinAsignar: 'Sin asignar', completadas: 'Completadas',
+}
+const INDICADORES: { estado: Estado; grupo: Grupo }[] = [
+  { estado: 'completada', grupo: 'completadas' }, { estado: 'enEjecucion', grupo: 'enEjecucion' },
+  { estado: 'pendiente', grupo: 'pendientes' }, { estado: 'noAsignado', grupo: 'sinAsignar' },
+  { estado: 'vencida', grupo: 'vencidas' },
+]
+
+export function VistaAdmin({ c }: { c: Comun }) {
+  const [pestana, setPestana] = useState('tablero')
+  const [crear, setCrear] = useState(false)
+  const [detalle, setDetalle] = useState<string | null>(null)
+  const [editando, setEditando] = useState<string | null>(null)
+  const [recien, setRecien] = useState<string | null>(null)
+  const vivas = c.datos.tareas.filter((t) => !t.eliminada)
+  const vencidas = vivas.filter((t) => estadoDe(t, c.ahora) === 'vencida').length
+  const tareaDetalle = vivas.find((t) => t.id === detalle)
+  const tareaEditada = vivas.find((t) => t.id === editando)
+
+  return (
+    <Marco c={c} actual={pestana} onElegir={setPestana} onCrear={() => setCrear(true)}
+      destinos={[
+        { id: 'tablero', nombre: 'Tablero', icono: 'tablero', contador: vencidas, tipoContador: 'alerta', textoContador: 'vencidas' },
+        { id: 'mapa', nombre: 'Mapa', icono: 'mapa' },
+        { id: 'equipo', nombre: 'Equipo', icono: 'equipo' },
+        { id: 'perfil', nombre: 'Perfil', icono: 'perfil' },
+      ]}
+      encima={<>
+        {crear && (
+          <Hoja titulo="Nueva tarea" onCerrar={() => setCrear(false)}>
+            {(cerrar) => (
+              <FormTarea c={c} onGuardada={(t) => cerrar(() => {
+                c.cambiar((d) => ({ ...d, tareas: [...d.tareas, t] }))
+                setRecien(t.id); setPestana('tablero'); c.avisar('Tarea creada.')
+              })} />
+            )}
+          </Hoja>
+        )}
+        {tareaDetalle && (
+          <Hoja titulo="Detalle de la tarea" onCerrar={() => setDetalle(null)}>
+            {(cerrar) => (
+              <DetalleAdmin c={c} t={tareaDetalle}
+                onEditar={() => cerrar(() => setEditando(tareaDetalle.id))}
+                onEliminada={() => cerrar(() => c.avisar('Tarea eliminada. Queda guardada en el registro.'))} />
+            )}
+          </Hoja>
+        )}
+        {tareaEditada && (
+          <Hoja titulo="Editar tarea" onCerrar={() => setEditando(null)}>
+            {(cerrar) => (
+              <FormTarea c={c} tarea={tareaEditada} onGuardada={(t) => cerrar(() => {
+                actualizarTarea(c, t); setRecien(t.id); c.avisar('Cambios guardados.')
+              })} />
+            )}
+          </Hoja>
+        )}
+      </>}>
+      {pestana === 'tablero' ? <Tablero c={c} recien={recien} onCrear={() => setCrear(true)} onAbrir={setDetalle} />
+        : pestana === 'mapa' ? <Mapa c={c} onAbrir={setDetalle} />
+        : pestana === 'equipo' ? <Equipo c={c} />
+        : <Perfil c={c} />}
+    </Marco>
+  )
+}
+
+function Indicador({ estado, n, onIr }: { estado: Estado; n: number; onIr: () => void }) {
+  const cifra = useCuenta(n)
+  return (
+    <button className={`indicador presionable ${n === 0 ? 'cero' : ''} ${estado === 'vencida' && n > 0 ? 'alerta' : ''}`} onClick={onIr}
+      aria-label={`${n} ${nombreEstado(estado)}. Ir al grupo`}>
+      <span className="cifra" aria-hidden="true">{cifra}</span>
+      <span className="nombre" aria-hidden="true"><IconoCirculo tipo={estado} />{nombreEstado(estado)}</span>
+    </button>
+  )
+}
+
+function Tablero({ c, recien, onCrear, onAbrir }: { c: Comun; recien: string | null; onCrear: () => void; onAbrir: (id: string) => void }) {
+  const vivas = c.datos.tareas.filter((t) => !t.eliminada)
+  const grupos = gruposTablero(vivas, c.ahora)
+  const [abiertos, setAbiertos] = useState<Record<Grupo, boolean>>({
+    vencidas: true, porVencer: true, enEjecucion: true, pendientes: true, sinAsignar: true, completadas: false,
+  })
+  const [ref, fuera] = useFueraDeVista<HTMLHeadingElement>()
+  const total = vivas.length
+  const hechas = grupos.completadas.length
+  const cuenta = (e: Estado) => vivas.filter((t) => estadoDe(t, c.ahora) === e).length
+  const suave = () => (ms('--duracion-hoja') ? 'smooth' : 'auto') as ScrollBehavior
+  const ir = (g: Grupo) => {
+    setAbiertos((a) => ({ ...a, [g]: true }))
+    requestAnimationFrame(() => document.getElementById(`grupo-${g}`)?.scrollIntoView({ behavior: suave(), block: 'start' }))
+  }
+  useEffect(() => {
+    if (recien) requestAnimationFrame(() => document.getElementById(`tarjeta-${recien}`)?.scrollIntoView({ behavior: suave(), block: 'center' }))
+  }, [recien])
+  let n = 0
+  return (
+    <>
+      <EncabezadoCompacto titulo="Tablero" fuera={fuera} />
+      <Titulo texto="Tablero" refTitulo={ref} />
+      <section className="panel entra" aria-label="Indicadores">
+        <div className="indicadores">
+          {INDICADORES.map(({ estado, grupo }) => <Indicador key={estado} estado={estado} n={cuenta(estado)} onIr={() => ir(grupo)} />)}
+        </div>
+        <p>{hechas} de {total} completadas</p>
+        <div className="riel"><div style={{ transform: `scaleX(${total ? hechas / total : 0})` }} /></div>
+      </section>
+      {total === 0 && (
+        <>
+          <EstadoVacio texto="Todavía no hay tareas. Crea la primera con el botón de la barra." />
+          <button className="boton primario presionable" onClick={onCrear}>Crear tarea</button>
+        </>
+      )}
+      {ORDEN_GRUPOS.filter((g) => grupos[g].length > 0).map((g) => (
+        <Plegable key={g} id={`grupo-${g}`} titulo={TITULOS[g]} cuenta={grupos[g].length} abierto={abiertos[g]}
+          onCambiar={(a) => setAbiertos((x) => ({ ...x, [g]: a }))}>
+          <div className="rejilla">
+            {grupos[g].map((t) => <TarjetaAdmin key={t.id} c={c} t={t} i={n++} recien={t.id === recien} onAbrir={() => onAbrir(t.id)} />)}
+          </div>
+        </Plegable>
+      ))}
+    </>
+  )
+}
+
+function DetalleAdmin({ c, t, onEditar, onEliminada }: { c: Comun; t: Tarea; onEditar: () => void; onEliminada: () => void }) {
+  const [modo, setModo] = useState<'ver' | 'eliminar'>('ver')
+  const e = estadoDe(t, c.ahora)
+  const edicion = puedeEditar(t, c.ahora, c.usuario.id)
+  const borrado = puedeEliminar(t, c.ahora, c.usuario.id)
+  const hechos = t.pasos.filter((p) => p.hecho).length
+  const responsables = c.datos.usuarios.filter((u) => t.responsables.includes(u.id))
+
+  if (modo === 'eliminar') {
+    return (
+      <div className="confirmacion">
+        <p><strong>«{t.titulo}»</strong> deja de verse en el tablero y en las listas del staff.</p>
+        <p className="suave">No se pierde: queda guardada en el registro (S-06).</p>
+        {!borrado.ok && <Aviso tipo="error" icono="error">{borrado.motivo}</Aviso>}
+        <button className="boton peligro presionable" disabled={!borrado.ok || !c.conectado} onClick={() => {
+          const actual = c.datos.tareas.find((x) => x.id === t.id)
+          if (!actual || !puedeEliminar(actual, c.ahora, c.usuario.id).ok) return
+          actualizarTarea(c, eliminarTarea(actual)); onEliminada()
+        }}>Sí, eliminar</button>
+        <button className="boton secundario presionable" onClick={() => setModo('ver')}>Cancelar</button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="formulario detalle-admin">
+      <div className="fila">
+        <Insignia estado={e} />
+        {t.urgente && <Marca tipo="urgente" />}
+        <MarcaEdicion c={c} t={t} />
+      </div>
+      <div>
+        <h2 className="titulo-detalle">{t.titulo}</h2>
+        <p className="suave">{t.lugar} · {formatoHora(t.vence)} · {textoRestante(t, c.ahora)}</p>
+      </div>
+      <div className="lista-personas">
+        <span className="etiqueta">Responsables</span>
+        {responsables.length === 0 && <p className="suave">{t.urgente ? 'Ninguno: está abierta a todo el staff disponible.' : 'Ninguno todavía.'}</p>}
+        {responsables.map((u) => (
+          <p key={u.id} className="companero">
+            <Avatar nombre={u.nombre} tam="chico" />
+            <span>{u.nombre}{!u.activo && ' (eliminado)'}{t.ejecutaPor === u.id && e === 'enEjecucion' ? ' · la está ejecutando' : ''}</span>
+            <a className="enlace-tel" href={`tel:${u.telefono}`}>{u.telefono}</a>
+          </p>
+        ))}
+      </div>
+      <div>
+        <div className="fila separada"><span className="etiqueta">Pasos</span><span className="suave">{hechos} de {t.pasos.length}</span></div>
+        <ul className="pasos-lectura">
+          {t.pasos.map((p, i) => (
+            <li key={i} className={p.hecho ? 'hecho' : ''}><IconoCirculo tipo={p.hecho ? 'completada' : 'noAsignado'} /> {p.texto}</li>
+          ))}
+        </ul>
+      </div>
+      {t.observaciones && (
+        <div>
+          <span className="etiqueta">Observaciones del staff</span>
+          <p className="observacion">«{t.observaciones}»</p>
+        </div>
+      )}
+      {t.completadaPor && <p className="suave">Completada por {nombreDe(c, t.completadaPor)}.</p>}
+      {e !== 'completada' && (
+        <div className="acciones-detalle">
+          <button className="boton primario presionable" disabled={!edicion.ok || !c.conectado} onClick={onEditar}>
+            {e === 'vencida' ? 'Cambiar fecha o reasignar' : 'Editar'}
+          </button>
+          <button className="boton peligro presionable" disabled={!borrado.ok || !c.conectado} onClick={() => setModo('eliminar')}>Eliminar</button>
+          {!edicion.ok && <p className="suave centrado" role="status">{edicion.motivo}</p>}
+          {!c.conectado && <p className="suave centrado">Sin conexión: no se puede guardar.</p>}
+        </div>
+      )}
+      {e === 'completada' && <p className="suave">Las completadas no se editan ni se borran: quedan como registro (R23).</p>}
+    </div>
+  )
+}
+
+function aLocal(d: Date) {
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
+}
+
+// Crear (tarea vacía) o editar una existente. Mientras se edita, la tarea queda marcada «en edición» (R13).
+function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuardada: (t: Tarea) => void }) {
+  const editando = !!tarea
+  const [titulo, setTitulo] = useState(tarea?.titulo ?? '')
+  const [lugar, setLugar] = useState(tarea?.lugar ?? c.datos.lugares[0] ?? '')
+  const [vence, setVence] = useState(() => {
+    const base = tarea ? new Date(tarea.vence) : new Date(c.ahora + 3 * 3600000)
+    return aLocal(base.getTime() > c.ahora ? base : new Date(c.ahora + 3600000))
+  })
+  const [pasos, setPasos] = useState<Paso[]>(tarea?.pasos ?? [{ texto: '', hecho: false }])
+  const [resp, setResp] = useState<string[]>(tarea?.responsables ?? [])
+  const [urgente, setUrgente] = useState(tarea?.urgente ?? false)
+  const [intento, setIntento] = useState(false)
+  const [guardando, setGuardando] = useState(false)
+  const [error, setError] = useState('')
+  const { cambiar } = c
+  const yo = c.usuario.id
+  const idTarea = tarea?.id
+
+  useEffect(() => {
+    if (!idTarea) return
+    const marcar = (valor: string | null) => cambiar((d) => ({
+      ...d, tareas: d.tareas.map((x) => (x.id === idTarea && (valor || x.enEdicionPor === yo) ? { ...x, enEdicionPor: valor } : x)),
+    }))
+    marcar(yo)
+    return () => marcar(null)
+  }, [idTarea, yo, cambiar])
+
+  const fecha = new Date(vence)
+  const fechaValida = !!vence && !Number.isNaN(fecha.getTime())
+  const venceIso = fechaValida ? fecha.toISOString() : ''
+  const pasosValidos = pasos.map((p) => ({ ...p, texto: p.texto.trim() })).filter((p) => p.texto)
+  const disponibles = fechaValida ? disponiblesPara(c.datos.usuarios, venceIso) : []
+  const noDisponibles = resp.filter((id) => !disponibles.some((u) => u.id === id))
+  const candidatos = [...disponibles, ...c.datos.usuarios.filter((u) => noDisponibles.includes(u.id))]
+  const errTitulo = intento && !titulo.trim() ? 'Escribe un título.' : ''
+  const errPasos = intento && pasosValidos.length === 0 ? 'Agrega al menos un paso.' : ''
+  const errFecha = intento && (!fechaValida || fecha.getTime() <= c.ahora) ? 'Elige una fecha y hora futuras.' : ''
+  const errResp = intento && noDisponibles.length ? 'Quita a quien no está disponible a esa hora, o cambia la hora.' : ''
+  const choques = fechaValida ? resp.map((id) => ({ id, otra: choqueDeHora(c.datos.tareas, id, venceIso, c.ahora, tarea?.id) })).filter((x) => x.otra) : []
+
+  const guardar = () => {
+    setIntento(true); setError('')
+    if (!titulo.trim() || pasosValidos.length === 0 || !fechaValida || fecha.getTime() <= c.ahora || noDisponibles.length) return
+    const cambios = { titulo: titulo.trim(), lugar, vence: venceIso, pasos: pasosValidos, responsables: resp, urgente }
+    if (tarea) {
+      // R12: si mientras editaba alguien empezó a ejecutarla, ya no se puede guardar.
+      const actual = c.datos.tareas.find((x) => x.id === tarea.id)
+      const p = actual ? puedeEditar(actual, c.ahora, yo) : { ok: false, motivo: 'La tarea ya no existe.' }
+      if (!actual || !p.ok) { setError(p.motivo); return }
+      setGuardando(true)
+      setTimeout(() => onGuardada(aplicarEdicion(actual, cambios, c.ahora)), 400)
+      return
+    }
+    setGuardando(true)
+    setTimeout(() => onGuardada({
+      id: `t${Date.now()}`, ...cambios, ejecutaPor: null, completadaPor: null, observaciones: '', eliminada: false, enEdicionPor: null,
+    }), 400)
+  }
+
+  return (
+    <form className="formulario" onSubmit={(e) => { e.preventDefault(); guardar() }}>
+      {editando && <p className="suave">Mientras editas, los demás administradores la ven «en edición» y no la pueden cambiar (R13).</p>}
+      {error && <Aviso tipo="error" icono="error">{error}</Aviso>}
+      <Campo id="titulo" etiqueta="Título" valor={titulo} onCambiar={setTitulo} error={errTitulo} />
+      <div className="campo">
+        <label htmlFor="lugar">Lugar</label>
+        <select id="lugar" value={lugar} onChange={(e) => setLugar(e.target.value)}>
+          {(c.datos.lugares.includes(lugar) ? c.datos.lugares : [lugar, ...c.datos.lugares]).map((l) => <option key={l}>{l}</option>)}
+        </select>
+        <p className="suave ayuda">Para agregar un lugar, ve a Mapa.</p>
+      </div>
+      <Campo id="vence" etiqueta="Vence" tipo="datetime-local" valor={vence} onCambiar={setVence} error={errFecha} />
+      <div>
+        <span className="etiqueta">Pasos del checklist</span>
+        {pasos.map((p, i) => (
+          <div key={i} className="paso-nuevo entra">
+            <span className={`numero ${p.hecho ? 'hecho' : ''}`} aria-hidden="true">{p.hecho ? <IconoCirculo tipo="completada" /> : i + 1}</span>
+            <input type="text" aria-label={`Paso ${i + 1}${p.hecho ? ', ya marcado' : ''}`} value={p.texto} readOnly={p.hecho}
+              aria-describedby={errPasos ? 'e-pasos' : undefined}
+              onChange={(e) => setPasos(pasos.map((x, j) => (j === i ? { ...x, texto: e.target.value } : x)))} />
+            {!p.hecho && pasos.length > 1 && (
+              <button type="button" className="boton-icono" aria-label={`Quitar el paso ${i + 1}`} onClick={() => setPasos(pasos.filter((_, j) => j !== i))}>
+                <IconoCirculo tipo="cerrar" />
+              </button>
+            )}
+          </div>
+        ))}
+        {pasos.some((p) => p.hecho) && <p className="suave ayuda">Los pasos ya marcados se conservan (S-22).</p>}
+        {errPasos && <p id="e-pasos" className="error-campo">{errPasos}</p>}
+        <button type="button" className="boton secundario presionable" onClick={() => setPasos([...pasos, { texto: '', hecho: false }])}>Agregar paso</button>
+      </div>
+      <fieldset className="grupo-campos">
+        <legend className="etiqueta">Responsables (opcional)</legend>
+        <p className="suave">Solo aparece el staff disponible el día y la hora en que vence (R5).</p>
+        {candidatos.length === 0 && <Aviso tipo="atencion" icono="atencion">Nadie está disponible a esa hora. Puedes guardarla sin asignar o cambiar la hora.</Aviso>}
+        <div className="resumen envuelve">
+          {candidatos.map((u) => (
+            <label key={u.id} className={`chip seleccionable presionable ${noDisponibles.includes(u.id) ? 'no-disponible' : ''}`}>
+              <input type="checkbox" checked={resp.includes(u.id)}
+                onChange={() => setResp(resp.includes(u.id) ? resp.filter((x) => x !== u.id) : [...resp, u.id])} />
+              <Avatar nombre={u.nombre} tam="chico" />
+              {u.nombre}
+            </label>
+          ))}
+        </div>
+        {noDisponibles.map((id) => (
+          <Aviso key={id} tipo="atencion" icono="atencion">{nombreDe(c, id)} no está disponible a esa hora.</Aviso>
+        ))}
+        {errResp && <p className="error-campo">{errResp}</p>}
+        {choques.map(({ id, otra }) => (
+          <Aviso key={id} tipo="atencion" icono="atencion">
+            {nombreDe(c, id)} ya tiene «{otra!.titulo}», que vence a la misma hora (R29).
+          </Aviso>
+        ))}
+      </fieldset>
+      <label className="opcion">
+        <input type="checkbox" checked={urgente} onChange={(e) => setUrgente(e.target.checked)} />
+        Urgente (sin responsables queda abierta a todo el staff)
+      </label>
+      <button className="boton primario presionable" type="submit" disabled={!c.conectado || guardando}>
+        {guardando ? <><IconoCirculo tipo="cargando" /> Guardando…</> : editando ? 'Guardar cambios' : 'Guardar tarea'}
+      </button>
+      {!c.conectado && <p className="suave">Sin conexión: no se puede guardar.</p>}
+    </form>
+  )
+}

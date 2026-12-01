@@ -1,0 +1,135 @@
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode, type RefObject } from 'react'
+import { esPorVencer, textoRestante, type Tarea } from '../dominio/tareas'
+import type { Usuario } from '../dominio/usuarios'
+import type { Datos } from '../datos/almacen'
+import type { AvisoFlotante } from '../componentes/AvisoSuperior'
+import { Aviso } from '../componentes/Basicos'
+
+export type Tema = 'auto' | 'claro' | 'oscuro'
+
+export interface Comun {
+  datos: Datos
+  ahora: number
+  conectado: boolean
+  usuario: Usuario
+  tema: Tema
+  setTema: (t: Tema) => void
+  salir: () => void
+  reiniciar: () => void
+  avisar: (texto: string, tipo?: AvisoFlotante['tipo']) => void
+  cambiar: (f: (d: Datos) => Datos) => void
+}
+
+export const iniciales = (nombre: string) => nombre.split(' ').filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase()
+export const nombreDe = (c: Comun, id: string | null | undefined) => c.datos.usuarios.find((u) => u.id === id)?.nombre
+export const actualizarTarea = (c: Comun, t: Tarea) => c.cambiar((d) => ({ ...d, tareas: d.tareas.map((x) => (x.id === t.id ? t : x)) }))
+export const actualizarUsuario = (c: Comun, u: Usuario) => c.cambiar((d) => ({ ...d, usuarios: d.usuarios.map((x) => (x.id === u.id ? u : x)) }))
+
+export function Logo({ grande = false }: { grande?: boolean }) {
+  return <span className={`logo ${grande ? 'logo-grande' : ''}`}>Interact<b>2</b>Hack</span>
+}
+
+export function Avatar({ nombre, tam = '' }: { nombre: string; tam?: '' | 'chico' | 'grande' }) {
+  return <span className={`avatar ${tam}`} aria-hidden="true">{iniciales(nombre)}</span>
+}
+
+// Marca los comportamientos que todavía son supuesto y se preguntan al cliente (PRD §8).
+export function PorConfirmar({ id }: { id: string }) {
+  return <span className="por-confirmar">Por confirmar con el cliente · {id}</span>
+}
+
+export function Franja({ titulo, compacto, nombre }: { titulo: string; compacto: boolean; nombre: string }) {
+  return (
+    <header className="franja">
+      <Logo />
+      <span className="franja-derecha">
+        <span className={`franja-titulo ${compacto ? 'visible' : ''}`} aria-hidden={!compacto}>{titulo}</span>
+        <small className={compacto ? 'oculto' : ''}>{nombre}</small>
+      </span>
+    </header>
+  )
+}
+
+export function Titulo({ texto, refTitulo, children, accion }: { texto: string; refTitulo: RefObject<HTMLHeadingElement | null>; children?: ReactNode; accion?: ReactNode }) {
+  return (
+    <div className="encabezado">
+      <div className="encabezado-fila">
+        <h1 ref={refTitulo}>{texto}</h1>
+        {accion}
+      </div>
+      {children}
+    </div>
+  )
+}
+
+export function EstadoVacio({ texto }: { texto: string }) {
+  return (
+    <div className="vacio entra">
+      <svg width="96" height="96" viewBox="0 0 96 96" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+        <circle cx="48" cy="48" r="44" strokeDasharray="4 6" />
+        <circle cx="48" cy="48" r="30" />
+        <path d="M38 48.5l7 7 13-14" strokeLinecap="round" />
+      </svg>
+      <p>{texto}</p>
+    </div>
+  )
+}
+
+export function AvisosSuperiores({ c, tareasStaff }: { c: Comun; tareasStaff?: Tarea[] }) {
+  const porVencer = (tareasStaff ?? []).filter((t) => esPorVencer(t, c.ahora))
+  return (
+    <>
+      {!c.conectado && <Aviso tipo="sin-conexion" icono="sinConexion">Sin conexión a internet. No puedes marcar pasos, guardar ni finalizar hasta que vuelva.</Aviso>}
+      {porVencer.map((t) => (
+        <Aviso key={t.id} tipo="por-vencer" icono="porVencer">«{t.titulo}» vence en menos de 1 hora ({textoRestante(t, c.ahora).toLowerCase()}).</Aviso>
+      ))}
+    </>
+  )
+}
+
+// Comunica a la franja si el título salió de la vista (DESIGN.md §7.15).
+const FranjaCtx = createContext<(titulo: string, fuera: boolean) => void>(() => {})
+export const ProveedorFranja = FranjaCtx.Provider
+export function EncabezadoCompacto({ titulo, fuera }: { titulo: string; fuera: boolean }) {
+  const avisarFranja = useContext(FranjaCtx)
+  useEffect(() => { avisarFranja(titulo, fuera) }, [avisarFranja, titulo, fuera])
+  return null
+}
+export function useFranja() {
+  const [estado, setEstado] = useState({ titulo: '', fuera: false })
+  const set = useCallback((titulo: string, fuera: boolean) => setEstado({ titulo, fuera }), [])
+  return { ...estado, set }
+}
+
+// Campo de contraseña con botón para mostrarla.
+export function CampoContrasena({ id, etiqueta, valor, onCambiar, error, autocompletar = 'current-password' }: {
+  id: string; etiqueta: string; valor: string; onCambiar: (v: string) => void; error?: string; autocompletar?: string
+}) {
+  const [ver, setVer] = useState(false)
+  return (
+    <div className="campo">
+      <label htmlFor={id}>{etiqueta}</label>
+      <div className="campo-con-boton">
+        <input id={id} type={ver ? 'text' : 'password'} value={valor} autoComplete={autocompletar}
+          aria-invalid={!!error} aria-describedby={error ? `${id}-e` : undefined} onChange={(e) => onCambiar(e.target.value)} />
+        <button type="button" className="boton-campo" onClick={() => setVer(!ver)} aria-pressed={ver}>{ver ? 'Ocultar' : 'Mostrar'}</button>
+      </div>
+      {error && <p id={`${id}-e`} className="error-campo">{error}</p>}
+    </div>
+  )
+}
+
+export function Campo({ id, etiqueta, valor, onCambiar, error, tipo = 'text', ayuda, ...resto }: {
+  id: string; etiqueta: string; valor: string; onCambiar: (v: string) => void; error?: string; tipo?: string; ayuda?: string
+  autoComplete?: string; inputMode?: 'text' | 'email' | 'tel' | 'numeric'
+}) {
+  const desc = [error ? `${id}-e` : '', ayuda ? `${id}-a` : ''].filter(Boolean).join(' ') || undefined
+  return (
+    <div className="campo">
+      <label htmlFor={id}>{etiqueta}</label>
+      <input id={id} type={tipo} value={valor} aria-invalid={!!error} aria-describedby={desc} onChange={(e) => onCambiar(e.target.value)} {...resto} />
+      {ayuda && <p id={`${id}-a`} className="suave ayuda">{ayuda}</p>}
+      {error && <p id={`${id}-e`} className="error-campo">{error}</p>}
+    </div>
+  )
+}
