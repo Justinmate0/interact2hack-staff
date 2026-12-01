@@ -1,0 +1,212 @@
+import { useState } from 'react'
+import {
+  estadoDe, esPorVencer, finalizar, marcarPaso, puedeFinalizar, puedeMarcar, tareasVisiblesAlStaff, textoRestante, type Tarea,
+} from '../dominio/tareas'
+import { Insignia, Marca, TarjetaTarea, formatoHora } from '../componentes/Basicos'
+import { IconoCirculo } from '../componentes/iconos'
+import { Hoja } from '../componentes/Hoja'
+import { escalon, ms, useFueraDeVista } from '../componentes/movimiento'
+import { actualizarTarea, AvisosSuperiores, Avatar, EncabezadoCompacto, EstadoVacio, nombreDe, PorConfirmar, Titulo, type Comun } from './comunes'
+import { Marco, PantallaPush } from './Marco'
+import { Perfil } from './Perfil'
+
+type Filtro = 'todas' | 'porVencer' | 'enEjecucion' | 'pendientes' | 'vencidas'
+const FILTROS: { id: Filtro; nombre: string; cumple: (t: Tarea, ahora: number) => boolean }[] = [
+  { id: 'todas', nombre: 'Todas', cumple: () => true },
+  { id: 'porVencer', nombre: 'Por vencer', cumple: (t, a) => esPorVencer(t, a) },
+  { id: 'enEjecucion', nombre: 'En ejecución', cumple: (t, a) => estadoDe(t, a) === 'enEjecucion' },
+  { id: 'pendientes', nombre: 'Pendientes', cumple: (t, a) => estadoDe(t, a) === 'pendiente' },
+  { id: 'vencidas', nombre: 'Vencidas', cumple: (t, a) => estadoDe(t, a) === 'vencida' },
+]
+
+export function VistaStaff({ c }: { c: Comun }) {
+  const [pestana, setPestana] = useState('tareas')
+  const [abierta, setAbierta] = useState<string | null>(null)
+  const [saliendo, setSaliendo] = useState(false)
+  const [despedida, setDespedida] = useState<string | null>(null)
+  const tareas = c.datos.tareas
+  const mias = tareasVisiblesAlStaff(tareas, c.usuario.id)
+  const activas = mias.filter((t) => estadoDe(t, c.ahora) !== 'completada')
+  const porHacer = activas.filter((t) => estadoDe(t, c.ahora) !== 'vencida').length
+  const historial = tareas.filter((t) => t.completadaPor === c.usuario.id) // R25
+  const tarea = tareas.find((t) => t.id === abierta && !t.eliminada)
+
+  const volver = (finalizada?: string) => {
+    setSaliendo(true)
+    setTimeout(() => {
+      setAbierta(null); setSaliendo(false)
+      if (finalizada) { setDespedida(finalizada); setTimeout(() => setDespedida(null), ms('--duracion-salida') + 600) }
+    }, ms('--duracion-salida'))
+  }
+
+  return (
+    <Marco c={c} actual={pestana} tareasStaff={activas} sinCompactar={!!tarea}
+      onElegir={(p) => { setAbierta(null); setPestana(p) }}
+      destinos={[
+        { id: 'tareas', nombre: 'Mis tareas', icono: 'misTareas', contador: porHacer, textoContador: 'por hacer' },
+        { id: 'historial', nombre: 'Historial', icono: 'historial' },
+        { id: 'perfil', nombre: 'Perfil', icono: 'perfil' },
+      ]}
+      encima={tarea && (
+        <PantallaPush saliendo={saliendo} onVolver={() => volver()}>
+          <DetalleStaff c={c} t={tarea} volver={volver} textoVolver={pestana === 'historial' ? 'Historial' : 'Mis tareas'} />
+        </PantallaPush>
+      )}>
+      {pestana === 'tareas' ? <MisTareas c={c} mias={mias} despedida={despedida} onAbrir={setAbierta} />
+        : pestana === 'historial' ? <Historial c={c} historial={historial} onAbrir={setAbierta} />
+        : <Perfil c={c} />}
+    </Marco>
+  )
+}
+
+function MisTareas({ c, mias, despedida, onAbrir }: { c: Comun; mias: Tarea[]; despedida: string | null; onAbrir: (id: string) => void }) {
+  const [filtro, setFiltro] = useState<Filtro>('todas')
+  const [ref, fuera] = useFueraDeVista<HTMLHeadingElement>()
+  const activas = mias.filter((t) => estadoDe(t, c.ahora) !== 'completada')
+  const visibles = mias.filter((t) => estadoDe(t, c.ahora) !== 'completada' || t.id === despedida)
+  const filtros = FILTROS.filter((f) => f.id === 'todas' || activas.some((t) => f.cumple(t, c.ahora)))
+  const actual = filtros.find((f) => f.id === filtro) ?? filtros[0]
+  const lista = visibles.filter((t) => t.id === despedida || actual.cumple(t, c.ahora))
+  return (
+    <>
+      <EncabezadoCompacto titulo="Mis tareas" fuera={fuera} />
+      <Titulo texto="Mis tareas" refTitulo={ref} />
+      {activas.length > 0 && (
+        <div className="resumen" role="group" aria-label="Filtrar mis tareas">
+          {filtros.map((f) => (
+            <button key={f.id} className="chip presionable" aria-pressed={actual.id === f.id} onClick={() => setFiltro(f.id)}>
+              {f.nombre} <span className="chip-cuenta">{activas.filter((t) => f.cumple(t, c.ahora)).length}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {activas.length === 0 && !despedida && <EstadoVacio texto="No tienes tareas asignadas por ahora." />}
+      <div key={actual.id} className="lista rejilla">
+        {lista.map((t, i) => (
+          <TarjetaTarea key={t.id} t={t} ahora={c.ahora} onAbrir={() => onAbrir(t.id)} estilo={escalon(i)}
+            clase={t.id === despedida ? 'sale' : ''}
+            extra={<p className="suave"><span className={esPorVencer(t, c.ahora) ? 'negrita' : ''}>{textoRestante(t, c.ahora)}</span>
+              {t.ejecutaPor && t.ejecutaPor !== c.usuario.id && estadoDe(t, c.ahora) === 'enEjecucion' && ` · Ejecuta: ${nombreDe(c, t.ejecutaPor)}`}</p>} />
+        ))}
+      </div>
+    </>
+  )
+}
+
+function Historial({ c, historial, onAbrir }: { c: Comun; historial: Tarea[]; onAbrir: (id: string) => void }) {
+  const [ref, fuera] = useFueraDeVista<HTMLHeadingElement>()
+  return (
+    <>
+      <EncabezadoCompacto titulo="Historial" fuera={fuera} />
+      <Titulo texto="Historial" refTitulo={ref} />
+      {historial.length === 0 && <EstadoVacio texto="Todavía no has completado tareas." />}
+      <div className="lista rejilla">
+        {historial.map((t, i) => <TarjetaTarea key={t.id} t={t} ahora={c.ahora} onAbrir={() => onAbrir(t.id)} estilo={escalon(i)} />)}
+      </div>
+    </>
+  )
+}
+
+function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volver: (finalizada?: string) => void; textoVolver: string }) {
+  const [confirmar, setConfirmar] = useState(false)
+  const tareas = c.datos.tareas
+  const e = estadoDe(t, c.ahora)
+  const permiso = puedeMarcar(t, tareas, c.usuario.id, c.ahora)
+  const bloqueado = !permiso.ok || !c.conectado
+  const hechos = t.pasos.filter((p) => p.hecho).length
+  const faltan = t.pasos.length - hechos
+  const motivo = !c.conectado ? 'Sin conexión: no se puede guardar.' : permiso.motivo
+  // Marca qué supuesto del PRD explica el bloqueo, para preguntarlo al cliente.
+  const supuesto = !c.conectado ? '' : e === 'vencida' ? 'S-02' : permiso.motivo.startsWith('Termina primero') ? 'S-19' : permiso.motivo.startsWith('Otra persona') ? 'S-12' : ''
+  const companeros = c.datos.usuarios.filter((u) => u.activo && t.responsables.includes(u.id) && u.id !== c.usuario.id) // R26
+  const activas = tareasVisiblesAlStaff(tareas, c.usuario.id).filter((x) => x.id === t.id)
+
+  return (
+    <>
+      <header className="franja">
+        <button className="boton-volver" onClick={() => volver()}>
+          <IconoCirculo tipo="plegar" clase="flecha-volver" /> {textoVolver}
+        </button>
+        <small>{c.usuario.nombre}</small>
+      </header>
+      <div className="contenido">
+        <AvisosSuperiores c={c} tareasStaff={activas} />
+        <div className="tarjeta entra" style={escalon(0)}>
+          <div className="fila"><Insignia estado={e} />{t.urgente && <Marca tipo="urgente" />}</div>
+          <h1 className="titulo-detalle">{t.titulo}</h1>
+          <p className="suave">{t.lugar} · {formatoHora(t.vence)}</p>
+          <p className={`contador-tiempo ${esPorVencer(t, c.ahora) ? 'negrita' : 'suave'}`}><IconoCirculo tipo="porVencer" /> {textoRestante(t, c.ahora)}</p>
+          {t.ejecutaPor && t.ejecutaPor !== c.usuario.id && e === 'enEjecucion' && <p className="suave">Ejecuta: {nombreDe(c, t.ejecutaPor)}</p>}
+          {companeros.map((u) => (
+            <p key={u.id} className="suave companero">
+              <Avatar nombre={u.nombre} tam="chico" />
+              Con {u.nombre}: <a className="enlace-tel" href={`tel:${u.telefono}`}>{u.telefono}</a>
+            </p>
+          ))}
+        </div>
+
+        <div className="tarjeta entra" style={escalon(1)}>
+          <div className="fila separada"><h2>Pasos</h2><span className="suave">{hechos} de {t.pasos.length} pasos</span></div>
+          <div className="progreso" role="progressbar" aria-label="Avance de pasos" aria-valuemin={0} aria-valuemax={t.pasos.length} aria-valuenow={hechos}>
+            <div style={{ transform: `scaleX(${t.pasos.length ? hechos / t.pasos.length : 0})` }} />
+          </div>
+          {bloqueado && e !== 'completada' && (
+            <div className="motivo" role="status">
+              <p className="suave">{motivo}</p>
+              {supuesto && <PorConfirmar id={supuesto} />}
+              {e === 'vencida' && hechos > 0 && <PorConfirmar id="S-03" />}
+            </div>
+          )}
+          <div>
+            {t.pasos.map((p, i) => (
+              <label key={i} className={`paso ${bloqueado || e === 'completada' ? 'off' : ''} ${p.hecho ? 'hecho' : ''}`}>
+                <input type="checkbox" checked={p.hecho} disabled={bloqueado || e === 'completada'}
+                  onChange={() => actualizarTarea(c, marcarPaso(t, i, c.usuario.id))} />
+                <span className="casilla" aria-hidden="true">
+                  {p.hecho && <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path className="visto" d="M2.5 7.4l3 3 6-6.4" /></svg>}
+                </span>
+                <span className="paso-texto">{p.texto}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        {e !== 'completada' && (
+          <div className="entra" style={escalon(2)}>
+            <label htmlFor="obs">Observaciones (opcional)</label>
+            <textarea id="obs" rows={3} value={t.observaciones} disabled={e === 'vencida' || !c.conectado}
+              placeholder="Algo que el administrador deba saber"
+              onChange={(ev) => actualizarTarea(c, { ...t, observaciones: ev.target.value })} />
+            <p className="suave ayuda">El administrador la ve en el tablero.</p>
+          </div>
+        )}
+        {e !== 'completada' && (
+          <div className="accion-fija">
+            <button className="boton primario presionable" disabled={!puedeFinalizar(t) || bloqueado} onClick={() => setConfirmar(true)}>
+              Finalizar tarea
+            </button>
+            {!puedeFinalizar(t) && <p className="suave centrado">Faltan {faltan} {faltan === 1 ? 'paso' : 'pasos'} para poder finalizar.</p>}
+          </div>
+        )}
+        {e === 'completada' && t.completadaPor && <p className="suave centrado">Completada por {nombreDe(c, t.completadaPor)}.</p>}
+        {e === 'completada' && t.observaciones && <div className="tarjeta"><h2>Observaciones</h2><p>{t.observaciones}</p></div>}
+      </div>
+      {confirmar && (
+        <Hoja titulo="¿Finalizar la tarea?" onCerrar={() => setConfirmar(false)}>
+          {(cerrar) => (
+            <div className="confirmacion">
+              <p>Una tarea completada ya no se puede reabrir.</p>
+              <PorConfirmar id="S-16" />
+              <button className="boton primario presionable" onClick={() => cerrar(() => {
+                actualizarTarea(c, finalizar(t, c.usuario.id))
+                c.avisar('Tarea finalizada. ¡Buen trabajo!')
+                setTimeout(() => volver(t.id), 700)
+              })}>Sí, finalizar</button>
+              <button className="boton secundario presionable" onClick={() => cerrar()}>Cancelar</button>
+            </div>
+          )}
+        </Hoja>
+      )}
+    </>
+  )
+}

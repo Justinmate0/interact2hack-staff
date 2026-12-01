@@ -7,7 +7,7 @@ Este documento dice qué debe hacer la herramienta y qué no, o sea, el qué. El
 
 ---
 
-// 1. Problema y contexto
+## 1. Problema y contexto
 
 En ediciones anteriores del Interact2Hack, las tareas del staff se repartían por grupos de WhatsApp. Con tantos mensajes, las instrucciones se perdían (a quien le encargaban algo, su mensaje quedaba 80 mensajes atrás).
 
@@ -17,7 +17,7 @@ Se usa durante el hackathon, que dura tres días (viernes a domingo), en el camp
 
 ---
 
-// 2. Usuarios y perfiles
+## 2. Usuarios y perfiles
 
 | Perfil | Puede | No puede |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ Todos entran con correo y contraseña. No existe registro: los usuarios los crea
 
 ---
 
-// 3. Objetivos y éxito
+## 3. Objetivos y éxito
 
 | Objetivo | Cómo sabrá el cliente que se cumplió |
 | --- | --- |
@@ -43,7 +43,7 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 
 ---
 
-// 4. Alcance (MoSCoW)
+## 4. Alcance (MoSCoW)
 
 | Prioridad | Funcionalidad |
 | --- | --- |
@@ -54,7 +54,7 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 
 ---
 
-// 5. No-alcance
+## 5. No-alcance
 
 - Correos de aviso o recordatorios de vencimiento: el aviso es solo dentro de la app.
 - Trabajo sin conexión con sincronización posterior.
@@ -69,9 +69,9 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 
 ---
 
-// 6. Reglas de negocio
+## 6. Reglas de negocio
 
-**Usuarios y acceso**
+### Usuarios y acceso
 
 | Id | Regla |
 | --- | --- |
@@ -82,7 +82,7 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 | R5 | Al crear o editar a un estudiante de staff, el administrador define en qué días y horas está disponible, con un solo rango de horas por día [SUPUESTO S-25]. Al asignar una tarea, solo aparecen los estudiantes disponibles en la fecha y hora de vencimiento de la tarea [SUPUESTO S-14]. |
 | R6 | Cuando un estudiante avisa fuera de la herramienta que no podrá asistir, el administrador cambia su disponibilidad para que no le asignen más tareas. |
 
-**Tareas**
+### Tareas
 
 | Id | Regla |
 | --- | --- |
@@ -99,7 +99,7 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 | R17 | Una tarea marcada como urgente no necesita responsables: queda abierta a todo el staff disponible. El primero que marca un paso se la adjudica, y al completarla la cierra [SUPUESTO S-12]. Mientras nadie la toma, se ve como pendiente, no como no asignada [SUPUESTO S-20]. |
 | R18 | El estudiante puede hacer sus tareas asignadas en el orden que quiera. Todas tienen la misma prioridad. |
 
-**Tiempos**
+### Tiempos
 
 | Id | Regla |
 | --- | --- |
@@ -107,7 +107,7 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 | R20 | Si pasa la hora límite sin completarse, la tarea pasa a **vencida**. Un administrador puede entrar, cambiarle la fecha y hora y reasignarla. Mientras esté vencida, no se puede completar [SUPUESTO S-02]. Al reasignarla vuelve a pendiente si queda con responsables, o a no asignada si no, y conserva los pasos ya marcados [SUPUESTO S-22]. |
 | R21 | Al abrir una tarea, el estudiante ve cuánto tiempo falta para que venza. |
 
-**Tablero, historial y conexión**
+### Tablero, historial y conexión
 
 | Id | Regla |
 | --- | --- |
@@ -122,7 +122,7 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 
 ---
 
-// 7. Épicas
+## 7. Épicas
 
 | Id | Épica | Descripción | Prioridad |
 | --- | --- | --- | --- |
@@ -136,7 +136,7 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 
 ---
 
-// 8. Supuestos y puntos abiertos
+## 8. Supuestos y puntos abiertos
 
 | Id | Supuesto | Por qué lo decidimos así | Estado |
 | --- | --- | --- | --- |
@@ -166,7 +166,7 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 | S-24 | Al eliminar un usuario, sus tareas completadas se conservan; en las pendientes pierde su lugar de responsable, y si era el único la tarea pasa a no asignada. | El cliente no habló de eliminar usuarios. Es lo que menos daña el registro. | `[SUPUESTO]` · preguntar |
 | S-25 | La disponibilidad es un solo rango de horas por día. | El cliente habló de «de qué hora a qué hora». Es lo más simple; dos bloques se pueden ampliar después. | `[SUPUESTO]` |
 
-**Puntos abiertos (para el cliente el 2 de diciembre):**
+### Puntos abiertos (para el cliente el 2 de diciembre)
 
 - ¿Una tarea vencida se puede completar tarde, o solo después de que un administrador cambie la fecha? (S-02)
 - ¿Qué pasa con una tarea que vence mientras alguien la está ejecutando? (S-03)
@@ -179,18 +179,26 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 - ¿Cuántos estudiantes usarán la herramienta a la vez? No se habló y afecta el diseño de las listas.
 - Si hace falta pagar algún servicio de la herramienta, el cliente dijo que sería solo por un mes. No lo resolvemos aquí.
 
+### Idea nuestra para proponer al cliente
+
+No es requisito todavía: un mapa esquemático de los lugares del evento donde el administrador ve cuántas tareas hay en cada lugar, en qué estado y quién las tiene. No es ubicación en tiempo real ni GPS. Está en el prototipo marcado como idea nuestra; entra al PRD solo si el cliente lo aprueba.
+
+### Prototipo al 1 de diciembre
+
+Implementa R1 a R27 y R29 con datos de ejemplo guardados en el navegador, sin servidor. Los correos de R4 (credenciales y recuperar contraseña) se simulan con un mensaje, y R28 (evidencia, Could) no está. Donde aplica un supuesto abierto, la pantalla lo marca «Por confirmar con el cliente · S-xx». No decide los puntos abiertos de arriba.
+
 ---
 
-// 9. Trazabilidad
+## 9. Trazabilidad
 
 | Regla | Origen |
 | --- | --- |
 | R1 | P-20 |
 | R2 | P-22, descripción del proyecto (no hay registro) y S-18 |
-| R3 | Respuesta nueva del cliente (usuario master), P-21 (mismos privilegios para todos los administradores) y S-17 |
+| R3 | N-03 (usuario master), P-21 (mismos privilegios para todos los administradores) y S-17 |
 | R4 | P-22, P-23 y S-01 |
-| R5 | Respuesta nueva del cliente (disponibilidad), S-14 y S-25 |
-| R6 | Respuesta nueva del cliente (imprevistos) |
+| R5 | N-02 (disponibilidad), S-14 y S-25 |
+| R6 | N-02 (imprevistos) |
 | R7 | Descripción del proyecto (cómo crear tareas), P-18 y S-13 |
 | R8 | P-18 |
 | R9 | P-05 y S-15 |
@@ -201,16 +209,16 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 | R14 | P-06, descripción del proyecto (cómo completar una tarea) y S-16 |
 | R15 | P-10 |
 | R16 | P-01, P-02, P-14 y S-12 |
-| R17 | Respuesta nueva del cliente (tareas urgentes), S-12 y S-20 |
+| R17 | N-01 (tareas urgentes), S-12 y S-20 |
 | R18 | P-09 |
 | R19 | P-13 y P-28 |
 | R20 | P-11, P-12, S-02, S-03 y S-22 |
-| R21 | Respuesta nueva del cliente (contador) |
-| R22 | P-15, descripción del proyecto (tablero de cumplimiento), S-11 y S-15 |
+| R21 | N-06 (contador) |
+| R22 | P-15, N-07 (orden del tablero), descripción del proyecto (tablero de cumplimiento), S-11 y S-15 |
 | R23 | P-17, S-06 y S-24 |
 | R24 | P-21 y S-23 |
-| R25 | Respuesta nueva del cliente (historial) y S-23 |
-| R26 | Respuesta nueva del cliente (teléfono y llamada) |
+| R25 | N-05 (historial) y S-23 |
+| R26 | N-04 (teléfono y llamada) |
 | R27 | P-25, S-08 y S-21 |
-| R28 | Respuesta nueva del cliente (evidencia opcional) |
+| R28 | N-08 (evidencia opcional) |
 | R29 | P-04 y S-05 |
