@@ -19,14 +19,11 @@ export interface Tarea {
   ejecutaPor: string | null // quien marcó el primer paso (R10, R16)
   completadaPor: string | null
   observaciones: string
+  eliminada?: boolean // R23, S-06: se oculta pero no se pierde
+  enEdicionPor?: string | null // R13: administrador que la está editando
 }
 
-export interface Usuario {
-  id: string
-  nombre: string
-  telefono: string
-  perfil: 'admin' | 'staff'
-}
+export type { Usuario } from './usuarios'
 
 export const LUGARES = [
   'Casa Blanca',
@@ -46,7 +43,7 @@ export function minutosRestantes(t: Tarea, ahora: number): number {
 export function estadoDe(t: Tarea, ahora: number): Estado {
   if (t.completadaPor) return 'completada'
   if (new Date(t.vence).getTime() <= ahora) return 'vencida'
-  if (t.pasos.some((p) => p.hecho)) return 'enEjecucion'
+  if (t.ejecutaPor && t.pasos.some((p) => p.hecho)) return 'enEjecucion' // S-22: reasignada conserva pasos sin quedar en ejecución
   if (t.responsables.length > 0 || t.urgente) return 'pendiente'
   return 'noAsignado'
 }
@@ -89,19 +86,19 @@ export function gruposTablero(tareas: Tarea[], ahora: number): Record<Grupo, Tar
     sinAsignar: [],
     completadas: [],
   }
-  for (const t of tareas) res[grupoDe(t, ahora)].push(t)
+  for (const t of tareas) if (!t.eliminada) res[grupoDe(t, ahora)].push(t)
   for (const g of ORDEN_GRUPOS) res[g].sort((a, b) => a.vence.localeCompare(b.vence))
   return res
 }
 
 // R24: el staff solo ve sus tareas asignadas y las urgentes abiertas.
 export function tareasVisiblesAlStaff(tareas: Tarea[], usuarioId: string): Tarea[] {
-  return tareas.filter((t) => t.responsables.includes(usuarioId) || (t.urgente && t.responsables.length === 0))
+  return tareas.filter((t) => !t.eliminada && (t.responsables.includes(usuarioId) || (t.urgente && t.responsables.length === 0)))
 }
 
 // R11: una sola tarea en ejecución por estudiante.
 export function tareaEnEjecucionDe(tareas: Tarea[], usuarioId: string, ahora: number): Tarea | undefined {
-  return tareas.find((t) => t.ejecutaPor === usuarioId && estadoDe(t, ahora) === 'enEjecucion')
+  return tareas.find((t) => !t.eliminada && t.ejecutaPor === usuarioId && estadoDe(t, ahora) === 'enEjecucion')
 }
 
 export interface Permiso {
@@ -147,11 +144,13 @@ export function estaBloqueada(t: Tarea, ahora: number): boolean {
 }
 
 // R29: avisar si el estudiante ya tiene otra tarea que vence a la misma hora.
-export function choqueDeHora(tareas: Tarea[], usuarioId: string, vence: string, ahora: number): Tarea | undefined {
+export function choqueDeHora(tareas: Tarea[], usuarioId: string, vence: string, ahora: number, excluirId?: string): Tarea | undefined {
   const minuto = (iso: string) => Math.floor(new Date(iso).getTime() / 60000) // las tareas se crean con precisión de minuto
   const hora = minuto(vence)
   return tareas.find(
     (t) =>
+      t.id !== excluirId &&
+      !t.eliminada &&
       t.responsables.includes(usuarioId) &&
       estadoDe(t, ahora) !== 'completada' &&
       minuto(t.vence) === hora,
@@ -166,4 +165,47 @@ export function textoRestante(t: Tarea, ahora: number): string {
   const h = Math.floor(min / 60)
   const m = min % 60
   return m === 0 ? `Faltan ${h} h` : `Faltan ${h} h ${m} min`
+}
+
+// R12, R13, R23: cuándo un administrador puede editar una tarea.
+export function puedeEditar(t: Tarea, ahora: number, adminId: string): Permiso & { editaOtro?: string } {
+  const e = estadoDe(t, ahora)
+  if (e === 'completada') return { ok: false, motivo: 'Una tarea completada no se edita: queda como registro.' }
+  if (e === 'enEjecucion') return { ok: false, motivo: 'Está en ejecución: nadie la puede editar ni borrar hasta que termine.' }
+  if (t.enEdicionPor && t.enEdicionPor !== adminId) return { ok: false, motivo: 'Otro administrador la está editando.', editaOtro: t.enEdicionPor }
+  return { ok: true, motivo: '' }
+}
+
+// R12, R13, R23: cuándo se puede eliminar.
+export function puedeEliminar(t: Tarea, ahora: number, adminId: string): Permiso {
+  if (estadoDe(t, ahora) === 'completada') return { ok: false, motivo: 'Las completadas no se borran: quedan como registro.' }
+  return puedeEditar(t, ahora, adminId)
+}
+
+// S-06: eliminar la oculta sin perderla.
+export function eliminarTarea(t: Tarea): Tarea {
+  return { ...t, eliminada: true, enEdicionPor: null }
+}
+
+export interface CambiosTarea {
+  titulo: string
+  lugar: string
+  vence: string
+  pasos: Paso[]
+  responsables: string[]
+  urgente: boolean
+}
+
+// R20, S-22: al editar una vencida (cambiar fecha o reasignar) vuelve a pendiente o no asignada y conserva los pasos.
+export function aplicarEdicion(t: Tarea, c: CambiosTarea, ahora: number): Tarea {
+  const eraVencida = estadoDe(t, ahora) === 'vencida'
+  return { ...t, ...c, ejecutaPor: eraVencida ? null : t.ejecutaPor, enEdicionPor: null }
+}
+
+// R8: agregar un lugar a la lista.
+export function agregarLugar(lugares: string[], nombre: string): { ok: boolean; motivo: string; lugares: string[] } {
+  const limpio = nombre.trim().replace(/\s+/g, ' ')
+  if (!limpio) return { ok: false, motivo: 'Escribe el nombre del lugar.', lugares }
+  if (lugares.some((l) => l.toLowerCase() === limpio.toLowerCase())) return { ok: false, motivo: 'Ese lugar ya está en la lista.', lugares }
+  return { ok: true, motivo: '', lugares: [...lugares, limpio] }
 }
