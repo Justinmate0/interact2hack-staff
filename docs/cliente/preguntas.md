@@ -40,18 +40,22 @@ Estados: CONFIRMADA (el cliente lo dijo claro) · DESCARTADA (contradice nuestro
 
 ## Lo que el cliente dijo y no habíamos preguntado
 
-- **Tareas urgentes:** el admin marca una casilla y la tarea queda abierta a todo el staff disponible, sin asignar. El primero que la completa la cierra.
-- **Disponibilidad del staff:** al crear o editar un usuario, el admin define qué días y horas está disponible. Al asignar solo aparecen los disponibles en ese bloque. Los imprevistos se avisan por fuera y el admin cambia la disponibilidad.
-- **Usuario master inicial:** una cuenta administradora entregada al cliente, que crea las demás y puede cambiar contraseñas.
-- **Datos de usuario:** nombre, correo institucional y teléfono. En la tarea se ven los compañeros asignados, con enlace para llamar.
-- **Historial del staff:** cada estudiante ve su historial de tareas y cambia su contraseña sin intervención del admin.
-- **Contador:** al abrir una tarea se ve cuánto tiempo falta para que venza.
-- **Orden del tablero:** vencidas, por vencer (la más cercana primero), en ejecución, sin asignar y completadas (abajo, plegadas).
-- **Evidencia (foto o PDF):** opcional, "nice to have".
-- **Registro de auditoría:** no indispensable; sí borrado lógico.
-- **Modo demo** antes del evento para que el staff aprenda; la herramienta debe estar lista para enero.
-- **Fuera de lo pedido:** correos de aviso, trabajo sin conexión con sincronización, chat o grupo, líder de grupo, múltiples perfiles por usuario, categorías de tareas, tareas de redes sociales.
-- **Costos:** si hiciera falta un plan de pago de la base de datos, sería solo por un mes.
+Cada respuesta nueva lleva un id N-xx para citarla desde el PRD.
+
+| Id | Tema | Lo que dijo el cliente |
+| --- | --- | --- |
+| N-01 | Tareas urgentes | El admin marca una casilla y la tarea queda abierta a todo el staff disponible, sin asignar. El primero que la completa la cierra. |
+| N-02 | Disponibilidad del staff | Al crear o editar un usuario, el admin define qué días y horas está disponible. Al asignar solo aparecen los disponibles en ese bloque. Los imprevistos se avisan por fuera y el admin cambia la disponibilidad. |
+| N-03 | Usuario master inicial | Una cuenta administradora entregada al cliente, que crea las demás y puede cambiar contraseñas. |
+| N-04 | Datos de usuario | Nombre, correo institucional y teléfono. En la tarea se ven los compañeros asignados, con enlace para llamar. |
+| N-05 | Historial del staff | Cada estudiante ve su historial de tareas y cambia su contraseña sin intervención del admin. |
+| N-06 | Contador | Al abrir una tarea se ve cuánto tiempo falta para que venza. |
+| N-07 | Orden del tablero | Vencidas, por vencer (la más cercana primero), en ejecución, sin asignar y completadas (abajo, plegadas). |
+| N-08 | Evidencia (foto o PDF) | Opcional, "nice to have". |
+| N-09 | Registro de auditoría | No indispensable; sí borrado lógico. |
+| N-10 | Modo demo | Modo demo antes del evento para que el staff aprenda; la herramienta debe estar lista para enero. |
+| N-11 | Fuera de lo pedido | Correos de aviso, trabajo sin conexión con sincronización, chat o grupo, líder de grupo, múltiples perfiles por usuario, categorías de tareas, tareas de redes sociales. |
+| N-12 | Costos | Si hiciera falta un plan de pago de la base de datos, sería solo por un mes. |
 
 ## Del profesor para el Avance 2
 

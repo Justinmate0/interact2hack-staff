@@ -2,7 +2,7 @@
 
 Fecha: 23 de noviembre de 2026 · Equipo: Justin Peñafiel
 
-// Por qué la B
+## Por qué la B
 Justin eligió la B entre las tres direcciones (`direcciones.html`). Razones que se propusieron y que el equipo aceptó:
 
 - El brief pide «sencillo de usar» y toma como referentes Uber, Airbnb y Spotify. La B es la más cercana a Uber y Airbnb: tarjetas claras con una acción obvia.
@@ -14,7 +14,7 @@ Costo que se acepta: pierde parte del ambiente nocturno del evento.
 
 **Razón de Justin:** elegí este estilo porque quería un poco más de diseño en la app, o sea, un dinamismo entre blanco y negro y arriesgar a ver cómo se ve un tono claro con los mismos colores del Interact2Hack. Solo negro es muy básico. Por eso también va el modo oscuro, para gusto de cada usuario, porque con la luz o con una pantalla de celular no tan buena las notificaciones pueden no verse bien. Como se va a usar sobre todo en el celular, tiene que funcionar así.
 
-// Cómo se hizo la crítica
+## Cómo se hizo la crítica
 No se pudo correr `/impeccable` en este entorno. La crítica (usabilidad) y la auditoría (accesibilidad) se hicieron a mano sobre la tarjeta de la B: se midió cada par de colores con la fórmula de contraste de WCAG 2.1 y se revisaron el tamaño de los controles, el foco y los estados. Cada hallazgo se clasificó como aceptado o rechazado, con su razón.
 
 ## Crítica (usabilidad)
@@ -46,7 +46,7 @@ No se pudo correr `/impeccable` en este entorno. La crítica (usabilidad) y la a
 | A-8 | No hay regla de movimiento reducido. | Aceptado | Con `prefers-reduced-motion`, todas las duraciones pasan a 0. |
 | A-9 | El enlace para llamar a un compañero puede quedar chico. | Aceptado | Área táctil de 44 × 44 px como mínimo (R26). |
 
-// Cambio del 25 de noviembre: B reforzada y modo oscuro
+## Cambio del 25 de noviembre: B reforzada y modo oscuro
 
 Justin vio el brand board y sintió que la B, tal cual, no se parecía lo suficiente al Interact2Hack: era como cambiarle el negro por blanco a una identidad que es negra. Pidió algo en medio: un claro que predomine, pero con los colores fuertes del evento bien presentes, y un modo oscuro para quien lo prefiera. Se aceptó, y es la dirección que sigue el DESIGN.md versión 1.1.
 
