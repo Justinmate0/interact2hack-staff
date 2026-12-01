@@ -64,6 +64,11 @@
   --alto-barra: 56px;
   --ancho-celular: 640px;
   --ancho-ventana: 400px;
+  --escritorio: 1024px; /* desde aquí, menú lateral (DESIGN.md §6) */
+  --ancho-menu: 248px;
+  --ancho-maximo: 1200px;
+  --ancho-detalle: 560px;
+  --columna-tarjeta: 320px;
   --tam-casilla: 24px;
   --alto-barra-progreso: 8px;
   --alto-esqueleto: 96px;
