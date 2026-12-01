@@ -179,6 +179,10 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 - ¿Cuántos estudiantes usarán la herramienta a la vez? No se habló y afecta el diseño de las listas.
 - Si hace falta pagar algún servicio de la herramienta, el cliente dijo que sería solo por un mes. No lo resolvemos aquí.
 
+**Idea nuestra para proponer al cliente (no es requisito todavía):** un mapa esquemático de los lugares del evento donde el administrador ve cuántas tareas hay en cada lugar, en qué estado y quién las tiene. No es ubicación en tiempo real ni GPS. Está en el prototipo marcado como idea nuestra; entra al PRD solo si el cliente lo aprueba.
+
+**Prototipo al 1 de diciembre:** implementa R1 a R27 y R29 con datos de ejemplo guardados en el navegador, sin servidor. Los correos de R4 (credenciales y recuperar contraseña) se simulan con un mensaje, y R28 (evidencia, Could) no está. Donde aplica un supuesto abierto, la pantalla lo marca «Por confirmar con el cliente · S-xx». No decide los puntos abiertos de arriba.
+
 ---
 
 // 9. Trazabilidad
