@@ -75,6 +75,28 @@
   --duracion-rapida: 120ms;
   --duracion-media: 200ms;
   --pulso: 1400ms;
+  --duracion-hoja: 320ms;
+  --duracion-salida: 200ms;
+  --escalonado: 40ms;
+  --giro: 800ms;
+  --tiempo-aviso: 3000ms;
+
+  --radio-hoja: 24px;
+  --alto-barra-flotante: 64px;
+  --tam-crear: 64px;
+  --separacion-barra: 12px;
+  --ancho-asa: 36px;
+  --alto-asa: 4px;
+  --alto-maximo-hoja: 92dvh;
+  --tam-contador: 18px;
+  --texto-contador: 12px;
+  --subida: 8px;
+  --tam-avatar: 40px;
+  --tam-avatar-chico: 28px;
+  --tam-avatar-grande: 64px;
+  --tam-icono-grande: 20px;
+  --alto-pila: 280px;
+  --paso-pila: 52px;
 }
 
 [data-tema="oscuro"] {
@@ -130,5 +152,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root { --duracion-rapida: 0ms; --duracion-media: 0ms; --pulso: 0ms; }
+  :root { --duracion-rapida: 0ms; --duracion-media: 0ms; --pulso: 0ms; --duracion-hoja: 0ms; --duracion-salida: 0ms; --escalonado: 0ms; --giro: 0ms; --subida: 0px; }
 }
