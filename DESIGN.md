@@ -1,6 +1,6 @@
 # DESIGN.md · Staff Interact2Hack
 
-Sistema de diseño **«Claro y directo»**, versión 1.2 (1 de diciembre de 2026). Es el de la herramienta de organización del staff del Interact2Hack, con la identidad visual del evento (morado, lima y negro). Viene en dos temas: **claro** (el de siempre, con bloques negros y lima para que se sienta del evento) y **oscuro** (negro de fondo, morado y lima neón).
+Sistema de diseño **«Claro y directo»**, versión 1.3 (1 de diciembre de 2026). Es el de la herramienta de organización del staff del Interact2Hack, con la identidad visual del evento (morado, lima y negro). Viene en dos temas: **claro** (el de siempre, con bloques negros y lima para que se sienta del evento) y **oscuro** (negro de fondo, morado y lima neón).
 
 Este archivo es la fuente de verdad de cómo se **ve** y se **siente** la herramienta. No define funcionalidad (eso lo dice el PRD, `docs/prd/PRD.md`). Cuando una tarea toque la interfaz, el agente lee este archivo antes de escribir código.
 
@@ -59,6 +59,9 @@ El proceso que llevó a estas decisiones está en `docs/diseno/brief.md` y `docs
 | Hojas que suben desde abajo (v1.2) | Crear tarea, confirmar y elegir perfil no sacan al usuario de donde estaba: la hoja se cierra y vuelve al mismo lugar. Se cierran con la X, con Esc, tocando el fondo o arrastrando hacia abajo. |
 | Botón «Crear» redondo junto a la barra, solo para el administrador (v1.2) | Crear tarea es su acción más frecuente en el celular. El staff no crea tareas (PRD), así que no lo tiene. |
 | Aviso superior que baja y se va (v1.2) | Confirma una acción terminada («Tarea creada») sin empujar el contenido. Los avisos que deben quedarse (por vencer, sin conexión) siguen siendo los de §7.6. |
+| En escritorio, la misma barra se vuelve menú lateral (v1.3) | Los administradores usan computadora (§2). No es otro componente: la Barra inferior cambia de forma y la píldora lima se desliza en vertical, así se aprende una sola navegación. |
+| Marca «Por confirmar con el cliente» (v1.3) | Donde la app aplica un supuesto del PRD que todavía se pregunta al cliente (S-02, S-03, S-12, S-16, S-19, S-24), se ve una marca discreta con el id. En la demo se ve qué está decidido y qué no. |
+| Mapa de zonas como plano esquemático (v1.3) | Idea nuestra, no pedida por el cliente: muestra qué pasa en cada lugar del evento y quién está a cargo. Es un plano de bloques, no un mapa real ni ubicación en tiempo real, porque el PRD no pide GPS y no hay que rastrear a nadie. |
 
 ## 5. Tokens
 
@@ -169,6 +172,11 @@ El interruptor de tema vive en Perfil (celular) y en el menú lateral (escritori
 | `--alto-barra-flotante` | 64 px (Barra inferior) |
 | `--tam-crear` | 64 px (botón «Crear») |
 | `--separacion-barra` | 12 px (de la Barra a los bordes de la pantalla) |
+| `--ancho-menu` | 248 px (menú lateral en escritorio, v1.3) |
+| `--ancho-maximo` | 1200 px (contenido en escritorio) |
+| `--ancho-detalle` | 560 px (panel de detalle y Hoja centrada en escritorio) |
+| `--columna-tarjeta` | 320 px (ancho mínimo de una tarjeta en la rejilla) |
+| `--escritorio` | 1024 px (desde aquí, menú lateral; las media queries usan el número porque CSS no acepta variables ahí) |
 
 ### 5.5 Movimiento
 
@@ -222,6 +230,7 @@ Todos los iconos son **círculos** de 16 px, dibujados en SVG con trazo de 1,6 p
 | Perfil | Círculo con una cabeza (punto y arco) | Barra inferior |
 | Tablero | Círculo con cuatro puntos | Barra inferior |
 | Equipo | Círculo con dos puntos | Barra inferior |
+| Mapa | Círculo con un plano doblado | Barra inferior (v1.3) |
 | Crear | Círculo con una cruz | Botón «Crear» |
 | Cerrar | Círculo con equis fina | Hoja |
 | Plegar | Círculo con un ángulo hacia abajo | Grupo plegable |
@@ -233,9 +242,9 @@ Solo parpadea el punto de «En ejecución» (`--pulso`, ver §5.5): es lo único
 
 | Ancho | Comportamiento |
 | --- | --- |
-| Hasta 640 px (celular) | Una columna. Franja negra con el logo arriba. Barra inferior flotante (§7.10) separada `--separacion-barra` de los bordes y del borde inferior seguro del celular. Staff: tres destinos, Mis tareas, Historial y Perfil. Administrador: Tablero, Equipo y Perfil, más el botón «Crear» a la derecha. El aviso de vencimiento y el de falta de conexión van entre la franja y el contenido. |
-| 641 a 1023 px | Dos columnas de tarjetas. |
-| 1024 px o más (administrador) | Contenedor de 1200 px máximo. Menú lateral negro. El tablero muestra tarjetas de 3 o 4 por fila, con el panel de Indicadores del tablero arriba. |
+| Hasta 640 px (celular) | Una columna. Franja negra con el logo arriba. Barra inferior flotante (§7.10) separada `--separacion-barra` de los bordes y del borde inferior seguro del celular. Staff: tres destinos, Mis tareas, Historial y Perfil. Administrador: Tablero, Mapa, Equipo y Perfil, más el botón «Crear» a la derecha. El aviso de vencimiento y el de falta de conexión van entre la franja y el contenido. |
+| 641 a 1023 px | Dos columnas de tarjetas; la Barra sigue flotando abajo. |
+| 1024 px o más (staff y administrador, v1.3) | La Barra se vuelve menú lateral negro de `--ancho-menu`, debajo de la franja, con la píldora lima deslizándose en vertical y «Crear tarea» como botón con texto. Contenido de `--ancho-maximo`. Tarjetas en rejilla (`--columna-tarjeta` mínimo, 3 o 4 por fila). El detalle del staff entra como panel a la derecha de `--ancho-detalle`, sin tapar el menú. Las Hojas se muestran como ventana centrada que aparece con un leve desplazamiento hacia arriba. |
 
 Márgenes laterales: `--espacio-4` en celular y `--espacio-6` en escritorio. Sin desplazamiento horizontal a 390 px.
 
@@ -353,7 +362,29 @@ El título de la pantalla (`--texto-titulo`) va debajo de la franja. Cuando el u
 
 ### 7.16 Bienvenida del prototipo (v1.2)
 
-Primera pantalla. Fondo `--color-franja` a pantalla completa, el logo grande, una frase corta y una pila de tarjetas de ejemplo con las cinco insignias de estado que entran una tras otra (§5.5). Abajo, dos botones: «Entrar como staff» (abre una Hoja para elegir el usuario de ejemplo) y «Entrar como administrador». Al elegir, el botón muestra el icono Cargando un momento y luego entra. El inicio de sesión real se conecta después; esta pantalla no lo reemplaza.
+Primera pantalla. Fondo `--color-franja` a pantalla completa, el logo grande, una frase corta y una pila de tarjetas de ejemplo con las cinco insignias de estado que entran una tras otra (§5.5). Abajo, un botón «Iniciar sesión» y la nota «No hay registro: tu cuenta la crea un administrador» (v1.3).
+
+### 7.17 Inicio de sesión (v1.3)
+
+Hoja con «Correo institucional» y «Contraseña» (con botón «Mostrar»). «Entrar» queda deshabilitado hasta que haya un correo válido y una contraseña, y mientras tanto se escribe por qué. Al presionar, el botón muestra Cargando; si falla, aparece el aviso de error «Correo o contraseña incorrectos.» arriba del formulario, sin decir cuál de los dos está mal. Debajo, el enlace «¿Olvidaste tu contraseña?» cambia la Hoja a «Recuperar contraseña» (R4). En el prototipo, unas píldoras «Cuentas de ejemplo» llenan el formulario; en la versión real no existen.
+
+### 7.18 Marca «Por confirmar con el cliente» (v1.3)
+
+Píldora de contorno punteado `--color-borde-control`, texto `--color-texto-suave` en `--texto-navegacion`: «Por confirmar con el cliente · S-xx». Va junto al motivo o la confirmación que aplica el supuesto, nunca en lugar del texto. No es un botón. Las ideas que no salieron del cliente (el Mapa) llevan una nota del mismo estilo, en bloque, con el icono de atención.
+
+### 7.19 Mapa de zonas (v1.3, idea nuestra)
+
+Plano de bloques dentro de un marco punteado, uno por lugar del evento (PRD R8). Cada bloque es un botón con el nombre del lugar, la cantidad de tareas activas en Big Shoulders, una píldora por estado con su icono y número, y los avatares de quienes las tienen (máximo cuatro y «+n»). Si alguien está ejecutando una tarea ahí, un punto `--color-acento` parpadea junto al nombre (el mismo `--pulso` del estado En ejecución; con movimiento reducido queda fijo; no es lima porque va sobre fondo claro, §3.4). Si hay vencidas, el bloque lleva el borde izquierdo `--borde-estado` en `--color-vencida`, como la tarjeta vencida. Un lugar sin tareas va con borde punteado y sin fondo. Al tocar un bloque sube una Hoja con sus tareas, y al tocar una tarea se abre su detalle. «Agregar lugar» abre una Hoja con un solo campo. Debajo del título, la nota de idea nuestra (§7.18) dice que no es ubicación en tiempo real.
+
+### 7.20 Detalle del administrador (v1.3)
+
+Hoja con la insignia, las marcas, el título, el lugar, la hora y el tiempo restante; los responsables con su teléfono (enlace `tel:`); los pasos en solo lectura (círculo con visto o vacío); las observaciones del staff con borde izquierdo y en cursiva; y quién la completó. Abajo, «Editar» (o «Cambiar fecha o reasignar» si está vencida) y «Eliminar». Si no se puede (en ejecución, completada u otro administrador la está editando), los botones quedan deshabilitados y se escribe el motivo. «Eliminar» cambia la misma Hoja a una confirmación; no se abre una segunda Hoja encima.
+
+Mientras un administrador edita, la tarjeta lleva la marca «En edición por [nombre]» (`--color-en-edicion`, icono de círculo con una raya) para los demás, y «La estás editando» para él (R13).
+
+### 7.21 Usuarios y disponibilidad (v1.3)
+
+Equipo separa «Staff» y «Administradores»; cada persona es una tarjeta tocable con avatar, nombre y su disponibilidad en una línea («Todos los días, 07:00 a 23:59»). El master lleva la píldora negra «Master». «Nuevo usuario» abre una Hoja con perfil (segmentos Staff o Administrador), nombre, correo, celular, contraseña inicial con botón «Generar», la entrega de credenciales (segmentos «Enviar por correo» o «Se las doy yo») y, para el staff, el editor de disponibilidad: una fila por día, de lunes a domingo, con una casilla y dos campos de hora (R5, S-25). Al crear, la misma Hoja muestra las credenciales en un bloque `--color-superficie-alta` con letra monoespaciada para copiarlas. La ficha de una persona permite editar sus datos, cambiar su contraseña y eliminarla; el botón de eliminar del master y el propio quedan deshabilitados con el motivo.
 
 ## 8. Accesibilidad
 
@@ -448,6 +479,9 @@ Además:
 - Mantener el orden y los grupos del tablero de §6.
 - Animar solo `transform` y `opacity`, con los tokens de §5.5, y probar cada animación con «reducir movimiento» activado.
 - Devolver el foco al botón que abrió una Hoja cuando esta se cierra.
+- Poner la marca «Por confirmar con el cliente» (§7.18) donde se aplique un supuesto del PRD que siga abierto.
+- Mostrar al asignar responsables solo al staff disponible a la hora de vencimiento, y decir «Nadie está disponible a esa hora» cuando no haya nadie (R5).
+- Escribir el motivo junto a cada botón deshabilitado de editar o eliminar.
 
 **NO DEBE:**
 
@@ -459,6 +493,8 @@ Además:
 - Añadir sombras, degradados o animaciones que no estén en §5.5.
 - Usar emojis o símbolos de texto como iconos: solo los círculos de §5.6.
 - Usar un deslizador para confirmar.
+- Abrir una Hoja encima de otra: se cambia el contenido de la misma Hoja.
+- Presentar el Mapa como ubicación real de las personas.
 - Instalar librerías de estilos o de componentes.
 - Cambiar textos de la herramienta: vienen del PRD y de las specs.
 
@@ -499,3 +535,8 @@ Además:
 | D-31 | Los grupos del tablero se pliegan con un botón con `aria-expanded`. | Tocar el encabezado de un grupo cambia `aria-expanded` y muestra u oculta sus tarjetas. |
 | D-32 | Las animaciones usan solo `transform` y `opacity` y los tokens de §5.5. | `grep -nE "transition|animation" src/styles/app.css` solo menciona `transform`, `opacity` o los tokens de movimiento (además de los colores al tocar). |
 | D-33 | Con movimiento reducido, nada se desliza ni gira y las cifras aparecen con su valor. | Con «reducir movimiento» activado, las duraciones calculadas son 0 y las cifras del tablero muestran su valor final de inmediato. |
+| D-34 | «Entrar» está deshabilitado sin correo válido y contraseña, y un error no dice cuál de los dos falló. | Con el formulario vacío el botón está deshabilitado; con una contraseña mala aparece «Correo o contraseña incorrectos.». |
+| D-35 | A 1024 px o más, la navegación es un menú lateral a la izquierda y no hay desplazamiento horizontal. | A 1280 px, la caja de `.barra-inferior` empieza en x = 0, mide `--ancho-menu` de ancho y casi todo el alto; `scrollWidth` es 1280. |
+| D-36 | Con dos administradores, el que no edita ve la marca «En edición por [nombre]» y no puede editar. | Abrir dos pestañas con administradores distintos; editar en una: en la otra aparece la marca y «Editar» está deshabilitado con el motivo. |
+| D-37 | El Mapa dice que es idea nuestra y no ubicación en tiempo real. | En la pantalla Mapa se ve la nota de §7.18 debajo del título. |
+| D-38 | Al asignar, solo aparece el staff disponible a la hora de vencimiento. | Con una tarea que vence a las 03:00, no aparece nadie y se ve «Nadie está disponible a esa hora». |
