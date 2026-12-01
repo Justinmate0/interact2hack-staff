@@ -11,6 +11,7 @@ export interface Destino {
 }
 
 // Barra inferior flotante tipo píldora (DESIGN.md §7.10). La píldora lima se desliza al destino activo.
+// En escritorio la misma barra se vuelve menú lateral (§6).
 export function BarraInferior({ destinos, actual, onElegir, onCrear }: {
   destinos: Destino[]
   actual: string
@@ -34,8 +35,9 @@ export function BarraInferior({ destinos, actual, onElegir, onCrear }: {
         ))}
       </nav>
       {onCrear && (
-        <button className="boton-crear" aria-label="Crear tarea" onClick={onCrear}>
+        <button className="boton-crear" onClick={onCrear}>
           <IconoCirculo tipo="crear" />
+          <span className="texto-crear">Crear tarea</span>
         </button>
       )}
     </div>

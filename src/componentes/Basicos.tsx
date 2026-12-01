@@ -20,11 +20,17 @@ export function Insignia({ estado }: { estado: Estado }) {
   )
 }
 
-export function Marca({ tipo }: { tipo: 'urgente' | 'sinResponsables' }) {
+const MARCAS = {
+  urgente: { clase: 'marca-urgente', texto: 'Urgente' },
+  sinResponsables: { clase: 'marca-sinresp', texto: 'Sin responsables' },
+  enEdicion: { clase: 'marca-edicion', texto: 'En edición' },
+} as const
+
+export function Marca({ tipo, texto }: { tipo: keyof typeof MARCAS; texto?: string }) {
   return (
-    <span className={`insignia ${tipo === 'urgente' ? 'marca-urgente' : 'marca-sinresp'}`}>
+    <span className={`insignia ${MARCAS[tipo].clase}`}>
       <IconoCirculo tipo={tipo} />
-      {tipo === 'urgente' ? 'Urgente' : 'Sin responsables'}
+      {texto ?? MARCAS[tipo].texto}
     </span>
   )
 }

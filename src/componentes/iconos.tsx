@@ -4,7 +4,7 @@ import type { Estado } from '../dominio/tareas'
 const p = { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', 'aria-hidden': true } as const
 
 export type Icono = Estado | 'porVencer' | 'sinConexion' | 'atencion' | 'urgente' | 'sinResponsables' | 'exito' | 'error'
-  | 'misTareas' | 'historial' | 'perfil' | 'tablero' | 'equipo' | 'crear' | 'cerrar' | 'plegar' | 'cargando'
+  | 'misTareas' | 'historial' | 'perfil' | 'tablero' | 'equipo' | 'crear' | 'cerrar' | 'plegar' | 'cargando' | 'mapa' | 'enEdicion'
 
 export function IconoCirculo({ tipo, clase }: { tipo: Icono; clase?: string }) {
   const aro = <circle cx="8" cy="8" r="6.6" />
@@ -28,6 +28,8 @@ export function IconoCirculo({ tipo, clase }: { tipo: Icono; clase?: string }) {
     case 'crear': return <svg {...q}>{aro}<path d="M8 5v6M5 8h6" /></svg>
     case 'cerrar': return <svg {...q}>{aro}<path d="M6 6l4 4M10 6l-4 4" /></svg>
     case 'plegar': return <svg {...q}>{aro}<path d="M5.6 7l2.4 2.4L10.4 7" /></svg>
+    case 'mapa': return <svg {...q}>{aro}<path d="M4.6 6l2.2-1 2.4 1 2.2-1v5l-2.2 1-2.4-1-2.2 1z" /></svg>
+    case 'enEdicion': return <svg {...q}>{aro}<path d="M5 8h6" /></svg>
     case 'cargando': return <svg {...q} className={`girando ${clase ?? ''}`}><path d="M8 1.4a6.6 6.6 0 1 1-6.6 6.6" /></svg>
   }
 }
