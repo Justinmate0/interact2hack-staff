@@ -383,3 +383,11 @@ input[readonly] { color: var(--color-texto-suave); background: var(--color-super
 }
 @keyframes aparece-hoja { from { opacity: 0; transform: translateY(var(--espacio-6)); } }
 @keyframes desaparece-hoja { to { opacity: 0; transform: translateY(var(--espacio-6)); } }
+
+/* Tableta: dos columnas de tarjetas, la barra sigue abajo (DESIGN.md §6) */
+@media (min-width: 641px) and (max-width: 1023px) {
+  .app { max-width: none; }
+  .app > .contenido { padding-left: var(--espacio-6); padding-right: var(--espacio-6); }
+  .rejilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .mapa { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

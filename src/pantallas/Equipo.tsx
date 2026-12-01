@@ -174,7 +174,7 @@ function FormUsuario({ c, u, onGuardar, onCancelar }: { c: Comun; u?: Usuario; o
               {(['correo', 'persona'] as const).map((x) => (
                 <label key={x} className="segmento">
                   <input type="radio" name="entrega" checked={b.entrega === x} onChange={() => set('entrega', x)} />
-                  <span>{x === 'correo' ? 'Por correo' : 'En persona'}</span>
+                  <span>{x === 'correo' ? 'Enviar por correo' : 'Se las doy yo'}</span>
                 </label>
               ))}
             </div>
