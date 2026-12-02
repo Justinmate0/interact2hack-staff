@@ -18,7 +18,7 @@ Atajos que se tomaron para llegar a la presentación del 2 de diciembre de 2026,
 | D-10 | El mapa de zonas es un plano esquemático de bloques, no un mapa real. | El cliente sugirió probar un mapa del campus en 2D o 3D. | Media | Decidir con el cliente (pregunta abierta en `demo-2-dic.md`). |
 | D-11 | Los hooks (`.claude/hooks/`) se probaron ejecutando los scripts a mano con entradas de ejemplo, y la skill `/siguiente-spec` no se ha corrido de punta a punta. | Podrían fallar dentro de Claude Code de una manera que no vi. | Media | Usarlos en la primera spec nueva y corregir lo que falle. |
 | D-12 | No se construyó R28 (evidencia opcional al completar) ni el modo demo ni el registro de auditoría (Could). | Ninguno, el cliente no los pidió como prioridad. | Baja | Después de lo demás. |
-| D-13 | Sin publicar en internet: la demostración es local. | El cliente no puede abrirla en su celular fuera de clase. | Media | Publicar en Vercel (despliega `main`). |
+| D-13 | La app está publicada en Vercel desde `main`, pero con la protección de Vercel activa: solo abre quien inicia sesión en Vercel con una cuenta del equipo. | El cliente y el docente no pueden abrirla sin cuenta. | Alta | En Vercel, Settings → Deployment Protection → apagar «Vercel Authentication». Lo hace Justin. |
 | D-14 | Tablero y listas probados con 7 tareas y 6 cuentas de ejemplo. | No se vio el estado vacío ni el rendimiento con más datos. El cliente dijo que serán unas 10 personas como máximo. | Baja | Probar con unas 30 tareas. |
 
 ## // Lo que no es deuda

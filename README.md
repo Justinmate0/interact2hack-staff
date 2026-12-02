@@ -2,6 +2,10 @@
 
 Prototipo de la herramienta del staff, pensado primero para celular y con versión de escritorio. Los datos son de ejemplo y se guardan en el navegador: no hay servidor todavía.
 
+## // Dirección publicada
+
+https://interact2hack-staff.vercel.app (Vercel, despliega `main`). Si pide iniciar sesión en Vercel, es porque la protección del proyecto sigue activa (ver `docs/deuda-tecnica.md`, D-13). La demostración también corre local, con los comandos de abajo.
+
 ## // Cómo correrlo
 
 ```
