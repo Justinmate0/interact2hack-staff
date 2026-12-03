@@ -31,7 +31,7 @@ Presentación del prototipo al cliente en clase (miércoles 2 de diciembre de 20
 | C-07 | Si el administrador quiere, poder **reabrir** una tarea completada que quedó mal hecha, para aclarar instrucciones y reenviarla. | S-16 y R14: el PRD decía que la completada es definitiva |
 | C-08 | **No borrar usuarios.** Cambiarles un campo `activo` de 1 a 0. Así sus tareas quedan guardadas y la base de datos no da error por relaciones. | S-06, S-24, R23 |
 | C-09 | Aviso al administrador de quiénes están disponibles hoy o ese día, para saber quiénes están en el evento. | R5 |
-| C-10 | Perfil con más opciones, como cambiar el nombre y una fotografía **(a confirmar: pudo ser una idea de Justin y no un pedido)**. | R2, S-18 |
+| C-10 | Perfil con más opciones, como cambiar el nombre y una fotografía. Justin lo confirmó el 3 de diciembre. | R2, S-18 |
 
 ## // Preguntas que quedaron respondidas
 
@@ -56,7 +56,6 @@ Presentación del prototipo al cliente en clase (miércoles 2 de diciembre de 20
 - **Lista de lugares oficial:** el cliente dijo que pasaría la lista después. Hoy tenemos cinco lugares de ejemplo.
 - **Mapa:** ¿plano esquemático de bloques o un mapa real del campus en 2D o 3D? El cliente sugirió una herramienta web que exporta un área del mapa en 3D o 2D. Falta decidir.
 - **Cómo se unen los estudiantes a un día** (C-05): ¿el administrador carga lo que sale de la encuesta de WhatsApp o cada estudiante marca su disponibilidad?
-- **Perfil** (C-10): ¿hace falta foto y cambio de nombre?
 - **Medidas de éxito con cifra** (S-10): sigue sin respuesta.
 - **Pago de algún servicio:** el cliente dijo que sería solo por un mes. No se resolvió.
 
@@ -68,5 +67,6 @@ No se cambió el PRD ni la app para esta entrega. Estos pedidos son el insumo de
 - C-06 contra S-03 y S-19 (la tarea que vence en ejecución).
 - C-07 contra S-16 y R14 (completada definitiva).
 - C-08 contra R23, S-06 y S-24 (eliminar usuarios).
+- C-10 contra R2 y S-18 (hoy solo un administrador cambia el nombre; el pedido es que cada usuario lo cambie en su perfil).
 
 Cada uno se pasa al PRD como nueva decisión confirmada (con id N-xx y esta fecha) antes de su spec.
