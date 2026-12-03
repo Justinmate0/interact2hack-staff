@@ -1,6 +1,6 @@
 # Demo del 2 de diciembre · lo que dijo el cliente
 
-Presentación del prototipo al cliente en clase (miércoles 2 de diciembre de 2026). Este registro sale de la transcripción del audio de la demo, no de apuntes en vivo. El cliente fue el profesor. La transcripción no marca quién habla en cada línea y en algunos tramos el audio se corta, así que lo dudoso va marcado **(a confirmar)**. Justin lo revisa antes de entregar.
+Presentación del prototipo al cliente en clase (miércoles 2 de diciembre de 2026). Este registro sale de la transcripción del audio de la demo, no de apuntes en vivo. El cliente fue el profesor. La transcripción no marca quién habla en cada línea y en algunos tramos el audio se corta, así que lo dudoso se dejó como pregunta abierta. Justin lo revisó antes de entregar.
 
 ## // Lo que aprobó
 
@@ -49,7 +49,7 @@ Presentación del prototipo al cliente en clase (miércoles 2 de diciembre de 20
 
 ## // Preguntas que siguen abiertas
 
-- **Estudiante que deja una tarea a medias** (S-19): se habló de «incompleta» pero no se decidió cómo se libera antes de vencer. **(a confirmar)**
+- **Estudiante que deja una tarea a medias** (S-19): el cliente habló de «incompleta» pero no decidió cómo se libera antes de vencer. Lo único firme es que, si empezó antes de vencer, puede terminarla (C-06). Propuesta nuestra, no respuesta del cliente: la tarea sigue en ejecución hasta que venza (como dice S-19) y el administrador tiene un botón «Liberar» que la devuelve a pendiente conservando los pasos ya marcados. Se pregunta en la presentación del 14 de diciembre.
 - **Pestaña de atrasadas** (C-06): ¿cuánto tiempo puede seguir abierta una tarea atrasada y quién la cierra si nadie la termina?
 - **Reabrir una completada** (C-07): ¿vuelve con los pasos desmarcados o conserva lo marcado? ¿Con el mismo responsable?
 - **«Otro» en el lugar** (C-02): ¿el lugar nuevo queda guardado en la lista o solo vale para esa tarea?
