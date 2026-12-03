@@ -1,0 +1,72 @@
+# Demo del 2 de diciembre · lo que dijo el cliente
+
+Presentación del prototipo al cliente en clase (miércoles 2 de diciembre de 2026). Este registro sale de la transcripción del audio de la demo, no de apuntes en vivo. El cliente fue el profesor. La transcripción no marca quién habla en cada línea y en algunos tramos el audio se corta, así que lo dudoso va marcado **(a confirmar)**. Justin lo revisa antes de entregar.
+
+## // Lo que aprobó
+
+- **Tablero con grupos desplegables** (sin asignar, pendientes, en ejecución, vencidas, completadas). «Eso está chévere, me gusta.»
+- **Crear y editar tareas** con título, lugar, fecha, pasos y responsables. Sobre el calendario: «eso está bueno».
+- **Tarea urgente abierta a todo el staff.** Se mostró en la edición y no hubo objeción.
+- **Los pasos marcados se guardan en progreso**, en la base de datos, al hacer clic (S-08).
+- **Mapa de zonas** (idea nuestra): «eso está bueno», y también poder agregar un lugar desde ahí para la lista de lugares de la tarea. Dejó de estar «por confirmar».
+- **Tema claro, oscuro y automático.**
+- **El administrador define la disponibilidad del staff**, no cada estudiante: «creo que está bien que el administrador defina los horarios».
+- **Tarea vencida** (S-02): el estudiante la ve como vencida pero no puede completarla. El administrador puede comunicarle y volver a abrirla.
+- **Tarea en ejecución** (R12): no se edita. Si no, «sería un relajo» con la ventana de quien la tiene abierta.
+- **Tarea en ejecución vista por otro responsable** (S-12): aparece «en ejecución» con el nombre de quien la hace, en modo solo lectura, sin marcar pasos ni guardar, como ya se ve en las vencidas.
+- **Cambia la disponibilidad de alguien con tareas asignadas** (R6): la tarea se queda con esa persona. Para eso se puede asignar a varios, por si uno no puede.
+- **Contacto del staff fuera de la herramienta:** hay un grupo de WhatsApp. Ahí se pueden hacer encuestas de quién está cada día y el administrador lo registra en la herramienta.
+- **Cuántos usan la herramienta a la vez:** «no van a ser más de 10». No hay que diseñar para 50.
+
+## // Lo que pidió cambiar
+
+| Id | Pedido | Reglas o supuestos que toca |
+| --- | --- | --- |
+| C-01 | Poner un borde a los desplegables y tarjetas para que parezcan botón y se note que se pueden tocar. | DESIGN.md (Tarjeta de tarea, grupo plegable) |
+| C-02 | En el lugar, agregar la opción «Otro» y que al elegirla se escriba el nombre, por si surge un lugar que no está en la lista (por ejemplo una entrada principal). | R8: hoy el lugar solo se escoge de la lista |
+| C-03 | Agregar un buscador al elegir responsables, porque la lista del staff puede crecer. | R7, R5 |
+| C-04 | Agregar un campo de texto opcional de observaciones adicionales en la tarea, para una indicación extra que no sea un paso. | R7, R15 |
+| C-05 | Ver quién está disponible por fecha: elegir un día, por ejemplo «lunes 3», y que salgan los del día, ordenados por su disponibilidad. Tal vez con una vista «en general» y otra por día. | R5, R6, pantalla Equipo |
+| C-06 | Cuando una tarea ya empezó antes de vencer y llega la hora límite, dejar que el estudiante la termine. Para eso, una pestaña nueva de tareas **atrasadas** que se ven como vencidas pero se pueden completar si se empezaron a tiempo. | S-03 y S-19: el PRD decía que al vencer pasa a vencida y libera al estudiante. Queda en conflicto |
+| C-07 | Si el administrador quiere, poder **reabrir** una tarea completada que quedó mal hecha, para aclarar instrucciones y reenviarla. | S-16 y R14: el PRD decía que la completada es definitiva |
+| C-08 | **No borrar usuarios.** Cambiarles un campo `activo` de 1 a 0. Así sus tareas quedan guardadas y la base de datos no da error por relaciones. | S-06, S-24, R23 |
+| C-09 | Aviso al administrador de quiénes están disponibles hoy o ese día, para saber quiénes están en el evento. | R5 |
+| C-10 | Perfil con más opciones, como cambiar el nombre y una fotografía **(a confirmar: pudo ser una idea de Justin y no un pedido)**. | R2, S-18 |
+
+## // Preguntas que quedaron respondidas
+
+| Pregunta del PRD | Respuesta | Estado |
+| --- | --- | --- |
+| ¿Una tarea vencida se puede completar tarde? (S-02) | No. El administrador cambia la fecha y la vuelve a abrir. El estudiante la ve vencida. | Respondida |
+| ¿Qué pasa si vence mientras alguien la ejecuta? (S-03) | Si ya la había empezado, que la pueda terminar. Ver C-06. | Respondida, cambia el PRD |
+| ¿Se reabre una completada si quedó mal? (S-16) | Sí, el administrador puede reabrirla. Ver C-07. | Respondida, cambia el PRD |
+| ¿Qué pasa con las tareas si se elimina un usuario? (S-06, S-24) | No se elimina: se desactiva con un campo. Las tareas se quedan. Ver C-08. | Respondida, cambia el PRD |
+| ¿Cómo se reduce el equipo de una tarea en ejecución bloqueada? | No se puede editar en ejecución. Para reducir hay que esperar. | Respondida, confirma R12 |
+| ¿Qué pasa con las tareas si cambia la disponibilidad? (R6) | Se quedan con el estudiante. | Respondida |
+| ¿Los demás responsables ven la tarea bloqueada con el nombre? (S-12) | Sí, en solo lectura. | Respondida |
+| ¿Cuántos estudiantes a la vez? | Hasta 10. | Respondida |
+| ¿Qué datos necesita cada tarea? | Los que ya tiene más un campo de observaciones adicionales (C-04). | Respondida |
+
+## // Preguntas que siguen abiertas
+
+- **Estudiante que deja una tarea a medias** (S-19): se habló de «incompleta» pero no se decidió cómo se libera antes de vencer. **(a confirmar)**
+- **Pestaña de atrasadas** (C-06): ¿cuánto tiempo puede seguir abierta una tarea atrasada y quién la cierra si nadie la termina?
+- **Reabrir una completada** (C-07): ¿vuelve con los pasos desmarcados o conserva lo marcado? ¿Con el mismo responsable?
+- **«Otro» en el lugar** (C-02): ¿el lugar nuevo queda guardado en la lista o solo vale para esa tarea?
+- **Lista de lugares oficial:** el cliente dijo que pasaría la lista después. Hoy tenemos cinco lugares de ejemplo.
+- **Mapa:** ¿plano esquemático de bloques o un mapa real del campus en 2D o 3D? El cliente sugirió una herramienta web que exporta un área del mapa en 3D o 2D. Falta decidir.
+- **Cómo se unen los estudiantes a un día** (C-05): ¿el administrador carga lo que sale de la encuesta de WhatsApp o cada estudiante marca su disponibilidad?
+- **Perfil** (C-10): ¿hace falta foto y cambio de nombre?
+- **Medidas de éxito con cifra** (S-10): sigue sin respuesta.
+- **Pago de algún servicio:** el cliente dijo que sería solo por un mes. No se resolvió.
+
+## // Qué cambia en el PRD
+
+No se cambió el PRD ni la app para esta entrega. Estos pedidos son el insumo de las últimas specs para la presentación final del 14 de diciembre. Los que chocan con reglas escritas son:
+
+- C-02 contra R8 (lugar solo de lista).
+- C-06 contra S-03 y S-19 (la tarea que vence en ejecución).
+- C-07 contra S-16 y R14 (completada definitiva).
+- C-08 contra R23, S-06 y S-24 (eliminar usuarios).
+
+Cada uno se pasa al PRD como nueva decisión confirmada (con id N-xx y esta fecha) antes de su spec.

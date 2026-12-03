@@ -1,0 +1,17 @@
+# Backlog
+
+## // Cómo se lee
+
+Una historia por necesidad, con criterios DADO / CUANDO / ENTONCES. Cada historia cita las reglas del PRD (R-xx) que cubre y la spec que la construye. Los ids de criterio (`H-01.a`) se repiten en las specs y en las pruebas.
+
+| Épica | Archivo | Prioridad | Spec |
+| --- | --- | --- | --- |
+| E1 Acceso y usuarios | `E1-acceso-y-usuarios.md` | Must | `01-acceso-y-usuarios` |
+| E2 Disponibilidad y lugares | `E2-disponibilidad-y-lugares.md` | Must | `02-crear-y-asignar-tarea` |
+| E3 Tareas y asignación | `E3-tareas-y-asignacion.md` | Must | `02-crear-y-asignar-tarea` |
+| E4 Ejecución de tareas | `E4-ejecucion-de-tareas.md` | Must | `03-ejecutar-tarea-en-el-celular` |
+| E5 Tablero de cumplimiento | `E5-tablero-de-cumplimiento.md` | Must | `04-tablero-de-cumplimiento` |
+| E6 Avisos y conexión | `E6-avisos-y-conexion.md` | Must | `03` y `04` |
+| E7 Evidencia y práctica | no se construyó | Could | sin spec |
+
+Lo que pidió el cliente en la demo del 2 de diciembre (`docs/cliente/demo-2-dic.md`) no está aquí todavía: pasa primero al PRD y después a historias nuevas.

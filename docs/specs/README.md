@@ -1,0 +1,16 @@
+# Specs
+
+## // Cómo se leen
+
+Una spec por funcionalidad, con la historia y las reglas del PRD que cubre, sus criterios (los mismos ids del backlog), las pantallas, la tabla de archivos, cómo se verificó, los resultados y los pendientes. Cada spec con pantallas trae sus wireframes en `NN-slug/wireframes/`, las capturas de verificación en `NN-slug/capturas/` y la comparación lado a lado en `NN-slug/comparaciones/`.
+
+| Spec | Historias | Épicas |
+| --- | --- | --- |
+| `01-acceso-y-usuarios.md` | H-01 a H-04 | E1 |
+| `02-crear-y-asignar-tarea.md` | H-05 a H-09 | E2, E3 |
+| `03-ejecutar-tarea-en-el-celular.md` | H-10 a H-12, H-15, H-16 | E4, E6 |
+| `04-tablero-de-cumplimiento.md` | H-13, H-14 | E5 |
+
+## // Nota sobre el orden
+
+El prototipo se construyó el 30 de noviembre y el 1 de diciembre, antes de que existieran estas specs y los wireframes. Las specs se escribieron el 2 de diciembre sobre lo ya construido, así que no siguen el orden PRD → backlog → spec → tests → código. Los wireframes se dibujaron a partir de `DESIGN.md` y de las pantallas ya hechas, y son de menor detalle que la app. Está anotado en `docs/deuda-tecnica.md`. Desde la presentación final, cada spec nueva se escribe antes del código.
