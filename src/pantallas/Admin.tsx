@@ -3,7 +3,7 @@ import {
   aplicarEdicion, choqueDeHora, esAtrasada, estadoDe, puedeReabrir, reabrir, gruposTablero, ORDEN_GRUPOS, puedeEditar, puedeEliminar, resolverLugar, textoRestante, validarIndicaciones,
   type Estado, type Grupo, type Paso, type Tarea,
 } from '../dominio/tareas'
-import { buscarPorNombre, disponiblesPara } from '../dominio/usuarios'
+import { buscarPorNombre, disponiblesEnDia, disponiblesPara } from '../dominio/usuarios'
 import * as servicio from '../datos/servicio'
 import { Aviso, Insignia, Marca, formatoHora, nombreEstado, textoReabierta } from '../componentes/Basicos'
 import { IconoCirculo } from '../componentes/iconos'
@@ -76,11 +76,25 @@ export function VistaAdmin({ c }: { c: Comun }) {
           </Hoja>
         )}
       </>}>
-      {pestana === 'tablero' ? <Tablero c={c} recien={recien} onCrear={() => setCrear(true)} onAbrir={setDetalle} />
+      {pestana === 'tablero' ? <Tablero c={c} recien={recien} onCrear={() => setCrear(true)} onAbrir={setDetalle} onEquipo={() => setPestana('equipo')} />
         : pestana === 'mapa' ? <Mapa c={c} onAbrir={setDetalle} />
         : pestana === 'equipo' ? <Equipo c={c} />
         : <Perfil c={c} />}
     </Marco>
+  )
+}
+
+// R31, N-20, C-09: cuántos y quiénes del staff están disponibles hoy.
+function HoyEnElEvento({ c, onEquipo }: { c: Comun; onEquipo: () => void }) {
+  const hoy = disponiblesEnDia(c.datos.usuarios, new Date(c.ahora))
+  const primeros = hoy.slice(0, 6).map((d) => d.usuario.nombre.split(' ')[0])
+  return (
+    <button className="tarjeta presionable hoy-evento entra" onClick={onEquipo} aria-label={`Hoy en el evento: ${hoy.length} del staff disponibles. Ver en Equipo`}>
+      <span className="fila separada"><strong>Hoy en el evento</strong><span className="suave">{hoy.length} del staff</span></span>
+      <span className="nombres">
+        {hoy.length === 0 ? 'Nadie del staff está disponible hoy.' : primeros.join(', ') + (hoy.length > primeros.length ? ` y ${hoy.length - primeros.length} más` : '')}
+      </span>
+    </button>
   )
 }
 
@@ -95,7 +109,7 @@ function Indicador({ estado, n, onIr }: { estado: Estado; n: number; onIr: () =>
   )
 }
 
-function Tablero({ c, recien, onCrear, onAbrir }: { c: Comun; recien: string | null; onCrear: () => void; onAbrir: (id: string) => void }) {
+function Tablero({ c, recien, onCrear, onAbrir, onEquipo }: { c: Comun; recien: string | null; onCrear: () => void; onAbrir: (id: string) => void; onEquipo: () => void }) {
   const vivas = c.datos.tareas.filter((t) => !t.eliminada)
   const grupos = gruposTablero(vivas, c.ahora)
   const [abiertos, setAbiertos] = useState<Record<Grupo, boolean>>({
@@ -125,6 +139,7 @@ function Tablero({ c, recien, onCrear, onAbrir }: { c: Comun; recien: string | n
         <p>{hechas} de {total} completadas</p>
         <div className="riel"><div style={{ transform: `scaleX(${total ? hechas / total : 0})` }} /></div>
       </section>
+      <HoyEnElEvento c={c} onEquipo={onEquipo} />
       {total === 0 && (
         <>
           <EstadoVacio texto="Todavía no hay tareas. Crea la primera con el botón de la barra." />
@@ -193,7 +208,7 @@ function DetalleAdmin({ c, t, onEditar, onEliminada, onReabierta }: { c: Comun; 
         {responsables.length === 0 && <p className="suave">{t.urgente ? 'Ninguno: está abierta a todo el staff disponible.' : 'Ninguno todavía.'}</p>}
         {responsables.map((u) => (
           <p key={u.id} className="companero">
-            <Avatar nombre={u.nombre} tam="chico" />
+            <Avatar nombre={u.nombre} foto={u.foto} tam="chico" />
             <span>{u.nombre}{!u.activo && ' (eliminado)'}{t.ejecutaPor === u.id && e === 'enEjecucion' ? ' · la está ejecutando' : t.ejecutaPor === u.id && esAtrasada(t, c.ahora) ? ' · la está terminando (atrasada)' : ''}</span>
             <a className="enlace-tel" href={`tel:${u.telefono}`}>{u.telefono}</a>
           </p>
@@ -430,7 +445,7 @@ function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuarda
             <label key={u.id} className={`chip seleccionable presionable ${noDisponibles.includes(u.id) ? 'no-disponible' : ''}`}>
               <input type="checkbox" checked={resp.includes(u.id)}
                 onChange={() => setResp(resp.includes(u.id) ? resp.filter((x) => x !== u.id) : [...resp, u.id])} />
-              <Avatar nombre={u.nombre} tam="chico" />
+              <Avatar nombre={u.nombre} foto={u.foto} tam="chico" />
               {u.nombre}
             </label>
           ))}

@@ -394,3 +394,15 @@ input[readonly] { color: var(--color-texto-suave); background: var(--color-super
   .rejilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .mapa { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* Spec 08: desactivados, disponibles por día y avatar con foto (DESIGN v1.5) */
+.marca-desactivado { background: var(--color-superficie-alta); color: var(--color-texto-suave); border: 1px solid var(--color-borde-control); }
+img.avatar.con-foto { object-fit: cover; background: var(--color-superficie-alta); }
+.disponibles-dia { display: grid; gap: var(--espacio-3); }
+.lista-dia { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espacio-1); }
+.fila-persona { display: flex; align-items: center; gap: var(--espacio-3); width: 100%; min-height: var(--alto-tactil); padding: var(--espacio-1) var(--espacio-2); border: 0; border-radius: var(--radio-control); background: transparent; color: var(--color-texto); font: inherit; text-align: left; cursor: pointer; }
+.fila-persona:hover { background: var(--color-superficie-alta); }
+.fila-persona-nombre { flex: 1; font-weight: 600; }
+.hoy-evento { display: grid; gap: var(--espacio-2); width: 100%; text-align: left; font: inherit; color: inherit; }
+.hoy-evento .nombres { color: var(--color-texto-suave); }
+.perfil-foto { display: grid; gap: var(--espacio-2); }

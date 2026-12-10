@@ -53,7 +53,7 @@ export function Mapa({ c, onAbrir }: { c: Comun; onAbrir: (id: string) => void }
                 </span>
                 {personas.length > 0 && (
                   <span className="zona-personas" aria-hidden="true">
-                    {personas.slice(0, 4).map((id) => <Avatar key={id} nombre={nombreDe(c, id) ?? '?'} tam="chico" />)}
+                    {personas.slice(0, 4).map((id) => <Avatar key={id} nombre={nombreDe(c, id) ?? '?'} foto={c.datos.usuarios.find((x) => x.id === id)?.foto} tam="chico" />)}
                     {personas.length > 4 && <span className="avatar chico">+{personas.length - 4}</span>}
                   </span>
                 )}

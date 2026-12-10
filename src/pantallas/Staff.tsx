@@ -145,7 +145,7 @@ function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volve
           {t.ejecutaPor && t.ejecutaPor !== c.usuario.id && (e === 'enEjecucion' || atrasada) && <p className="suave">Ejecuta: {nombreDe(c, t.ejecutaPor)}</p>}
           {companeros.map((u) => (
             <p key={u.id} className="suave companero">
-              <Avatar nombre={u.nombre} tam="chico" />
+              <Avatar nombre={u.nombre} foto={u.foto} tam="chico" />
               Con {u.nombre}: <a className="enlace-tel" href={`tel:${u.telefono}`}>{u.telefono}</a>
             </p>
           ))}

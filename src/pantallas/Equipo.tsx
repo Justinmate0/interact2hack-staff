@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { estadoDe } from '../dominio/tareas'
 import {
-  DIAS, disponibilidadCompleta, generarContrasena, puedeEliminarUsuario, resumenDisponibilidad, validarContrasena, validarUsuario,
+  DIAS, disponibilidadCompleta, disponiblesEnDia, generarContrasena, proximosDias, puedeDesactivarUsuario, resumenDisponibilidad, validarContrasena, validarUsuario,
   type Perfil, type Rango, type Usuario,
 } from '../dominio/usuarios'
 import * as servicio from '../datos/servicio'
-import { Aviso, Insignia } from '../componentes/Basicos'
+import { Aviso, Insignia, Marca } from '../componentes/Basicos'
 import { IconoCirculo } from '../componentes/iconos'
 import { Hoja } from '../componentes/Hoja'
+import { Plegable } from '../componentes/Plegable'
 import { escalon, useFueraDeVista } from '../componentes/movimiento'
 import { accion, Avatar, Campo, EncabezadoCompacto, PorConfirmar, Titulo, type Comun } from './comunes'
 
@@ -19,7 +20,9 @@ export function Equipo({ c }: { c: Comun }) {
   const activos = c.datos.usuarios.filter((u) => u.activo)
   const staff = activos.filter((u) => u.perfil === 'staff')
   const admins = activos.filter((u) => u.perfil === 'admin')
-  const ficha = hoja?.tipo === 'ficha' ? activos.find((u) => u.id === hoja.id) : undefined
+  const desactivados = c.datos.usuarios.filter((u) => !u.activo)
+  const [verDesactivados, setVerDesactivados] = useState(false)
+  const ficha = hoja?.tipo === 'ficha' ? c.datos.usuarios.find((u) => u.id === hoja.id) : undefined
   let n = 0
   return (
     <>
@@ -28,6 +31,8 @@ export function Equipo({ c }: { c: Comun }) {
         accion={<button className="boton primario chico presionable" onClick={() => setHoja({ tipo: 'nuevo' })}><IconoCirculo tipo="crear" /> Nuevo usuario</button>}>
         <p className="suave">Las cuentas las crea un administrador: no hay registro abierto (R2).</p>
       </Titulo>
+
+      <DisponiblesPorDia c={c} onAbrir={(id) => setHoja({ tipo: 'ficha', id })} />
 
       <h2 className="subtitulo">Staff · {staff.length}</h2>
       <div className="lista rejilla">
@@ -39,7 +44,7 @@ export function Equipo({ c }: { c: Comun }) {
           return (
             <button key={u.id} className="tarjeta presionable entra" style={escalon(n++)} onClick={() => setHoja({ tipo: 'ficha', id: u.id })}>
               <div className="persona">
-                <Avatar nombre={u.nombre} />
+                <Avatar nombre={u.nombre} foto={u.foto} />
                 <div className="persona-texto">
                   <h2>{u.nombre}</h2>
                   <span className="suave">{resumenDisponibilidad(u)}</span>
@@ -57,7 +62,7 @@ export function Equipo({ c }: { c: Comun }) {
         {admins.map((u) => (
           <button key={u.id} className="tarjeta presionable entra" style={escalon(n++)} onClick={() => setHoja({ tipo: 'ficha', id: u.id })}>
             <div className="persona">
-              <Avatar nombre={u.nombre} />
+              <Avatar nombre={u.nombre} foto={u.foto} />
               <div className="persona-texto">
                 <h2>{u.nombre}{u.id === c.usuario.id && ' (tú)'}</h2>
                 <span className="suave">{u.correo}</span>
@@ -67,6 +72,25 @@ export function Equipo({ c }: { c: Comun }) {
           </button>
         ))}
       </div>
+
+      {desactivados.length > 0 && (
+        <Plegable id="grupo-desactivados" titulo="Desactivados" cuenta={desactivados.length} abierto={verDesactivados} onCambiar={setVerDesactivados}>
+          <div className="lista rejilla">
+            {desactivados.map((u) => (
+              <button key={u.id} className="tarjeta presionable" onClick={() => setHoja({ tipo: 'ficha', id: u.id })}>
+                <div className="persona">
+                  <Avatar nombre={u.nombre} foto={u.foto} />
+                  <div className="persona-texto">
+                    <h2>{u.nombre}</h2>
+                    <span className="suave">{u.perfil === 'admin' ? 'Administrador' : 'Staff'} · {u.correo}</span>
+                  </div>
+                </div>
+                <Marca tipo="desactivado" />
+              </button>
+            ))}
+          </div>
+        </Plegable>
+      )}
 
       {hoja?.tipo === 'nuevo' && (
         <Hoja titulo="Nuevo usuario" onCerrar={() => setHoja(null)}>
@@ -160,7 +184,7 @@ function FormUsuario({ c, u, onGuardar, onCancelar }: { c: Comun; u?: Usuario; o
           <p className="suave">Cada usuario tiene un solo perfil (R1).</p>
         </fieldset>
       )}
-      <Campo id="u-nombre" etiqueta="Nombre completo" valor={b.nombre} onCambiar={(v) => set('nombre', v)} error={ver(errores.nombre)} autoComplete="off" />
+      <Campo id="u-nombre" etiqueta="Nombre completo" valor={b.nombre} onCambiar={(v) => set('nombre', v)} error={ver(errores.nombre)} autoComplete="off" maxLength={80} />
       <Campo id="u-correo" etiqueta="Correo institucional" tipo="email" valor={b.correo} onCambiar={(v) => set('correo', v)} error={ver(errores.correo)} autoComplete="off" inputMode="email" />
       <Campo id="u-tel" etiqueta="Celular" tipo="tel" valor={b.telefono} onCambiar={(v) => set('telefono', v)} error={ver(errores.telefono)} autoComplete="off" inputMode="tel" ayuda="10 dígitos. El staff lo ve para coordinar (R26)." />
       {!u && (
@@ -228,10 +252,10 @@ function EditorDisponibilidad({ valor, onCambiar, error }: { valor: (Rango | nul
 }
 
 function FichaUsuario({ c, u, onCerrar }: { c: Comun; u: Usuario; onCerrar: (despues?: () => void) => void }) {
-  const [modo, setModo] = useState<'ver' | 'editar' | 'clave' | 'eliminar'>('ver')
+  const [modo, setModo] = useState<'ver' | 'editar' | 'clave' | 'desactivar'>('ver')
   const [clave, setClave] = useState('')
   const [errClave, setErrClave] = useState('')
-  const borrar = puedeEliminarUsuario(u, c.usuario.id)
+  const borrar = puedeDesactivarUsuario(u, c.usuario.id)
   const vivas = c.datos.tareas.filter((t) => !t.eliminada)
   const suyas = vivas.filter((t) => t.responsables.includes(u.id) && estadoDe(t, c.ahora) !== 'completada')
   const hechas = vivas.filter((t) => t.completadaPor === u.id)
@@ -272,18 +296,18 @@ function FichaUsuario({ c, u, onCerrar }: { c: Comun; u: Usuario; onCerrar: (des
       </form>
     )
   }
-  if (modo === 'eliminar') {
+  if (modo === 'desactivar') {
     return (
       <div className="confirmacion">
-        <p><strong>{u.nombre}</strong> ya no podrá entrar.</p>
+        <p><strong>{u.nombre}</strong> ya no podrá entrar. No se borra: queda en «Desactivados» y lo puedes reactivar (N-19).</p>
         <ul className="lista-puntos">
           <li>Sus {hechas.length} tareas completadas se conservan con su nombre.</li>
           <li>Sale de {suyas.length} {suyas.length === 1 ? 'tarea pendiente' : 'tareas pendientes'}{quedanSolas ? `; ${quedanSolas} quedan sin asignar` : ''}.</li>
         </ul>
         <PorConfirmar id="S-24" />
         <button className="boton peligro presionable" disabled={!borrar.ok || !c.conectado} onClick={() => onCerrar(() => {
-          void accion(c, servicio.ponerActivo(u.id, false), `${u.nombre} fue eliminado.`)
-        })}>Sí, eliminar</button>
+          void accion(c, servicio.ponerActivo(u.id, false), `${u.nombre} quedó desactivado.`)
+        })}>Sí, desactivar</button>
         <button className="boton secundario presionable" onClick={() => setModo('ver')}>Cancelar</button>
       </div>
     )
@@ -291,8 +315,9 @@ function FichaUsuario({ c, u, onCerrar }: { c: Comun; u: Usuario; onCerrar: (des
   return (
     <div className="formulario">
       <div className="persona">
-        <Avatar nombre={u.nombre} tam="grande" />
+        <Avatar nombre={u.nombre} foto={u.foto} tam="grande" />
         <div className="persona-texto">
+          {!u.activo && <Marca tipo="desactivado" />}
           <span className="suave">{u.perfil === 'admin' ? (u.master ? 'Administrador master' : 'Administrador') : 'Staff'}</span>
           <span>{u.correo}</span>
           <a className="enlace-tel" href={`tel:${u.telefono}`}>{u.telefono}</a>
@@ -316,12 +341,61 @@ function FichaUsuario({ c, u, onCerrar }: { c: Comun; u: Usuario; onCerrar: (des
           </div>
         </>
       )}
-      <div className="acciones-detalle">
-        <button className="boton primario presionable" onClick={() => setModo('editar')}>Editar datos</button>
-        {u.id !== c.usuario.id && <button className="boton secundario presionable" onClick={() => setModo('clave')}>Cambiar contraseña</button>}
-        <button className="boton peligro presionable" disabled={!borrar.ok} onClick={() => setModo('eliminar')}>Eliminar usuario</button>
-        {!borrar.ok && <p className="suave centrado">{borrar.motivo}</p>}
-      </div>
+      {u.activo ? (
+        <div className="acciones-detalle">
+          <button className="boton primario presionable" onClick={() => setModo('editar')}>Editar datos</button>
+          {u.id !== c.usuario.id && <button className="boton secundario presionable" onClick={() => setModo('clave')}>Cambiar contraseña</button>}
+          <button className="boton peligro presionable" disabled={!borrar.ok} onClick={() => setModo('desactivar')}>Desactivar usuario</button>
+          {!borrar.ok && <p className="suave centrado">{borrar.motivo}</p>}
+        </div>
+      ) : (
+        <div className="acciones-detalle">
+          <p className="suave">Está desactivado: no puede entrar. Al reactivarlo entra con su contraseña de antes, pero no vuelve solo a las tareas de las que salió.</p>
+          <button className="boton primario presionable" disabled={!c.conectado} onClick={() => onCerrar(() => {
+            void accion(c, servicio.ponerActivo(u.id, true), `${u.nombre} está activo otra vez.`)
+          })}>Reactivar</button>
+        </div>
+      )}
     </div>
+  )
+}
+
+// R31, N-20, S-29: quiénes del staff están disponibles el día elegido.
+const nombreDia = (d: Date, i: number) =>
+  i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : `${DIAS.find((x) => x.n === d.getDay())!.nombre.slice(0, 3)} ${d.getDate()}`
+
+function DisponiblesPorDia({ c, onAbrir }: { c: Comun; onAbrir: (id: string) => void }) {
+  const dias = proximosDias(c.ahora)
+  const [i, setI] = useState(0)
+  const dia = dias[Math.min(i, dias.length - 1)]
+  const lista = disponiblesEnDia(c.datos.usuarios, dia)
+  return (
+    <section className="tarjeta disponibles-dia" aria-labelledby="titulo-dia">
+      <div className="fila separada">
+        <h2 id="titulo-dia">Disponibles ese día</h2>
+        <span className="suave">{lista.length} del staff</span>
+      </div>
+      <div className="resumen" role="group" aria-label="Elegir día">
+        {dias.map((d, k) => (
+          <button key={d.toISOString()} className="chip presionable" aria-pressed={k === i} onClick={() => setI(k)}>{nombreDia(d, k)}</button>
+        ))}
+      </div>
+      {lista.length === 0
+        ? <p className="suave">Nadie del staff está disponible ese día.</p>
+        : (
+          <ul className="lista-dia">
+            {lista.map(({ usuario: u, rango }) => (
+              <li key={u.id}>
+                <button className="fila-persona presionable" onClick={() => onAbrir(u.id)}>
+                  <Avatar nombre={u.nombre} foto={u.foto} tam="chico" />
+                  <span className="fila-persona-nombre">{u.nombre}</span>
+                  <span className="suave">{rango}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      <PorConfirmar id="S-29" />
+    </section>
   )
 }
