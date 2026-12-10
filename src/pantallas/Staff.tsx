@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   MOTIVO_OTRA_PERSONA, PREFIJO_TERMINA_PRIMERO, esAtrasada, estadoDe, esPorVencer, marcarPaso, puedeDesmarcar, puedeFinalizar, puedeFinalizarComo, puedeMarcar, tareasVisiblesAlStaff, textoRestante, type Tarea,
 } from '../dominio/tareas'
@@ -37,10 +37,13 @@ export function VistaStaff({ c }: { c: Comun }) {
   const historial = tareas.filter((t) => t.completadaPor === c.usuario.id) // R25
   const tarea = tareas.find((t) => t.id === abierta && !t.eliminada)
 
+  const cerrando = useRef(false)
   const volver = (finalizada?: string) => {
+    if (cerrando.current) return // H-43.b: dos toques (fondo y botón) no cierran dos veces
+    cerrando.current = true
     setSaliendo(true)
     setTimeout(() => {
-      setAbierta(null); setSaliendo(false)
+      setAbierta(null); setSaliendo(false); cerrando.current = false
       if (finalizada) { setDespedida(finalizada); setTimeout(() => setDespedida(null), ms('--duracion-salida') + 600) }
     }, ms('--duracion-salida'))
   }

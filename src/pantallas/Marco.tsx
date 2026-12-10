@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type PointerEvent as EventoPuntero, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type PointerEvent as EventoPuntero, type ReactNode } from 'react'
 import { m } from 'motion/react'
 import { curva, ms, saltoDeLaApp } from '../componentes/movimiento'
 import { BarraInferior, type Destino } from '../componentes/BarraInferior'
@@ -53,6 +53,34 @@ export function Marco({ c, destinos, actual, onElegir, onCrear, tareasStaff, onP
 export function PantallaPush({ saliendo, onVolver, children }: { saliendo: boolean; onVolver: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   const gesto = useRef<{ x0: number; dx: number } | null>(null)
+  const alVolver = useRef(onVolver)
+  alVolver.current = onVolver
+  // H-43.b: se comporta como ventana: el foco entra al abrir y vuelve al cerrar; Escape cierra y Tab no se sale.
+  // Si hay una hoja abierta encima, ella maneja el teclado.
+  useEffect(() => {
+    const previo = document.activeElement as HTMLElement | null
+    const panel = ref.current
+    const enfocables = () => Array.from(panel?.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), input:not([disabled]), select, textarea, a[href]') ?? [])
+    ;(panel?.querySelector<HTMLElement>('.boton-volver') ?? panel)?.focus({ preventScroll: true })
+    const tecla = (e: KeyboardEvent) => {
+      if (document.querySelector('.hoja[aria-modal="true"]')) return
+      if (e.key === 'Escape') { e.preventDefault(); alVolver.current() }
+      if (e.key === 'Tab') {
+        const l = enfocables()
+        if (!l.length) return
+        const dentro = panel?.contains(document.activeElement)
+        if (!dentro) { e.preventDefault(); l[0].focus(); return }
+        if (e.shiftKey && document.activeElement === l[0]) { e.preventDefault(); l[l.length - 1].focus() }
+        else if (!e.shiftKey && document.activeElement === l[l.length - 1]) { e.preventDefault(); l[0].focus() }
+      }
+    }
+    document.addEventListener('keydown', tecla)
+    return () => {
+      document.removeEventListener('keydown', tecla)
+      if (previo?.isConnected) previo.focus({ preventScroll: true })
+    }
+  }, [])
   const bajar = (e: EventoPuntero) => {
     if (e.clientX - (ref.current?.getBoundingClientRect().left ?? 0) > 28) return
     gesto.current = { x0: e.clientX, dx: 0 }
@@ -77,7 +105,7 @@ export function PantallaPush({ saliendo, onVolver, children }: { saliendo: boole
     <>
       {/* H-43.b: en escritorio y tablet horizontal oscurece la lista; tocarlo cierra el panel. */}
       <div className={`fondo-push ${saliendo ? 'saliendo' : ''}`} onClick={onVolver} aria-hidden="true" />
-      <div ref={ref} className={`pantalla-push ${saliendo ? 'saliendo' : ''}`}
+      <div ref={ref} className={`pantalla-push ${saliendo ? 'saliendo' : ''}`} role="dialog" aria-modal="true" aria-label="Detalle de la tarea" tabIndex={-1}
         onPointerDown={bajar} onPointerMove={mover} onPointerUp={soltar} onPointerCancel={soltar}>
         {children}
       </div>
