@@ -13,6 +13,10 @@ Una spec por funcionalidad, con la historia y las reglas del PRD que cubre, sus 
 | `05-conectar-supabase.md` | H-17 a H-19 | E8 |
 | `06-ajustes-de-formulario.md` | H-20 a H-23 | E9 |
 | `07-atrasadas-y-reabrir.md` | H-24, H-25 | E10 |
+| `08-usuarios-disponibilidad-y-perfil.md` | H-26 a H-28 | E11 |
+| `09-mapa-3d-del-campus.md` | H-29 a H-31 | E12 |
+| `10-inicio-animado-y-navegacion.md` | H-32 a H-35 | E13 |
+| `11-claridad-y-guia.md` | H-36 a H-40 | E14 |
 
 ## // Nota sobre el orden
 

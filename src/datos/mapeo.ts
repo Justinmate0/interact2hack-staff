@@ -13,8 +13,9 @@ export interface FilaPerfil {
   activo: boolean
   disponibilidad: (Rango | null)[] | null
   entrega: 'correo' | 'persona'
+  foto?: string | null // ruta en el bucket privado `avatares`; la URL firmada la pone el servicio
 }
-export interface FilaLugar { id: string; nombre: string }
+export interface FilaLugar { id: string; nombre: string; lat?: number | null; lng?: number | null }
 export interface FilaTarea {
   id: string
   titulo: string
@@ -49,7 +50,7 @@ export function aUsuario(f: FilaPerfil): Usuario {
   return {
     id: f.id, nombre: f.nombre, correo: f.correo, telefono: f.telefono, perfil: f.perfil,
     activo: f.activo, master: f.master || undefined, entrega: f.entrega,
-    disponibilidad: f.disponibilidad ?? undefined,
+    disponibilidad: f.disponibilidad ?? undefined, foto: null,
   }
 }
 

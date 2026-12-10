@@ -1,0 +1,34 @@
+# Spec 10 (H-35): cada pull request y cada push a main se prueban solos.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  probar:
+    name: Pruebas, compilación y punta a punta
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Pruebas de dominio (Vitest)
+        run: npm test
+      - name: Tipos y compilación
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://e2e.supabase.invalid
+          VITE_SUPABASE_PUBLISHABLE_KEY: clave-ficticia-de-pruebas
+      - name: Navegador para las pruebas de punta a punta
+        run: npx playwright install --with-deps chromium
+      - name: Pruebas de punta a punta (Playwright, 390 px, servidor simulado)
+        run: npm run e2e

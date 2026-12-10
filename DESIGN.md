@@ -1,6 +1,6 @@
 # DESIGN.md · Staff Interact2Hack
 
-Sistema de diseño **«Claro y directo»**, versión 1.4 (9 de diciembre de 2026). Es el de la herramienta de organización del staff del Interact2Hack, con la identidad visual del evento (morado, lima y negro). Viene en dos temas: **claro** (el de siempre, con bloques negros y lima para que se sienta del evento) y **oscuro** (negro de fondo, morado y lima neón).
+Sistema de diseño **«Claro y directo»**, versión 1.8 (10 de diciembre de 2026). Es el de la herramienta de organización del staff del Interact2Hack, con la identidad visual del evento (morado, lima y negro). Viene en dos temas: **claro** (el de siempre, con bloques negros y lima para que se sienta del evento) y **oscuro** (negro de fondo, morado y lima neón).
 
 Este archivo es la fuente de verdad de cómo se **ve** y se **siente** la herramienta. No define funcionalidad (eso lo dice el PRD, `docs/prd/PRD.md`). Cuando una tarea toque la interfaz, el agente lee este archivo antes de escribir código.
 
@@ -224,19 +224,22 @@ Todos los iconos son **círculos** de 16 px, dibujados en SVG con trazo de 1,6 p
 | Sin responsables | Círculo de contorno punteado | Marca |
 | Atrasada | Círculo con manecillas y un punto al centro | Marca (v1.4, N-17) |
 | Reabierta | Círculo con una flecha que vuelve | Marca (v1.4, R30) |
+| Desactivado | Círculo con dos rayas verticales (pausa) | Marca (v1.5, N-19) |
 | Por vencer | Círculo con manecillas | Aviso |
 | Sin conexión | Círculo con una diagonal | Aviso |
 | Atención al asignar | Círculo con exclamación | Aviso |
-| Mis tareas | Círculo con tres rayas | Barra inferior |
-| Historial | Círculo con una flecha que vuelve | Barra inferior |
+| Mis tareas | Círculo con dos vistos y dos rayas (lista hecha) | Barra inferior (v1.7) |
+| Historial | Círculo con un reloj y una flecha que vuelve | Barra inferior (v1.7) |
 | Perfil | Círculo con una cabeza (punto y arco) | Barra inferior |
-| Tablero | Círculo con cuatro puntos | Barra inferior |
-| Equipo | Círculo con dos puntos | Barra inferior |
-| Mapa | Círculo con un plano doblado | Barra inferior (v1.3) |
+| Tablero | Círculo con tres barras de distinta altura | Barra inferior (v1.7) |
+| Equipo | Círculo con dos personas | Barra inferior (v1.7) |
+| Mapa | Círculo con un pin de ubicación | Barra inferior (v1.7) |
 | Crear | Círculo con una cruz | Botón «Crear» |
 | Cerrar | Círculo con equis fina | Hoja |
 | Plegar | Círculo con un ángulo hacia abajo | Grupo plegable |
 | Cargando | Arco de tres cuartos de círculo que gira | Botón mientras se procesa |
+
+**Iconos de destino rellenos (v1.7, spec 10).** En la barra, el destino activo lleva su icono relleno: el aro se llena con el color del texto y el dibujo interior toma el color de fondo (`--fondo-icono`, lima en la píldora activa). Los demás destinos van solo con trazo. El nombre siempre va escrito, así que nunca depende solo del relleno.
 
 Solo parpadea el punto de «En ejecución» (`--pulso`, ver §5.5): es lo único que está pasando en ese momento. Con `prefers-reduced-motion: reduce` el punto queda fijo y el icono se sigue distinguiendo por su dibujo. La casilla del checklist usa un visto simple, no un círculo.
 
@@ -337,6 +340,7 @@ Píldora negra (`--color-franja`, `--radio-pildora`) de `--alto-barra-flotante` 
 - **Botón «Crear»** (solo administrador): círculo `--color-acento` de `--tam-crear` con el icono Crear en `--color-sobre-acento`, a la derecha de la píldora. Abre la Hoja «Nueva tarea».
 - **Estados:** normal, activo, presionado (el destino se encoge a 94 %), foco (anillo `--color-acento-franja` sobre negro).
 - Es un `nav` con `aria-label="Principal"`; el destino activo lleva `aria-current="page"`.
+- **Como en Instagram (v1.7, spec 10).** Al bajar más de 8 px la barra (con el botón «Crear») se esconde hacia abajo con `--duracion-hoja`; al subir un poco, vuelve. Cerca del inicio de la pantalla, con el foco de teclado dentro de la barra, en escritorio (menú lateral) o con movimiento reducido, nunca se esconde. Tocar el destino en el que ya se está sube la pantalla al inicio. Cada destino recuerda su altura: al volver, la pantalla queda donde se dejó. La pantalla nueva entra con un fundido y una subida de 8 px (`--duracion-hoja`, `--curva`).
 
 ### 7.11 Hoja (v1.2)
 
@@ -365,6 +369,8 @@ El título de la pantalla (`--texto-titulo`) va debajo de la franja. Cuando el u
 
 ### 7.16 Bienvenida del prototipo (v1.2)
 
+**Inicio animado (v1.7, spec 10, S-31).** Antes de la bienvenida: fondo `--color-franja` a pantalla completa. Cinco avisos de tareas (fondo `--color-riel-franja`, radio `--radio-control`, icono de estado y dos líneas: tarea y «lugar · estado») caen desde arriba uno tras otro con un resorte y se apilan debajo del logo: el último queda adelante y los anteriores asoman abajo, un poco más chicos, con el texto apagado. Al mismo tiempo el logo grande pasa de desenfocado (14 px) y un poco más grande a nítido. La animación dura `--duracion-inicio` (1,8 s) como máximo; el inicio espera lo que tarde más entre la animación y la sesión. Un toque o cualquier tecla lo salta. Es un `role="status"` con el nombre «Cargando Staff Interact2Hack»; los avisos son decorativos (`aria-hidden`). Con movimiento reducido: solo el logo, quieto, por `--duracion-inicio` reducido (600 ms). Si después del salto la sesión todavía no responde, se ve el esqueleto de carga; a los 8 s sin respuesta se sigue a la bienvenida. Tiempos y desenfoque salen de los tokens `--duracion-inicio`, `--escalonado-inicio` y `--desenfoque-inicio`.
+
 Primera pantalla. Fondo `--color-franja` a pantalla completa, el logo grande, una frase corta y una pila de tarjetas de ejemplo con las cinco insignias de estado que entran una tras otra (§5.5). Abajo, un botón «Iniciar sesión» y la nota «No hay registro: tu cuenta la crea un administrador» (v1.3).
 
 ### 7.17 Inicio de sesión (v1.3)
@@ -379,6 +385,14 @@ Píldora de contorno punteado `--color-borde-control`, texto `--color-texto-suav
 
 Plano de bloques dentro de un marco punteado, uno por lugar del evento (PRD R8). Cada bloque es un botón con el nombre del lugar, la cantidad de tareas activas en Big Shoulders, una píldora por estado con su icono y número, y los avatares de quienes las tienen (máximo cuatro y «+n»). Si alguien está ejecutando una tarea ahí, un punto `--color-acento` parpadea junto al nombre (el mismo `--pulso` del estado En ejecución; con movimiento reducido queda fijo; no es lima porque va sobre fondo claro, §3.4). Si hay vencidas, el bloque lleva el borde izquierdo `--borde-estado` en `--color-vencida`, como la tarjeta vencida. Un lugar sin tareas va con borde punteado y sin fondo. Al tocar un bloque sube una Hoja con sus tareas, y al tocar una tarea se abre su detalle. «Agregar lugar» abre una Hoja con un solo campo. Debajo del título, la nota de idea nuestra (§7.18) dice que no es ubicación en tiempo real.
 
+**Mapa 3D del campus (v1.6, spec 09, S-30).** Arriba del plano, segmentos de dos opciones (§7.14) «Mapa 3D» y «Lista»; se abre en «Mapa 3D» si el navegador tiene WebGL, y si no, en «Lista». El mapa es un marco `--radio-hoja` con borde `--color-borde`, alto `--alto-mapa` (mínimo `--alto-minimo-mapa`), inclinado 55° sobre la USFQ, con el estilo base Liberty de OpenFreeMap y los edificios en 3D pintados con `--color-superficie-alta` para que se vean del evento. Solo se mueve dentro de unos 3 km del campus. Arriba a la izquierda va el botón secundario «Centrar el campus» y a la derecha los controles de acercar, alejar y brújula de MapLibre.
+
+Cada lugar ubicado es un **marcador**: una píldora de 44 px de alto como mínimo y `--ancho-marcador` de ancho como máximo, con una punta abajo, el nombre en negrita (con puntos suspensivos si no cabe) seguido de « · n» con las tareas activas, y debajo el estado más urgente con su icono y su texto («2 vencidas», «1 por vencer», «1 en ejecución», «Todo completado», «Sin tareas»). El color sigue al estado más urgente, en este orden: vencida (`--color-vencida`), atrasada y por vencer (`--color-por-vencer`), en ejecución (`--color-en-ejecucion`), pendiente (`--color-pendiente`), todo completado (`--color-completada`); sin asignar o sin tareas va en superficie con borde de control. Nunca solo color: el texto y el icono siempre dicen el estado. Tocar un marcador abre la misma Hoja del lugar.
+
+**Ubicar un lugar.** El administrador abre la Hoja del lugar y toca «Ubicar en el mapa» (o «Mover en el mapa» si ya tiene punto; «Quitar del mapa» lo saca). Arriba del mapa sale una franja negra «Toca el mapa donde está …» con «Cancelar», el marco gana un contorno `--color-acento` el centro de la vista lleva una cruz `--color-acento` y el siguiente toque fija el punto; para teclado y lector de pantalla, el botón primario «Usar el centro del mapa» fija el punto en la cruz. Tocar un marcador en este modo no lo mueve. Un toque fuera del campus muestra un Aviso de error y no guarda. Debajo del mapa, la lista «Sin ubicar en el mapa» trae los lugares que todavía no tienen punto, cada uno con su botón «Ubicar».
+
+**Si el mapa no carga.** Sin WebGL, sin internet o si el estilo base falla, sale un Aviso («El mapa base no cargó.» o «Sin conexión: el mapa necesita internet.») y la vista pasa a «Lista», el plano de bloques de siempre. El aviso trae «Reintentar» (si hay WebGL). Si el estilo base no llega en 15 segundos o el archivo del mapa no descarga, pasa lo mismo («El mapa no se pudo abrir.»). MapLibre se descarga solo al abrir «Mapa 3D», en un archivo aparte. La atribución de OpenFreeMap, OpenMapTiles y OpenStreetMap va siempre visible. Los controles de MapLibre miden 44 × 44 px y dicen su nombre en español («Acercar», «Alejar», «Volver al norte»). Con movimiento reducido, «Centrar el campus» salta sin animación. El mapa no usa GPS ni muestra personas.
+
 ### 7.20 Detalle del administrador (v1.3)
 
 Hoja con la insignia, las marcas, el título, el lugar, la hora y el tiempo restante; los responsables con su teléfono (enlace `tel:`); los pasos en solo lectura (círculo con visto o vacío); las observaciones del staff con borde izquierdo y en cursiva; y quién la completó. Abajo, «Editar» (o «Cambiar fecha o reasignar» si está vencida) y «Eliminar». En una completada va «Reabrir» (v1.4, R30): cambia la misma Hoja a un formulario con «Nueva fecha y hora límite» (obligatoria, futura) y «Aclaración para el staff» (opcional, se agrega a las indicaciones), y los botones «Reabrir tarea» y «Cancelar» (S-28). Arriba de los botones van, como Aviso de atención, los responsables desactivados que salen, si queda sin responsables, quién no está disponible a la nueva hora (R5) y los choques de hora (R29); avisan, no bloquean. Si no se puede (en ejecución, completada u otro administrador la está editando), los botones quedan deshabilitados y se escribe el motivo. «Eliminar» cambia la misma Hoja a una confirmación; no se abre una segunda Hoja encima.
@@ -387,7 +401,33 @@ Mientras un administrador edita, la tarjeta lleva la marca «En edición por [no
 
 ### 7.21 Usuarios y disponibilidad (v1.3)
 
-Equipo separa «Staff» y «Administradores»; cada persona es una tarjeta tocable con avatar, nombre y su disponibilidad en una línea («Todos los días, 07:00 a 23:59»). El master lleva la píldora negra «Master». «Nuevo usuario» abre una Hoja con perfil (segmentos Staff o Administrador), nombre, correo, celular, contraseña inicial con botón «Generar», la entrega de credenciales (segmentos «Enviar por correo» o «Se las doy yo») y, para el staff, el editor de disponibilidad: una fila por día, de lunes a domingo, con una casilla y dos campos de hora (R5, S-25). Al crear, la misma Hoja muestra las credenciales en un bloque `--color-superficie-alta` con letra monoespaciada para copiarlas. La ficha de una persona permite editar sus datos, cambiar su contraseña y eliminarla; el botón de eliminar del master y el propio quedan deshabilitados con el motivo.
+Equipo separa «Staff» y «Administradores»; cada persona es una tarjeta tocable con avatar, nombre y su disponibilidad en una línea («Todos los días, 07:00 a 23:59»). El master lleva la píldora negra «Master». «Nuevo usuario» abre una Hoja con perfil (segmentos Staff o Administrador), nombre, correo, celular, contraseña inicial con botón «Generar», la entrega de credenciales (segmentos «Enviar por correo» o «Se las doy yo») y, para el staff, el editor de disponibilidad: una fila por día, de lunes a domingo, con una casilla y dos campos de hora (R5, S-25). Al crear, la misma Hoja muestra las credenciales en un bloque `--color-superficie-alta` con letra monoespaciada para copiarlas. La ficha de una persona permite editar sus datos, cambiar su contraseña y desactivarla (v1.5, N-19: nunca se borra); el botón «Desactivar usuario» del master y el propio quedan deshabilitados con el motivo. La confirmación dice que no se borra, cuántas completadas conserva y de cuántas pendientes sale (S-24).
+
+**Disponibles ese día (v1.5, R31, N-20).** Arriba de Equipo, una tarjeta con el título «Disponibles ese día», la cantidad a la derecha, una fila de chips de días (§7.14: «Hoy», «Mañana» y después «Mié 16», con `aria-pressed`) y la lista de quienes están ese día: filas tocables de 44 px con avatar chico, nombre en negrita y el rango en `--color-texto-suave` («08:00 a 14:00» o «Todo el día»), ordenadas por hora de inicio. Si no hay nadie: «Nadie del staff está disponible ese día.». Debajo, la marca «Por confirmar con el cliente · S-29». Tocar una fila abre la ficha.
+
+**Desactivados (v1.5).** Al final de Equipo, un Grupo plegable (§7.13) «Desactivados» que empieza cerrado. Cada tarjeta lleva la marca «Desactivado» (superficie alta, texto suave, borde `--color-borde-control`). Su ficha no tiene «Editar» ni «Cambiar contraseña»: explica que no puede entrar y tiene un solo botón primario «Reactivar». En la ficha de alguien con foto, el administrador tiene además «Quitar su foto» (secundario).
+
+**Hoy en el evento (v1.5, C-09).** En el tablero, debajo del panel de indicadores, una tarjeta tocable con «Hoy en el evento» en negrita, la cantidad del staff a la derecha y debajo los primeros nombres («Ana, Luis y 3 más») en `--color-texto-suave`. Lleva a Equipo.
+
+**Perfil propio (v1.5, N-21).** Tarjeta «Mi nombre y mi foto» con los botones secundarios «Cambiar nombre» (abre una Hoja con un campo, máximo 80 caracteres), «Poner foto» o «Cambiar foto» (abre el selector de archivos; mientras sube dice «Subiendo…» con el círculo que gira) y «Quitar foto» si hay una. Un error de foto va como Aviso de error debajo. El correo y el teléfono no se editan aquí.
+
+**Avatar con foto (v1.5).** Si la persona tiene foto, el avatar es la imagen recortada al mismo tamaño y forma (`object-fit: cover`); si no tiene o no carga, las iniciales de siempre. La foto es decorativa (`alt=""`): el nombre siempre va escrito al lado.
+
+### 7.22 Orientación: qué me toca y qué falta (v1.8, spec 11)
+
+La app propone la siguiente acción en vez de solo listar (S-32). Todo lleva icono y texto, y entra con la subida de siempre (`--subida`, `--duracion-hoja`, `--curva`).
+
+**Tarjeta «Ahora» (staff).** Primera cosa de Mis tareas, debajo del título. Bloque `--color-franja` con radio `--radio-control`: arriba la etiqueta en mayúsculas lima («Ahora», «Todo listo» o «En espera», con su icono), al medio un anillo de avance de `--tam-anillo` (riel `--color-riel-franja`, arco `--color-acento-franja` de `--grosor-anillo`, «1/4» en el centro) junto al título en `--fuente-titulo` («Sigue con «…»», «Termina «…»», «Lo siguiente: «…»») y el detalle en `--color-sobre-franja-suave` («Te faltan 3 de 4 pasos · Faltan 45 min · Salón Azul»). Abajo un solo botón lima (`.boton.lima`: fondo `--color-acento-franja`, texto `--color-franja`) que abre la tarea. Sin nada que hacer: «Estás al día» con el icono de éxito y sin botón. Si sus tareas dependen de otros: «Nada que puedas hacer ahora» con el icono de atención. El arco crece con `--duracion-hoja` al marcar un paso.
+
+**Botón «Ayuda».** Píldora de 44 px junto al título de Mis tareas y del Tablero, con el icono de interrogación. Abre la Hoja «¿Qué significa cada estado?»: cada estado o marca (Pendiente, En ejecución, Por vencer, Vencida, Atrasada, Completada, Urgente; para el administrador también No asignado) con su insignia y una línea de qué hacer, según el perfil, y al final «Ver la guía otra vez».
+
+**Guía de primera vez.** Hoja «Así funciona tu app» (staff) o «Así funciona el tablero» (administrador) con tres pantallas: un círculo negro de `--tam-icono-guia` con el icono en lima, el título en `--fuente-titulo` y una línea en `--color-texto-suave`. Debajo de los botones, la marca «Por confirmar con el cliente · S-32». Abajo, puntos de avance (`--tam-punto-guia`; el activo se alarga y toma `--color-acento`), «Siguiente» (primario) y «Saltar» (secundario); la última dice «Entendido». Cambia de pantalla deslizando 32 px. Sale sola una vez por perfil y dispositivo, y se reabre desde Perfil, tarjeta «Ayuda».
+
+**Necesita tu atención (administrador).** Primera tarjeta del Tablero, arriba del panel de indicadores. Superficie con borde izquierdo `--borde-estado` de `--color-por-vencer`, título con el icono de atención y la cantidad en una píldora negra con número lima. Cada fila es un botón de 48 px o más: icono del caso (vencida en `--color-vencida`, sin responsables punteado, por vencer, atrasada), el nombre de la tarea en negrita y debajo el motivo y qué hacer en `--color-texto-suave` («Venció sin terminarse. Cámbiale la fecha o reasígnala.»), y una flecha. Se ven tres; «Ver las N» despliega el resto con una animación de altura. Sin nada: «Todo en orden» con el icono de éxito y borde `--color-completada`.
+
+**Aviso resumido de por vencer.** Un solo Aviso amarillo (§7.6) para todas las tareas por vencer: con una, la nombra; con varias, «3 tareas vencen en menos de 1 hora. La primera, en 25 min.». En Mis tareas es un botón con la píldora negra «Ver» que filtra la lista a «Por vencer» y baja a ella (si había un detalle abierto, sale con su animación de siempre); va dentro de una región `role="status"` para que el lector de pantalla lo anuncie. El aviso de sin conexión siempre va primero.
+
+**Detalle del staff.** El primer paso sin marcar se pinta con `--color-superficie-alta` y lleva a la derecha la píldora negra «Sigue» con texto lima; su casilla tiene borde de 2 px `--color-acento`. El botón fijo dice «Faltan N pasos para finalizar» (deshabilitado) hasta que no falte ninguno; entonces dice «Finalizar tarea». Si la tarea no se puede tocar, el motivo va en un recuadro `--color-superficie-alta` con el icono de atención (o de sin conexión), el motivo en negrita y debajo qué hacer; en ese caso no se muestra el botón de finalizar, salvo sin conexión o si igual la puede finalizar (una atrasada propia con todo marcado, N-17): entonces el recuadro dice «Ya marcaste todos los pasos: puedes finalizarla abajo.».
 
 ## 8. Accesibilidad
 
@@ -545,3 +585,18 @@ Además:
 | D-38 | Al asignar, solo aparece el staff disponible a la hora de vencimiento. | Con una tarea que vence a las 03:00, no aparece nadie y se ve «Nadie está disponible a esa hora». |
 | D-39 | Una vencida que el estudiante ya empezó lleva la marca «Atrasada» y él puede seguir marcando y finalizar; los demás no (v1.4). | Con una tarea en ejecución que vence, el que la empezó ve «Atrasada» y casillas activas; otro responsable ve el motivo escrito y las casillas deshabilitadas. |
 | D-40 | Una completada se puede reabrir con fecha futura y vuelve a pendiente con la marca «Reabierta» (v1.4). | En el detalle de una completada, «Reabrir» abre el formulario; con una fecha pasada sale el error en el campo; con una futura la tarjeta queda Pendiente con «Reabierta». |
+| D-41 | Un usuario no se borra: se desactiva y se puede reactivar (v1.5). | En la ficha dice «Desactivar usuario»; al confirmar, la persona pasa a «Desactivados» con su marca y su ficha solo ofrece «Reactivar». |
+| D-42 | Equipo muestra quién está disponible el día elegido, ordenado por hora (v1.5). | Con «Hoy» elegido salen los del día con su rango; al tocar otro chip cambia la lista; sin nadie se lee «Nadie del staff está disponible ese día.». |
+| D-43 | Cada usuario cambia su nombre y su foto, y el avatar muestra la foto en todas las pantallas (v1.5). | Poner una foto en Perfil: el avatar del Perfil, de Equipo y de las tareas la muestran; «Quitar foto» vuelve a las iniciales. |
+| D-44 | El mapa 3D abre sobre la USFQ con los edificios en 3D y un marcador por lugar ubicado (v1.6). | A 390 px, la vista «Mapa 3D» muestra el campus inclinado y los marcadores con nombre, icono y estado; cada marcador mide 44 px de alto o más. |
+| D-45 | El color del marcador sigue al estado más urgente del lugar y siempre lleva texto (v1.6). | Con una vencida y una por vencer en el mismo lugar, el marcador es rojo y dice «1 vencida»; al completar la vencida pasa a amarillo «1 por vencer». |
+| D-46 | Si el mapa no carga, la app sigue en la vista «Lista» con un aviso (v1.6). | Bloquear las teselas de OpenFreeMap: sale «El mapa base no cargó.» y se ve el plano de bloques. |
+| D-47 | El administrador ubica un lugar tocando el mapa, solo dentro del campus (v1.6). | «Ubicar en el mapa», tocar el campus: el marcador aparece ahí y queda tras recargar; tocar lejos del campus muestra el error y no guarda. |
+| D-48 | El inicio animado muestra los avisos que caen y el logo que se enfoca, y se salta con un toque (v1.7). | Abrir la app: a mitad de camino se ven avisos cayendo y el logo borroso; al final, el logo nítido con la pila debajo. Tocar la pantalla lleva a la bienvenida antes de 1,8 s. Con movimiento reducido, solo el logo. |
+| D-49 | El destino activo de la barra lleva su icono relleno (v1.7). | En Mis tareas, el icono de Mis tareas es un círculo negro con el dibujo en lima; Historial y Perfil van solo con trazo. |
+| D-50 | La barra se esconde al bajar y vuelve al subir, y tocar el destino activo sube al inicio (v1.7). | En una lista larga, bajar: la barra sale por abajo; subir un poco: vuelve. Tocar el destino activo: la pantalla sube arriba. |
+| D-51 | Mis tareas abre con una tarjeta «Ahora» que dice qué hacer y cuántos pasos faltan (v1.8). | Con una tarea en ejecución con 1 de 4 pasos: la tarjeta negra dice «Sigue con «…»», el anillo «1/4», «Te faltan 3 de 4 pasos» y el botón lima «Continuar» abre la tarea. Sin tareas dice «Estás al día». |
+| D-52 | El paso que sigue se distingue y el botón dice cuánto falta (v1.8). | En el detalle, el primer paso sin marcar lleva «Sigue»; el botón dice «Faltan 3 pasos para finalizar» y, con todo marcado, «Finalizar tarea». |
+| D-53 | Varias tareas por vencer dan un solo aviso, que filtra al tocarlo (v1.8). | Con 3 por vencer sale un solo aviso amarillo «3 tareas vencen…»; tocar «Ver» deja el chip «Por vencer» activo y la lista a la vista. |
+| D-54 | El tablero abre con «Necesita tu atención», con qué hacer en cada caso (v1.8). | Con una vencida, una sin responsables y una por vencer sin empezar, salen en ese orden con su motivo y acción; tocar una abre su detalle; sin casos dice «Todo en orden». |
+| D-55 | La guía sale una vez y la leyenda explica cada estado (v1.8). | Primera vez en el dispositivo: sale la guía de 3 pasos; tras «Entendido» no vuelve al recargar. «Ayuda» abre la leyenda con cada insignia; desde Perfil se reabre la guía. |
