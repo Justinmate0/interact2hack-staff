@@ -42,4 +42,14 @@ Fuentes: smashingmagazine.com/2025/07/design-guidelines-better-notifications-ux,
 
 ## // Resultados
 
-Pendiente.
+Hecho el 10-dic-2026.
+
+| Qué | Resultado |
+| --- | --- |
+| Pruebas | `npm test`: 114 pruebas, 20 nuevas en `src/dominio/guia.test.ts` (orden de la siguiente acción, resumen de avisos, orden de la atención del administrador, qué hacer si está bloqueada). `npm run build` sin errores de tipos. |
+| Capturas a 390 px | En `11-claridad-y-guia/`: `mis-tareas-ahora-390.png`, `detalle-sigue-390.png`, `detalle-motivo-390.png`, `leyenda-estados-390.png`, `guia-primera-vez-390.png`, `al-dia-390.png`, `tablero-atencion-390.png` y `tablero-atencion-oscuro-390.png`. Hechas en un arnés local con datos de ejemplo, sin entrar a producción. |
+| Interacción (Playwright, arnés) | «Continuar» abre la tarea en ejecución; «Ver» del aviso deja activo el chip «Por vencer» y baja a la lista; «Ver las 6» despliega las 6 filas y tocar una abre el detalle; la guía se cierra con «Entendido» o Esc y queda guardada; desde Perfil se reabre. Con movimiento reducido la guía cambia de pantalla al instante. |
+| Accesibilidad | A 390 px ningún botón visible mide menos de 44 px y no hay desplazamiento horizontal. Todos los estados nuevos llevan icono y texto. |
+| Escritorio | A 1280 px la tarjeta «Necesita tu atención» y la tarjeta «Ahora» ocupan el ancho del contenido junto al menú lateral. |
+
+No verificado: el recorrido con una sesión real en el sitio de Vercel (lo hace Justin), y la guía en un celular físico.

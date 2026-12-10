@@ -35,5 +35,5 @@ Como administrador, quiero ver arriba del tablero lo que necesita una decisión 
 
 - **H-40.a** DADO la primera vez que entro en este dispositivo, ENTONCES una guía de tres pasos explica cómo funciona para mi perfil, con «Siguiente», «Saltar» y puntos de avance; no vuelve a salir sola.
 - **H-40.b** DADO Perfil, ENTONCES «Ver la guía otra vez» la abre.
-- **H-40.c** DADO Mis tareas o el tablero, ENTONCES «¿Qué significa cada estado?» abre una hoja con cada estado, su icono y qué hacer en él.
+- **H-40.c** DADO Mis tareas o el tablero, ENTONCES el botón «Ayuda» abre «¿Qué significa cada estado?»: una hoja con cada estado, su icono y qué hacer en él.
 - **H-40.d** Todo respeta «reducir movimiento», se puede usar con teclado y lector de pantalla, y los controles miden 44 px o más.
