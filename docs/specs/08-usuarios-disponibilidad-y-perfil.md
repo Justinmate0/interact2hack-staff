@@ -23,7 +23,8 @@ H-26.a a H-26.e, H-27.a a H-27.e y H-28.a a H-28.f. Los criterios de las specs 0
 | Nombre propio | Función `cambiar_mi_nombre(p_nombre)` `security definer`: solo cambia la fila de quien llama, recorta espacios, de 1 a 80 caracteres. | RLS de perfiles sigue de solo lectura; la única forma de escribir es la función (H-19). |
 | Foto | Bucket privado `avatares` en Supabase Storage. Cada uno sube solo a su carpeta `<uid>/` (política con `storage.foldername`). Límite 1 MB y solo `image/webp`, `image/jpeg`, `image/png`. La ruta se guarda con `poner_mi_foto(p_ruta)`, que exige que empiece con su id. Se lee con URLs firmadas de 1 hora. | Privado: las fotos del staff no quedan públicas en internet (S-18). Las políticas de Storage son RLS: la regla está en la base de datos. |
 | Tamaño | El navegador recorta la imagen al centro y la baja a 256 × 256 en WebP (calidad 0,85) antes de subirla. | Pesa unos 15 a 30 KB: el plan gratis alcanza de sobra. |
-| Migración | `014_perfil_nombre_y_foto.sql`: columna `perfiles.foto`, las dos funciones, el bucket y sus políticas. Sin `drop` ni políticas de borrado: quitar la foto pone `foto` en null y la siguiente subida reemplaza el archivo. | AGENTS.md: migración numerada y toda tabla con RLS. |
+| Migración | `014_perfil_nombre_y_foto.sql`: columna `perfiles.foto`, las dos funciones, el bucket y sus políticas. Sin `drop` ni políticas de borrado: quitar la foto pone `foto` en null; cada subida crea un archivo nuevo (D-25). | AGENTS.md: migración numerada y toda tabla con RLS. |
+| Correcciones de la revisión | `015_correcciones_perfil_y_fotos.sql`: cada uno ve solo las fotos puestas en perfiles que puede ver y las de su carpeta (las viejas o quitadas no las ve nadie más, y un desactivado no ve ninguna); máximo 20 archivos por persona; el bucket queda privado y con límites aunque ya existiera; nombres sin caracteres invisibles, de control ni de dirección de texto; un administrador puede quitar la foto de otro (`quitar_foto_de`). En la pantalla: «(desactivado)» en vez de «(eliminado)», el día elegido se guarda por fecha, motivo «Sin conexión» en los botones, errores de foto debajo y «Todo el día» igual en todas partes. | Hallazgos 1 a 15 de la revisión adversarial. Lo que queda está en D-21 a D-25. |
 
 ## // Pantallas
 
@@ -50,8 +51,14 @@ H-26.a a H-26.e, H-27.a a H-27.e y H-28.a a H-28.f. Los criterios de las specs 0
 
 ## // Resultados
 
-Pendiente.
+- `npm test`: 82 pruebas pasan (13 de esta spec en `src/dominio/usuarios-dia-perfil.test.ts`). `npm run build` compila sin errores de tipos.
+- Base de datos real (`supabase/pruebas/spec-08.sql`, dos bloques que se deshacen solos), 10-dic-2026, 27 casos, todos OK:
+  - Nombre: Ana cambia el suyo; vacío, 81 caracteres, espacio duro, ancho cero, texto invertido y salto de línea se rechazan; tildes y ñ se aceptan. Escribir `perfiles` directo: «permission denied». Anónimo y desactivado no cambian nombre.
+  - Fotos: Ana sube a su carpeta; a la de Luis o con otro nombre de archivo, no; no puede poner como foto una ajena ni una que no existe; pone y quita la suya. Luis ve la foto puesta de Ana pero no la vieja, y deja de verla cuando un administrador la quita; el staff no quita fotos ajenas. El archivo 21 se rechaza. Anónimo y desactivado no ven ninguna.
+- Función `admin-usuarios` v3 desplegada (textos «desactivar» y nombre de 80 como máximo); sin sesión responde 401.
+- Revisión adversarial con el agente `revisor-adversarial`: 2 hallazgos importantes y 13 menores, corregidos o anotados como deuda (D-21 a D-25).
+- No verificado: subir una foto real desde un celular y el recorrido en el navegador con cuentas reales (lo hace Justin en el sitio publicado).
 
 ## // Pendientes
 
-- Preguntar al cliente el 14 de diciembre: cómo se une cada estudiante a un día (encuesta de WhatsApp o lo marca él) y si hace falta disponibilidad por fecha exacta (S-29); si los estudiantes pueden cambiar algo más de su perfil (S-18).
+- Preguntar al cliente el 14 de diciembre: cómo se une cada estudiante a un día (encuesta de WhatsApp o lo marca él) y si hace falta disponibilidad por fecha exacta (S-29); si los estudiantes pueden cambiar algo más de su perfil y si se permiten dos personas con el mismo nombre (S-18).

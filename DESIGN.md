@@ -392,7 +392,7 @@ Equipo separa «Staff» y «Administradores»; cada persona es una tarjeta tocab
 
 **Disponibles ese día (v1.5, R31, N-20).** Arriba de Equipo, una tarjeta con el título «Disponibles ese día», la cantidad a la derecha, una fila de chips de días (§7.14: «Hoy», «Mañana» y después «Mié 16», con `aria-pressed`) y la lista de quienes están ese día: filas tocables de 44 px con avatar chico, nombre en negrita y el rango en `--color-texto-suave` («08:00 a 14:00» o «Todo el día»), ordenadas por hora de inicio. Si no hay nadie: «Nadie del staff está disponible ese día.». Debajo, la marca «Por confirmar con el cliente · S-29». Tocar una fila abre la ficha.
 
-**Desactivados (v1.5).** Al final de Equipo, un Grupo plegable (§7.13) «Desactivados» que empieza cerrado. Cada tarjeta lleva la marca «Desactivado» (superficie alta, texto suave, borde `--color-borde-control`). Su ficha no tiene «Editar» ni «Cambiar contraseña»: explica que no puede entrar y tiene un solo botón primario «Reactivar».
+**Desactivados (v1.5).** Al final de Equipo, un Grupo plegable (§7.13) «Desactivados» que empieza cerrado. Cada tarjeta lleva la marca «Desactivado» (superficie alta, texto suave, borde `--color-borde-control`). Su ficha no tiene «Editar» ni «Cambiar contraseña»: explica que no puede entrar y tiene un solo botón primario «Reactivar». En la ficha de alguien con foto, el administrador tiene además «Quitar su foto» (secundario).
 
 **Hoy en el evento (v1.5, C-09).** En el tablero, debajo del panel de indicadores, una tarjeta tocable con «Hoy en el evento» en negrita, la cantidad del staff a la derecha y debajo los primeros nombres («Ana, Luis y 3 más») en `--color-texto-suave`. Lleva a Equipo.
 
