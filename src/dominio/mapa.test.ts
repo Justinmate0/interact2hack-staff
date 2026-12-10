@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CENTRO_CAMPUS, dentroDelCampus, distanciaKm, resumenLugar } from './mapa'
+import { CENTRO_CAMPUS, dentroDelCampus, desgloseLugar, distanciaKm, lugaresPorUrgencia, resumenLugar } from './mapa'
 import type { Tarea } from './tareas'
 
 const AHORA = new Date('2026-12-14T10:00:00').getTime()
@@ -46,5 +46,32 @@ describe('resumen de un lugar (H-29.b)', () => {
   })
   it('las eliminadas no cuentan', () => {
     expect(resumenLugar([tarea({ eliminada: true })], AHORA).texto).toBe('Sin tareas')
+  })
+})
+
+describe('mapa más claro (spec 12)', () => {
+  it('H-42.a desglose con texto, del estado más urgente al menos urgente; ignora completadas y eliminadas', () => {
+    const ts = [
+      tarea(), tarea(), tarea({ vence: en(-5) }), tarea({ vence: en(-10) }),
+      tarea({ completadaPor: 'ana' }), tarea({ eliminada: true, vence: en(-5) }), tarea({ responsables: [] }),
+    ]
+    expect(desgloseLugar(ts, AHORA).map((p) => p.texto)).toEqual(['2 vencidas', '2 pendientes', '1 sin asignar'])
+    expect(desgloseLugar([], AHORA)).toEqual([])
+  })
+  it('H-41.b lugares del más urgente al menos urgente (R22)', () => {
+    const por: Record<string, Tarea[]> = {
+      'Salón Azul': [tarea({ vence: en(20) })],
+      'Casa Blanca': [tarea({ vence: en(-5) })],
+      'Patio': [],
+      'Teatro': [tarea({ completadaPor: 'ana' })],
+      'Biblioteca': [tarea(), tarea()],
+      'Aula': [tarea()],
+    }
+    const orden = lugaresPorUrgencia(Object.keys(por), (l) => por[l], AHORA).map((x) => x.lugar)
+    expect(orden).toEqual(['Casa Blanca', 'Salón Azul', 'Biblioteca', 'Aula', 'Teatro', 'Patio'])
+  })
+  it('a igual urgencia, primero el que tiene más tareas urgentes', () => {
+    const por: Record<string, Tarea[]> = { A: [tarea({ vence: en(-5) })], B: [tarea({ vence: en(-5) }), tarea({ vence: en(-6) })] }
+    expect(lugaresPorUrgencia(['A', 'B'], (l) => por[l], AHORA)[0].lugar).toBe('B')
   })
 })

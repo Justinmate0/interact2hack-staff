@@ -60,3 +60,27 @@ export function resumenLugar(tareas: Tarea[], ahora: number): ResumenLugar {
   const n = urg.filter((u) => u === urgencia).length
   return { activas: urg.length, urgencia, cuantasUrgentes: n, texto: `${n} ${NOMBRES[urgencia][n === 1 ? 0 : 1]}` }
 }
+
+export interface ParteLugar { urgencia: Urgencia; n: number; texto: string }
+
+// H-42.a: cuántas tareas activas hay en cada estado, con texto, de la más urgente a la menos.
+export function desgloseLugar(tareas: Tarea[], ahora: number): ParteLugar[] {
+  const urg = tareas.filter((t) => !t.eliminada).map((t) => urgenciaDe(t, ahora)).filter((u): u is Urgencia => u !== null)
+  return ORDEN.filter((u) => urg.includes(u)).map((u) => {
+    const n = urg.filter((x) => x === u).length
+    return { urgencia: u, n, texto: `${n} ${NOMBRES[u][n === 1 ? 0 : 1]}` }
+  })
+}
+
+const RANGO: Urgencia[] = [...ORDEN, 'completadas', 'sinTareas']
+
+// H-41.b, H-42.b: lugares del más urgente al menos urgente (R22); a igual urgencia, más tareas urgentes, luego más activas, luego por nombre.
+export function lugaresPorUrgencia(lugares: string[], tareasDe: (l: string) => Tarea[], ahora: number): { lugar: string; resumen: ResumenLugar }[] {
+  return lugares
+    .map((lugar) => ({ lugar, resumen: resumenLugar(tareasDe(lugar), ahora) }))
+    .sort((a, b) =>
+      RANGO.indexOf(a.resumen.urgencia) - RANGO.indexOf(b.resumen.urgencia) ||
+      b.resumen.cuantasUrgentes - a.resumen.cuantasUrgentes ||
+      b.resumen.activas - a.resumen.activas ||
+      a.lugar.localeCompare(b.lugar, 'es'))
+}
