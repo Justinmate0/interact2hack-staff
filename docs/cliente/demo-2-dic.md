@@ -70,3 +70,9 @@ No se cambió el PRD ni la app para esta entrega. Estos pedidos son el insumo de
 - C-10 contra R2 y S-18 (hoy solo un administrador cambia el nombre; el pedido es que cada usuario lo cambie en su perfil).
 
 Cada uno se pasa al PRD como nueva decisión confirmada (con id N-xx y esta fecha) antes de su spec.
+
+## // Decisiones del equipo sin el cliente (10-dic)
+
+El 10-dic Justin informó que ya no hay más sesiones con el cliente, así que el equipo decide lo que queda. Lo que choca con una respuesta del cliente se anota aquí:
+
+- **Prioridad de las tareas** (spec 16): en P-09 el cliente dijo que todas tienen la misma prioridad (R18). Se agrega una prioridad alta, normal o baja que solo marca y filtra; el staff las sigue haciendo en el orden que quiera y el orden por urgencia (R22) no cambia. Queda en el PRD como S-33.

@@ -25,8 +25,8 @@ export function filas() {
     id, nombre, correo: `${nombre.toLowerCase()}@usfq.edu.ec`, telefono: '0990000000', perfil, master: perfil === 'admin', activo: true,
     disponibilidad: null, entrega: 'persona', foto: null,
   })
-  const tarea = (id: string, titulo: string, lugar: string, vence: string, ejecuta: string | null = null) => ({
-    id, titulo, lugar_id: lugar, vence, urgente: false, ejecuta_por: ejecuta, completada_por: null, completada_antes_por: null,
+  const tarea = (id: string, titulo: string, lugar: string, vence: string, ejecuta: string | null = null, prioridad = 'normal') => ({
+    id, titulo, lugar_id: lugar, vence, urgente: false, prioridad, ejecuta_por: ejecuta, completada_por: null, completada_antes_por: null,
     indicaciones: '', reabierta_veces: 0, observaciones: '', eliminada: false, en_edicion_por: null, en_edicion_desde: null,
   })
   return {
@@ -39,7 +39,7 @@ export function filas() {
     ],
     tareas: [
       tarea('t1', 'Revisar sillas', L.casa, en(-10)),
-      tarea('t2', 'Probar el sonido', L.teatro, en(180)),
+      tarea('t2', 'Probar el sonido', L.teatro, en(180), null, 'alta'),
       tarea('t3', 'Armar la mesa de registro', L.salon, en(120), STAFF),
     ],
     pasos: [

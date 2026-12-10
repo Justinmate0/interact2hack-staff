@@ -1,6 +1,6 @@
 # DESIGN.md · Staff Interact2Hack
 
-Sistema de diseño **«Claro y directo»**, versión 1.12 (10 de diciembre de 2026). Es el de la herramienta de organización del staff del Interact2Hack, con la identidad visual del evento (morado, lima y negro). Viene en dos temas: **claro** (el de siempre, con bloques negros y lima para que se sienta del evento) y **oscuro** (negro de fondo, morado y lima neón).
+Sistema de diseño **«Claro y directo»**, versión 1.13 (10 de diciembre de 2026). Es el de la herramienta de organización del staff del Interact2Hack, con la identidad visual del evento (morado, lima y negro). Viene en dos temas: **claro** (el de siempre, con bloques negros y lima para que se sienta del evento) y **oscuro** (negro de fondo, morado y lima neón).
 
 Este archivo es la fuente de verdad de cómo se **ve** y se **siente** la herramienta. No define funcionalidad (eso lo dice el PRD, `docs/prd/PRD.md`). Cuando una tarea toque la interfaz, el agente lee este archivo antes de escribir código.
 
@@ -456,6 +456,16 @@ La app propone la siguiente acción en vez de solo listar (S-32). Todo lleva ico
 
 **Bienvenida.** Logo arriba, pila de tarjetas, tres beneficios con icono lima en un círculo `--color-riel-franja` y el botón abajo, repartidos en toda la altura. Con menos de 720 px de alto se ocultan los beneficios.
 
+### 7.26 Prioridad, buscador, «Mi día» y cómo llegar (v1.13, spec 16)
+
+**Prioridad.** Marca de contorno: «Prioridad alta» con borde de 2 px y texto `--color-vencida` e icono de dos flechas hacia arriba; «Prioridad baja» con borde `--color-borde-control`, texto suave y una flecha hacia abajo, solo en el detalle. Las completadas no la muestran. En el formulario, `segmentos` de tres opciones (Alta, Normal, Baja). En el tablero, si hay tareas altas sin completar, la primera tarjeta de estado es «Prioridad alta» con el mismo rojo; filtra, no reordena (R22).
+
+**Buscador.** Píldora de `--alto-tactil` con lupa a la izquierda y, cuando hay texto, «Borrar búsqueda» de 44 px a la derecha; debajo «N resultados». Sin resultados: bloque con borde punteado «Nada coincide con «…»». En el tablero va encima de las tarjetas de estado y se combina con ellas; en «Mis tareas», encima de los chips. Escape borra.
+
+**«Mi día».** Con «Mostrar todas», las tareas del staff van en secciones «Vencidas y atrasadas» (punto rojo), «En la próxima hora» (amarillo), «Hoy» (morado) y «Más adelante» (gris), con su cuenta. Con un filtro, la lista va plana.
+
+**Cómo llegar.** Etiqueta «Cómo llegar» con la nota «se abre en otra app» y tres botones secundarios iguales en una fila (Google Maps, Apple Maps, Waze), a pie. Sale solo si el lugar está ubicado: en la ficha del lugar y en el detalle de la tarea.
+
 ## 8. Accesibilidad
 
 Todos los valores se calcularon con la fórmula de contraste de WCAG 2.1, para los dos temas.
@@ -638,4 +648,8 @@ Además:
 | D-64 | El recorrido alumbra cada parte y se salta (v1.11). | Primera vez: velo con recorte, «Paso 1 de 5», Escape lo cierra y no vuelve a salir. |
 | D-65 | Tocar un lugar muestra su ficha con la referencia (v1.12). | En el mapa, tocar «Casa Blanca»: la hoja empieza con la referencia y, para el admin, «Editar referencia». |
 | D-66 | La bienvenida no deja espacio muerto (v1.12). | A 390×844 ningún hueco entre bloques mide más de un tercio de la pantalla. |
+| D-67 | La prioridad alta se ve y se filtra sin cambiar el orden (v1.13). | La tarjeta «Probar el sonido» dice «Prioridad alta» con icono; tocar la tarjeta de estado «Prioridad alta» deja solo esa. |
+| D-68 | Buscar da respuesta en cada caso (v1.13). | Escribir «SONIDO» dice «1 resultado»; «zzz» dice «Nada coincide con «zzz»»; «Borrar búsqueda» mide 44 px. |
+| D-69 | «Mi día» agrupa por tiempo (v1.13). | Como staff con «Mostrar todas», salen los títulos «Vencidas y atrasadas» y «Hoy» con su cuenta. |
+| D-70 | Cómo llegar abre la app de mapas (v1.13). | En la ficha de Casa Blanca hay tres enlaces con `target="_blank"` y `rel="noopener noreferrer"`; caben en una fila a 390 px. |
 | D-61 | La app tiene su icono «I2H» en la pestaña y al agregarla a la pantalla de inicio (v1.10). | `index.html` enlaza `favicon-32.png`, `apple-touch-icon.png` y `manifest.webmanifest`; el manifiesto se llama «Staff I2H» y trae los iconos de 192 y 512 px. |

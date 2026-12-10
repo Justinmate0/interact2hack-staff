@@ -5,7 +5,7 @@ import {
 } from '../dominio/tareas'
 import { buscarPorNombre, disponiblesEnDia, disponiblesPara } from '../dominio/usuarios'
 import * as servicio from '../datos/servicio'
-import { Aviso, Insignia, Marca, formatoHora, nombreEstado, textoReabierta } from '../componentes/Basicos'
+import { Aviso, ComoLlegar, Insignia, Marca, MarcaPrioridad, formatoHora, nombreEstado, textoReabierta } from '../componentes/Basicos'
 import { IconoCirculo, type Icono } from '../componentes/iconos'
 import { Hoja } from '../componentes/Hoja'
 import { ms, useCuenta, useFueraDeVista } from '../componentes/movimiento'
@@ -17,6 +17,8 @@ import { Mapa } from './Mapa'
 import { MarcaEdicion, TarjetaAdmin } from './TarjetaAdmin'
 import { atencionAdmin } from '../dominio/guia'
 import { Atencion, BotonAyuda, useAyuda } from './Orientacion'
+import { buscarTareas, enlacesComoLlegar, PRIORIDADES, prioridadAltaActiva, type Prioridad } from '../dominio/organizar'
+import { Buscador, SinResultados } from '../componentes/Buscador'
 
 const TITULOS: Record<Grupo, string> = {
   vencidas: 'Vencidas', atrasadas: 'Atrasadas', porVencer: 'Próximas a vencer', enEjecucion: 'En ejecución',
@@ -26,6 +28,7 @@ const ICONO_GRUPO: Record<Grupo, Icono> = {
   vencidas: 'vencida', atrasadas: 'atrasada', porVencer: 'porVencer', enEjecucion: 'enEjecucion',
   pendientes: 'pendiente', sinAsignar: 'noAsignado', completadas: 'completada',
 }
+const TEXTO_PRIORIDAD: Record<Prioridad, string> = { alta: 'Alta', normal: 'Normal', baja: 'Baja' }
 const INDICADORES: { estado: Estado; grupo: Grupo }[] = [
   { estado: 'completada', grupo: 'completadas' }, { estado: 'enEjecucion', grupo: 'enEjecucion' },
   { estado: 'pendiente', grupo: 'pendientes' }, { estado: 'noAsignado', grupo: 'sinAsignar' },
@@ -120,22 +123,33 @@ function Tablero({ c, recien, onCrear, onAbrir, onEquipo, onAyuda }: {
   c: Comun; recien: string | null; onCrear: () => void; onAbrir: (id: string) => void; onEquipo: () => void; onAyuda: () => void
 }) {
   const vivas = c.datos.tareas.filter((t) => !t.eliminada)
-  const grupos = gruposTablero(vivas, c.ahora)
-  // H-49: un toque filtra por estado; «Mostrar todas» vuelve a la lista agrupada.
-  const [filtro, setFiltro] = useState<Grupo | 'todas'>('todas')
+  // H-55: la búsqueda recorta la lista; los indicadores siguen contando todo el evento.
+  const [busqueda, setBusqueda] = useState('')
+  const encontradas = buscarTareas(vivas, busqueda, (id) => nombreDe(c, id))
+  const grupos = gruposTablero(encontradas, c.ahora)
+  // H-49 y H-54.b: un toque filtra por estado o por prioridad alta; «Mostrar todas» vuelve a la lista agrupada.
+  const [filtro, setFiltro] = useState<Grupo | 'todas' | 'prioridad'>('todas')
   const [ref, fuera] = useFueraDeVista<HTMLHeadingElement>()
   const total = vivas.length
-  const hechas = grupos.completadas.length
+  const hechas = gruposTablero(vivas, c.ahora).completadas.length
   const cuenta = (e: Estado) => vivas.filter((t) => estadoDe(t, c.ahora) === e).length
+  const urgentes = prioridadAltaActiva(encontradas, c.ahora)
   const suave = () => (ms('--duracion-hoja') ? 'smooth' : 'auto') as ScrollBehavior
   const ir = (g: Grupo) => {
     setFiltro(g)
     requestAnimationFrame(() => document.getElementById('filtro-estados')?.scrollIntoView({ behavior: suave(), block: 'start' }))
   }
-  // H-49.d: si el estado elegido se queda sin tareas, vuelve a «Mostrar todas».
-  const filtroVivo = filtro !== 'todas' && grupos[filtro].length === 0 ? 'todas' : filtro
+  // H-49.d: si el filtro elegido se queda sin tareas, vuelve a «Mostrar todas».
+  // H-55.c: mientras hay búsqueda, el filtro se mantiene y la lista dice que nada coincide.
+  const buscando = busqueda.trim().length > 0
+  const vacio = (f: Grupo | 'prioridad') => (f === 'prioridad' ? urgentes : grupos[f]).length === 0
+  const filtroVivo = filtro !== 'todas' && vacio(filtro) && !buscando ? 'todas' : filtro
+  const enVista = filtroVivo === 'todas' ? encontradas.length : (filtroVivo === 'prioridad' ? urgentes : grupos[filtroVivo]).length
+  const sinNada = buscando && enVista === 0
   const conTareas = ORDEN_GRUPOS.filter((g) => grupos[g].length > 0)
-  const mostrados = filtroVivo === 'todas' ? conTareas : [filtroVivo]
+  const mostrados = filtroVivo === 'todas' ? conTareas : filtroVivo === 'prioridad' || sinNada ? [] : [filtroVivo]
+  // Una tarea recién creada o editada siempre se ve: se borra la búsqueda.
+  useEffect(() => { if (recien) setBusqueda('') }, [recien])
   useEffect(() => {
     if (recien) requestAnimationFrame(() => document.getElementById(`tarjeta-${recien}`)?.scrollIntoView({ behavior: suave(), block: 'center' }))
   }, [recien])
@@ -162,8 +176,16 @@ function Tablero({ c, recien, onCrear, onAbrir, onEquipo, onAyuda }: {
       {total > 0 && (
         <section id="filtro-estados" className="filtro-estados-zona" aria-labelledby="filtro-estados-t" data-recorrido="estados">
           <h2 id="filtro-estados-t" className="subtitulo-lista">Tareas por estado</h2>
+          <Buscador valor={busqueda} onCambiar={setBusqueda} resultados={enVista} />
           <div className="filtro-estados" role="group" aria-label="Filtrar por estado">
-            {conTareas.map((g) => (
+            {(urgentes.length > 0 || filtroVivo === 'prioridad') && (
+              <button className="filtro-estado g-prioridad presionable" aria-pressed={filtroVivo === 'prioridad'} onClick={() => setFiltro(filtroVivo === 'prioridad' ? 'todas' : 'prioridad')}>
+                <IconoCirculo tipo="prioridadAlta" />
+                <span className="filtro-cifra">{urgentes.length}</span>
+                <span className="filtro-nombre">Prioridad alta</span>
+              </button>
+            )}
+            {ORDEN_GRUPOS.filter((g) => grupos[g].length > 0 || filtroVivo === g).map((g) => (
               <button key={g} className={`filtro-estado g-${g} presionable`} aria-pressed={filtroVivo === g} onClick={() => setFiltro(filtroVivo === g ? 'todas' : g)}>
                 <IconoCirculo tipo={ICONO_GRUPO[g]} />
                 <span className="filtro-cifra">{grupos[g].length}</span>
@@ -172,13 +194,24 @@ function Tablero({ c, recien, onCrear, onAbrir, onEquipo, onAyuda }: {
             ))}
             <button className="filtro-estado g-todas presionable" aria-pressed={filtroVivo === 'todas'} onClick={() => setFiltro('todas')}>
               <IconoCirculo tipo="tablero" />
-              <span className="filtro-cifra">{total}</span>
+              <span className="filtro-cifra">{encontradas.length}</span>
               <span className="filtro-nombre">Mostrar todas</span>
             </button>
           </div>
         </section>
       )}
       <div key={filtroVivo} className="grupos-filtrados">
+        {sinNada && <SinResultados texto={busqueda} />}
+        {filtroVivo === 'prioridad' && !sinNada && (
+          <section className="grupo" id="grupo-prioridad" aria-labelledby="grupo-prioridad-t">
+            <h2 className="grupo-titulo" id="grupo-prioridad-t">
+              <span className="punto-grupo g-prioridad" aria-hidden="true" />Prioridad alta <span className="cuenta">{urgentes.length}</span>
+            </h2>
+            <div className="rejilla">
+              {urgentes.map((t) => <TarjetaAdmin key={t.id} c={c} t={t} i={n++} recien={t.id === recien} onAbrir={() => onAbrir(t.id)} />)}
+            </div>
+          </section>
+        )}
         {mostrados.map((g) => (
           <section key={g} className="grupo" id={`grupo-${g}`} aria-labelledby={`grupo-${g}-t`}>
             <h2 className="grupo-titulo" id={`grupo-${g}-t`}>
@@ -225,6 +258,7 @@ function DetalleAdmin({ c, t, onEditar, onEliminada, onReabierta }: { c: Comun; 
       <div className="fila">
         <Insignia estado={e} />
         {t.urgente && <Marca tipo="urgente" />}
+        <MarcaPrioridad t={t} ahora={c.ahora} conBaja />
         {esAtrasada(t, c.ahora) && <Marca tipo="atrasada" />}
         {!!t.reabiertaVeces && <Marca tipo="reabierta" texto={textoReabierta(t.reabiertaVeces)} />}
         <MarcaEdicion c={c} t={t} />
@@ -234,6 +268,7 @@ function DetalleAdmin({ c, t, onEditar, onEliminada, onReabierta }: { c: Comun; 
         <p className="suave">{t.lugar} · {formatoHora(t.vence)} · {textoRestante(t, c.ahora)}</p>
         {c.datos.referencias?.[t.lugar] && <p className="referencia-lugar"><IconoCirculo tipo="mapa" /> {c.datos.referencias[t.lugar]}</p>}
       </div>
+      {c.datos.ubicaciones?.[t.lugar] && <ComoLlegar enlaces={enlacesComoLlegar(c.datos.ubicaciones[t.lugar])} lugar={t.lugar} />}
       {t.indicaciones && (
         <div>
           <span className="etiqueta">Indicaciones adicionales</span>
@@ -360,6 +395,7 @@ function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuarda
   const [pasos, setPasos] = useState<Paso[]>(tarea?.pasos ?? [{ texto: '', hecho: false }])
   const [resp, setResp] = useState<string[]>(tarea?.responsables ?? [])
   const [urgente, setUrgente] = useState(tarea?.urgente ?? false)
+  const [prioridad, setPrioridad] = useState<Prioridad>(tarea?.prioridad ?? 'normal') // H-54.a
   const [intento, setIntento] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
@@ -402,7 +438,7 @@ function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuarda
     if (!titulo.trim() || pasosValidos.length === 0 || !fechaValida || fecha.getTime() <= c.ahora || noDisponibles.length) return
     if ((lugarResuelto && !lugarResuelto.ok) || !indicacionesOk.ok) return
     const lugarFinal = lugarResuelto ? lugarResuelto.lugar : lugar
-    const cambios = { titulo: titulo.trim(), lugar: lugarFinal, vence: venceIso, pasos: pasosValidos, responsables: resp, urgente, indicaciones: indicacionesOk.texto }
+    const cambios = { titulo: titulo.trim(), lugar: lugarFinal, vence: venceIso, pasos: pasosValidos, responsables: resp, urgente, prioridad, indicaciones: indicacionesOk.texto }
     let guardada: Tarea
     if (tarea) {
       // R12: si mientras editaba alguien empezó a ejecutarla, ya no se puede guardar.
@@ -495,6 +531,18 @@ function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuarda
             {nombreDe(c, id)} ya tiene «{otra!.titulo}», que vence a la misma hora.
           </Aviso>
         ))}
+      </fieldset>
+      <fieldset className="grupo-campos">
+        <legend className="etiqueta">Prioridad</legend>
+        <div className="segmentos">
+          {PRIORIDADES.map((p) => (
+            <label key={p} className="segmento">
+              <input type="radio" name="prioridad" checked={prioridad === p} onChange={() => setPrioridad(p)} />
+              <span>{TEXTO_PRIORIDAD[p]}</span>
+            </label>
+          ))}
+        </div>
+        <p className="suave ayuda">La alta lleva marca y se puede filtrar en el tablero. No cambia el orden por vencimiento.</p>
       </fieldset>
       <label className="opcion">
         <input type="checkbox" checked={urgente} onChange={(e) => setUrgente(e.target.checked)} />

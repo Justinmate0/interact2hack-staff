@@ -22,3 +22,7 @@ Al final debe decir `TODAS LAS PRUEBAS PASARON`. Solo suelta los candados que to
 
 - El 10 de diciembre de 2026 se corrió `rls-supabase.sql` en el Supabase real: todas las líneas dieron el resultado esperado.
 - `rls-real.mjs` **no se pudo correr** ese día: el contenedor donde trabajó la IA no tiene permiso de red hacia `*.supabase.co`. Hay que correrlo en la computadora de Justin.
+
+## // Pruebas por spec
+
+`spec-06.sql` a `spec-09.sql` y `spec-16.sql` se corren igual que `rls-supabase.sql`: se pegan en el editor SQL, terminan con `RESULTADOS: ...` y deshacen todo. `spec-16.sql` (prioridad, H-54.d) se corrió el 10-dic-2026 en el Supabase real: todas las líneas dieron OK.

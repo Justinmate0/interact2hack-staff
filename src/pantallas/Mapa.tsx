@@ -1,6 +1,7 @@
 import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { agregarLugar, estadoDe, type Tarea } from '../dominio/tareas'
-import { Aviso } from '../componentes/Basicos'
+import { Aviso, ComoLlegar } from '../componentes/Basicos'
+import { enlacesComoLlegar } from '../dominio/organizar'
 import { dentroDelCampus, LARGO_REFERENCIA, validarReferencia, desgloseLugar, lugaresPorUrgencia, type Punto, type ResumenLugar, type Urgencia } from '../dominio/mapa'
 import { ICONO_URGENCIA, IconoCirculo } from '../componentes/iconos'
 import { Hoja } from '../componentes/Hoja'
@@ -264,12 +265,13 @@ function FichaLugar({ c, lugar }: { c: Comun; lugar: string }) {
   const esAdmin = c.usuario.perfil === 'admin' && c.datos.lugares.includes(lugar)
   const ubicado = !!c.datos.ubicaciones[lugar]
   return (
-    <section className="ficha-lugar" aria-label={`Cómo llegar a ${lugar}`}>
+    <section className="ficha-lugar" aria-label={`Ficha de ${lugar}`}>
       <span className="ficha-lugar-icono" aria-hidden="true"><IconoCirculo tipo="mapa" /></span>
       <div className="ficha-lugar-texto">
         {referencia ? <p className="ficha-lugar-ref">{referencia}</p> : <p className="suave">Todavía no tiene referencia</p>}
         <p className="suave">{ubicado ? 'Ubicado en el mapa 3D' : 'Sin ubicar en el mapa'}</p>
       </div>
+      {ubicado && <div className="ficha-lugar-boton"><ComoLlegar enlaces={enlacesComoLlegar(c.datos.ubicaciones[lugar])} lugar={lugar} /></div>}
       {esAdmin && !editando && (
         <button className="boton secundario chico presionable ficha-lugar-boton" disabled={!c.conectado} onClick={() => { setTexto(referencia); setEditando(true) }}>
           {referencia ? 'Editar referencia' : 'Agregar referencia'}

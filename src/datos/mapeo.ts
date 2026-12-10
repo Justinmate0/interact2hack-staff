@@ -22,6 +22,7 @@ export interface FilaTarea {
   lugar_id: string
   vence: string
   urgente: boolean
+  prioridad?: 'alta' | 'normal' | 'baja'
   ejecuta_por: string | null
   completada_por: string | null
   completada_antes_por?: string | null
@@ -65,7 +66,7 @@ export function aTareas(f: FilasTodas, ahora: number): Tarea[] {
     const pasos: Paso[] = (pasosDe.get(t.id) ?? []).sort((a, b) => a.orden - b.orden).map((p) => ({ id: p.id, texto: p.texto, hecho: p.hecho }))
     return {
       id: t.id, titulo: t.titulo, lugar: lugar.get(t.lugar_id) ?? '', vence: t.vence, pasos,
-      responsables: respDe.get(t.id) ?? [], urgente: t.urgente, ejecutaPor: t.ejecuta_por,
+      responsables: respDe.get(t.id) ?? [], urgente: t.urgente, prioridad: t.prioridad ?? 'normal', ejecutaPor: t.ejecuta_por,
       completadaPor: t.completada_por, indicaciones: t.indicaciones ?? '', reabiertaVeces: t.reabierta_veces ?? 0, completadaAntesPor: t.completada_antes_por ?? null, observaciones: t.observaciones, eliminada: t.eliminada,
       enEdicionPor: vigente ? t.en_edicion_por : null,
     }

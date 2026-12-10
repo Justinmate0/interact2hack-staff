@@ -2,7 +2,9 @@ import { useRef, useState } from 'react'
 import {
   esAtrasada, estadoDe, esPorVencer, marcarPaso, puedeDesmarcar, puedeFinalizar, puedeFinalizarComo, puedeMarcar, tareasVisiblesAlStaff, textoRestante, type Tarea,
 } from '../dominio/tareas'
-import { Insignia, Marca, TarjetaTarea, formatoHora } from '../componentes/Basicos'
+import { ComoLlegar, Insignia, Marca, MarcaPrioridad, TarjetaTarea, formatoHora } from '../componentes/Basicos'
+import { Buscador, SinResultados } from '../componentes/Buscador'
+import { agruparPorTiempo, buscarTareas, enlacesComoLlegar, TITULO_TIEMPO } from '../dominio/organizar'
 import { IconoCirculo, type Icono } from '../componentes/iconos'
 import { Hoja } from '../componentes/Hoja'
 import { escalon, ms, useFueraDeVista } from '../componentes/movimiento'
@@ -85,13 +87,25 @@ function MisTareas({ c, mias, despedida, onAbrir, filtro, setFiltro, onAyuda }: 
   const visibles = mias.filter((t) => estadoDe(t, c.ahora) !== 'completada' || t.id === despedida)
   const filtros = FILTROS.filter((f) => f.id === 'todas' || activas.some((t) => f.cumple(t, c.ahora)))
   const actual = filtros.find((f) => f.id === filtro) ?? filtros[0]
-  const lista = visibles.filter((t) => t.id === despedida || actual.cumple(t, c.ahora))
+  const [busqueda, setBusqueda] = useState('')
+  const filtradas = visibles.filter((t) => t.id === despedida || actual.cumple(t, c.ahora))
+  const lista = buscarTareas(filtradas, busqueda, (id) => nombreDe(c, id)) // H-55
+  // H-56: con «Mostrar todas» la lista se agrupa por cuándo vence; con un filtro, va plana.
+  const bloques = actual.id === 'todas' ? agruparPorTiempo(lista, c.ahora) : [{ grupo: null, tareas: lista }]
+  let i = 0
+  const tarjeta = (t: Tarea) => (
+    <TarjetaTarea key={t.id} t={t} ahora={c.ahora} onAbrir={() => onAbrir(t.id)} estilo={escalon(i++)}
+      clase={t.id === despedida ? 'sale' : ''}
+      extra={<p className="suave"><span className={esPorVencer(t, c.ahora) ? 'negrita' : ''}>{textoRestante(t, c.ahora)}</span>
+        {t.ejecutaPor && t.ejecutaPor !== c.usuario.id && estadoDe(t, c.ahora) === 'enEjecucion' && ` · Ejecuta: ${nombreDe(c, t.ejecutaPor)}`}</p>} />
+  )
   return (
     <>
       <EncabezadoCompacto titulo="Mis tareas" fuera={fuera} />
       <Titulo texto="Mis tareas" refTitulo={ref} accion={<BotonAyuda onClick={onAyuda} />} />
       <TarjetaAhora s={siguienteAccion(c.datos.tareas, c.usuario.id, c.ahora)} onAbrir={onAbrir} />
       {activas.length > 0 && <h2 id="lista-tareas" className="subtitulo-lista">Todas tus tareas</h2>}
+      {activas.length > 0 && <Buscador valor={busqueda} onCambiar={setBusqueda} resultados={lista.length} />}
       {activas.length > 0 && (
         <div className="resumen" role="group" aria-label="Filtrar mis tareas" data-recorrido="filtros">
           {filtros.map((f) => (
@@ -101,12 +115,17 @@ function MisTareas({ c, mias, despedida, onAbrir, filtro, setFiltro, onAyuda }: 
           ))}
         </div>
       )}
-      <div key={actual.id} className="lista rejilla" data-recorrido={lista.length ? 'tareas' : undefined}>
-        {lista.map((t, i) => (
-          <TarjetaTarea key={t.id} t={t} ahora={c.ahora} onAbrir={() => onAbrir(t.id)} estilo={escalon(i)}
-            clase={t.id === despedida ? 'sale' : ''}
-            extra={<p className="suave"><span className={esPorVencer(t, c.ahora) ? 'negrita' : ''}>{textoRestante(t, c.ahora)}</span>
-              {t.ejecutaPor && t.ejecutaPor !== c.usuario.id && estadoDe(t, c.ahora) === 'enEjecucion' && ` · Ejecuta: ${nombreDe(c, t.ejecutaPor)}`}</p>} />
+      {busqueda.trim() && lista.length === 0 && <SinResultados texto={busqueda} />}
+      <div key={actual.id} className="lista" data-recorrido={lista.length ? 'tareas' : undefined}>
+        {bloques.map(({ grupo, tareas }) => grupo ? (
+          <section key={grupo} className={`grupo-tiempo t-${grupo}`} aria-labelledby={`tiempo-${grupo}`}>
+            <h3 className="grupo-tiempo-titulo" id={`tiempo-${grupo}`}>
+              <span className="punto-grupo" aria-hidden="true" />{TITULO_TIEMPO[grupo]} <span className="cuenta">{tareas.length}</span>
+            </h3>
+            <div className="rejilla">{tareas.map(tarjeta)}</div>
+          </section>
+        ) : (
+          <div key="plana" className="rejilla">{tareas.map(tarjeta)}</div>
         ))}
       </div>
     </>
@@ -156,10 +175,11 @@ function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volve
       <div className="contenido">
         <AvisosSuperiores c={c} tareasStaff={activas} />
         <div className="tarjeta entra" style={escalon(0)}>
-          <div className="fila"><Insignia estado={e} />{atrasada && <Marca tipo="atrasada" />}{!!t.reabiertaVeces && e !== 'completada' && <Marca tipo="reabierta" />}{t.urgente && <Marca tipo="urgente" />}</div>
+          <div className="fila"><Insignia estado={e} />{atrasada && <Marca tipo="atrasada" />}{!!t.reabiertaVeces && e !== 'completada' && <Marca tipo="reabierta" />}{t.urgente && <Marca tipo="urgente" />}<MarcaPrioridad t={t} ahora={c.ahora} conBaja /></div>
           <h1 className="titulo-detalle">{t.titulo}</h1>
           <p className="suave">{t.lugar} · {formatoHora(t.vence)}</p>
           {c.datos.referencias?.[t.lugar] && <p className="referencia-lugar"><IconoCirculo tipo="mapa" /> {c.datos.referencias[t.lugar]}</p>}
+          {c.datos.ubicaciones?.[t.lugar] && e !== 'completada' && <ComoLlegar enlaces={enlacesComoLlegar(c.datos.ubicaciones[t.lugar])} lugar={t.lugar} />}
           <p className={`contador-tiempo ${esPorVencer(t, c.ahora) ? 'negrita' : 'suave'}`}><IconoCirculo tipo="porVencer" /> {textoRestante(t, c.ahora)}</p>
           {atrasada && t.ejecutaPor === c.usuario.id && <p className="suave">Venció, pero como ya la empezaste la puedes terminar.</p>}
           {t.ejecutaPor && t.ejecutaPor !== c.usuario.id && (e === 'enEjecucion' || atrasada) && <p className="suave">Ejecuta: {nombreDe(c, t.ejecutaPor)}</p>}

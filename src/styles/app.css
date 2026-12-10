@@ -627,3 +627,31 @@ img.avatar.con-foto { object-fit: cover; background: var(--color-superficie-alta
 .referencia-lugar { display: flex; align-items: flex-start; gap: var(--espacio-1); margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .referencia-lugar svg { flex: none; width: 1.1em; height: 1.1em; margin-top: 0.15em; }
 @media (max-height: 720px) { .bienvenida-beneficios { display: none; } } /* celulares bajos: el botón primero (H-53.a) */
+
+/* Spec 16 (H-54 a H-57): prioridad, buscador, «Mi día» y cómo llegar (DESIGN §7.26). */
+.marca-prioridad-alta { background: transparent; color: var(--color-vencida); border: var(--borde-enfasis) solid var(--color-vencida); }
+.marca-prioridad-baja { background: transparent; color: var(--color-texto-suave); border: var(--borde) var(--color-borde-control); }
+.buscador { position: relative; display: grid; grid-template-columns: 1fr; margin-bottom: var(--espacio-3); }
+.buscador input { width: 100%; min-height: var(--alto-tactil); padding: 0 var(--alto-tactil) 0 calc(var(--espacio-4) + var(--tam-icono-grande) + var(--espacio-2)); border: var(--borde) var(--color-borde-control); border-radius: var(--radio-pildora); background: var(--color-superficie); color: var(--color-texto); font: var(--texto-base)/var(--interlineado-compacto) var(--fuente-texto); -webkit-appearance: none; appearance: none; }
+.buscador input::-webkit-search-cancel-button { display: none; }
+.buscador input::placeholder { color: var(--color-texto-suave); }
+.buscador-icono { position: absolute; left: var(--espacio-4); top: calc((var(--alto-tactil) - var(--tam-icono-grande)) / 2); width: var(--tam-icono-grande); height: var(--tam-icono-grande); color: var(--color-texto-suave); pointer-events: none; }
+.buscador-borrar { position: absolute; right: 0; top: 0; width: var(--alto-tactil); height: var(--alto-tactil); display: grid; place-items: center; border: 0; background: transparent; color: var(--color-texto-suave); border-radius: var(--radio-pildora); cursor: pointer; }
+.buscador-borrar svg { width: var(--tam-icono-grande); height: var(--tam-icono-grande); }
+.buscador-cuenta { margin: var(--espacio-1) 0 0 var(--espacio-4); font-size: var(--texto-pequeno); min-height: 0; }
+.buscador-cuenta:empty { margin: 0; } /* sigue montado para que el lector anuncie el cambio (H-55.b) */
+.sin-resultados { display: flex; align-items: center; gap: var(--espacio-2); padding: var(--espacio-5) var(--espacio-4); border: var(--borde-enfasis) dashed var(--color-borde-control); border-radius: var(--radio-control); }
+.grupo-tiempo { display: flex; flex-direction: column; gap: var(--espacio-3); }
+.grupo-tiempo + .grupo-tiempo { margin-top: var(--espacio-4); }
+.grupo-tiempo-titulo { display: flex; align-items: center; gap: var(--espacio-2); margin: 0; font: 600 var(--texto-seccion)/var(--interlineado-compacto) var(--fuente-texto); }
+.grupo-tiempo-titulo .cuenta { font-size: var(--texto-pequeno); color: var(--color-texto-suave); }
+.t-vencidas { --c: var(--color-vencida); }
+.t-proximaHora { --c: var(--color-por-vencer); }
+.t-hoy { --c: var(--color-pendiente); }
+.t-masAdelante { --c: var(--color-borde-control); }
+.como-llegar { display: flex; flex-direction: column; gap: var(--espacio-2); }
+.como-llegar .etiqueta { margin: 0; }
+.como-llegar-enlaces { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espacio-2); }
+.como-llegar-enlaces .boton.chico { padding: 0 var(--espacio-2); font-size: var(--texto-pequeno); text-decoration: none; white-space: nowrap; }
+.como-llegar-nota { display: inline-flex; align-items: center; gap: var(--espacio-1); margin-left: var(--espacio-2); font-weight: 400; }
+.g-prioridad { --c: var(--color-vencida); --sobre: var(--color-sobre-vencida); }
