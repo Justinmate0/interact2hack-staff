@@ -7,7 +7,7 @@
 -- Escritura: el navegador NO puede insertar ni cambiar filas de tareas, pasos, responsables ni
 -- perfiles directamente. Todo cambio pasa por una función de este archivo (que revisa las reglas)
 -- o por la función de servidor `admin-usuarios` (que usa la clave secreta dentro del servidor).
--- Este archivo es el estado final aplicado en Supabase (migraciones 001 a 008 aplicadas con el MCP).
+-- Este archivo es el estado final aplicado en Supabase (migraciones 001 a 009 aplicadas con el MCP).
 
 -- ---------------------------------------------------------------------------------------------
 -- Tablas
@@ -43,6 +43,7 @@ create table tareas (
   urgente boolean not null default false,                             -- R17
   ejecuta_por uuid references perfiles (id),                          -- R10, R16
   completada_por uuid references perfiles (id),                       -- R14, R16
+  indicaciones text not null default '' check (length(indicaciones) <= 1000), -- R7, N-16: indicación extra del administrador
   observaciones text not null default '',                             -- R15
   eliminada boolean not null default false,                           -- S-06: se oculta, no se pierde
   en_edicion_por uuid references perfiles (id),                       -- R13
@@ -198,7 +199,7 @@ $$;
 -- p_pasos: [{"texto": "...", "hecho": false}, ...]. Al editar se conservan los pasos marcados.
 create function guardar_tarea(
   p_id uuid, p_titulo text, p_lugar text, p_vence timestamptz, p_urgente boolean,
-  p_pasos jsonb, p_responsables uuid[]
+  p_pasos jsonb, p_responsables uuid[], p_indicaciones text default ''
 ) returns void
 language plpgsql security definer set search_path = public as $$
 declare
@@ -206,11 +207,22 @@ declare
   v_existe tareas%rowtype;
   v_motivo text;
   v_n int;
+  v_nombre text;
 begin
   if not es_admin() then raise exception 'Solo un administrador puede guardar tareas.' using errcode = '42501'; end if;
   if coalesce(trim(p_titulo), '') = '' then raise exception 'Escribe un título.' using errcode = 'P0001'; end if;
-  select id into v_lugar from lugares where lower(nombre) = lower(trim(p_lugar));
-  if v_lugar is null then raise exception 'Ese lugar no está en la lista.' using errcode = 'P0001'; end if;
+  if length(trim(coalesce(p_indicaciones, ''))) > 1000 then
+    raise exception 'Las indicaciones tienen como máximo 1000 caracteres.' using errcode = 'P0001';
+  end if;
+  v_nombre := regexp_replace(trim(coalesce(p_lugar, '')), '\s+', ' ', 'g');
+  if v_nombre = '' then raise exception 'Escribe el nombre del lugar.' using errcode = 'P0001'; end if;
+  if length(v_nombre) > 60 then raise exception 'El nombre del lugar tiene como máximo 60 caracteres.' using errcode = 'P0001'; end if;
+  select id into v_lugar from lugares where lower(nombre) = lower(v_nombre);
+  if v_lugar is null then
+    -- R8, N-14, S-26: «Otro». Solo un administrador llega aquí y el lugar queda en la lista.
+    insert into lugares (nombre) values (v_nombre) on conflict (lower(nombre)) do nothing;
+    select id into v_lugar from lugares where lower(nombre) = lower(v_nombre);
+  end if;
   select count(*) into v_n from jsonb_array_elements(coalesce(p_pasos, '[]')) e where trim(e->>'texto') <> '';
   if v_n = 0 then raise exception 'Agrega al menos un paso.' using errcode = 'P0001'; end if;
   if exists (
@@ -227,13 +239,13 @@ begin
 
   select * into v_existe from tareas where id = p_id for update;
   if not found then
-    insert into tareas (id, titulo, lugar_id, vence, urgente, creada_por)
-    values (p_id, trim(p_titulo), v_lugar, p_vence, coalesce(p_urgente, false), auth.uid());
+    insert into tareas (id, titulo, lugar_id, vence, urgente, indicaciones, creada_por)
+    values (p_id, trim(p_titulo), v_lugar, p_vence, coalesce(p_urgente, false), trim(coalesce(p_indicaciones, '')), auth.uid());
   else
     v_motivo := motivo_no_cambiar(p_id);
     if v_motivo is not null then raise exception '%', v_motivo using errcode = 'P0001'; end if;
     update tareas
-       set titulo = trim(p_titulo), lugar_id = v_lugar, vence = p_vence, urgente = coalesce(p_urgente, false),
+       set titulo = trim(p_titulo), lugar_id = v_lugar, vence = p_vence, urgente = coalesce(p_urgente, false), indicaciones = trim(coalesce(p_indicaciones, '')),
            -- R20, S-22: una vencida que se reprograma vuelve a pendiente y conserva sus pasos.
            ejecuta_por = case when v_existe.vence <= now() then null else ejecuta_por end,
            en_edicion_por = null, en_edicion_desde = null
@@ -363,7 +375,7 @@ grant insert (nombre) on lugares to authenticated;
 grant execute on function
   es_admin(), es_staff(), staff_ve_tarea(uuid), perfil_visible(uuid), motivo_no_cambiar(uuid),
   tomar_edicion(uuid), soltar_edicion(uuid), soltar_mis_ediciones(),
-  guardar_tarea(uuid, text, text, timestamptz, boolean, jsonb, uuid[]), eliminar_tarea(uuid),
+  guardar_tarea(uuid, text, text, timestamptz, boolean, jsonb, uuid[], text), eliminar_tarea(uuid),
   marcar_paso(uuid, boolean), guardar_observaciones(uuid, text), finalizar_tarea(uuid, text)
 to authenticated;
 
