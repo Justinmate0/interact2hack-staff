@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import {
-  esAtrasada, estadoDe, esPorVencer, marcarPaso, puedeDesmarcar, puedeFinalizar, puedeFinalizarComo, puedeMarcar, tareasVisiblesAlStaff, textoRestante, type Tarea,
+  MOTIVO_OTRA_PERSONA, PREFIJO_TERMINA_PRIMERO, esAtrasada, estadoDe, esPorVencer, marcarPaso, puedeDesmarcar, puedeFinalizar, puedeFinalizarComo, puedeMarcar, tareasVisiblesAlStaff, textoRestante, type Tarea,
 } from '../dominio/tareas'
 import { Insignia, Marca, TarjetaTarea, formatoHora } from '../componentes/Basicos'
 import { IconoCirculo } from '../componentes/iconos'
@@ -8,7 +8,7 @@ import { Hoja } from '../componentes/Hoja'
 import { escalon, ms, useFueraDeVista } from '../componentes/movimiento'
 import { accion, reflejarTarea, AvisosSuperiores, Avatar, EncabezadoCompacto, EstadoVacio, nombreDe, PorConfirmar, Titulo, type Comun } from './comunes'
 import * as servicio from '../datos/servicio'
-import { indiceSiguientePaso, queHacerSi, siguienteAccion } from '../dominio/guia'
+import { indiceSiguientePaso, mostrarFinalizar, MOTIVO_SIN_CONEXION, queHacerSi, siguienteAccion } from '../dominio/guia'
 import { BotonAyuda, TarjetaAhora, useAyuda } from './Orientacion'
 import { Marco, PantallaPush } from './Marco'
 import { Perfil } from './Perfil'
@@ -48,7 +48,8 @@ export function VistaStaff({ c }: { c: Comun }) {
   return (
     <Marco c={c} actual={pestana} tareasStaff={activas} sinCompactar={!!tarea}
       onPorVencer={() => {
-        setAbierta(null); setFiltro('porVencer'); setPestana('tareas')
+        if (tarea) volver()
+        setFiltro('porVencer'); setPestana('tareas')
         requestAnimationFrame(() => document.getElementById('lista-tareas')?.scrollIntoView({ behavior: ms('--duracion-hoja') ? 'smooth' : 'auto', block: 'start' }))
       }}
       onElegir={(p) => { setAbierta(null); setPestana(p) }}
@@ -131,16 +132,16 @@ function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volve
   const bloqueado = !permiso.ok || !c.conectado
   const hechos = t.pasos.filter((p) => p.hecho).length
   const faltan = t.pasos.length - hechos
-  const motivo = !c.conectado ? 'Sin conexión: no se puede guardar.' : permiso.motivo
+  const motivo = !c.conectado ? MOTIVO_SIN_CONEXION : permiso.motivo
   // Marca qué supuesto del PRD explica el bloqueo, para preguntarlo al cliente.
   const atrasada = esAtrasada(t, c.ahora)
-  const supuesto = !c.conectado ? '' : permiso.motivo.startsWith('Termina primero') ? 'S-19' : atrasada ? 'S-27' : e === 'vencida' ? 'S-02' : permiso.motivo.startsWith('Otra persona') ? 'S-12' : ''
+  const supuesto = !c.conectado ? '' : permiso.motivo.startsWith(PREFIJO_TERMINA_PRIMERO) ? 'S-19' : atrasada ? 'S-27' : e === 'vencida' ? 'S-02' : permiso.motivo === MOTIVO_OTRA_PERSONA ? 'S-12' : ''
   const finalizarOk = c.conectado && puedeFinalizarComo(t, c.usuario.id, c.ahora).ok // N-17: R11 no impide cerrar una atrasada completa
   const companeros = c.datos.usuarios.filter((u) => u.activo && t.responsables.includes(u.id) && u.id !== c.usuario.id) // R26
   const activas = tareasVisiblesAlStaff(tareas, c.usuario.id).filter((x) => x.id === t.id)
   const sigue = bloqueado || e === 'completada' ? -1 : indiceSiguientePaso(t) // H-37.a
-  const queHacer = queHacerSi(motivo) // H-37.c
   const finalizarPermiso = puedeFinalizarComo(t, c.usuario.id, c.ahora)
+  const queHacer = queHacerSi(motivo, finalizarPermiso.ok) // H-37.c
 
   return (
     <>
@@ -218,7 +219,7 @@ function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volve
             <p className="suave ayuda">{t.reabiertaVeces && t.observaciones ? 'Trae lo que se anotó antes de reabrirla: agrega lo tuyo sin borrarlo.' : 'El administrador la ve en el tablero.'}</p>
           </div>
         )}
-        {e !== 'completada' && (!bloqueado || !c.conectado) && ( // H-37.c: si no la puede tocar, el motivo de arriba basta
+        {mostrarFinalizar(t, tareas, c.usuario.id, c.ahora, c.conectado) && ( // H-37.c: si no puede hacer nada con ella, basta el motivo
           <div className="accion-fija">
             <button className="boton primario presionable" disabled={!finalizarOk} onClick={() => setConfirmar(true)}>
               {puedeFinalizar(t) ? 'Finalizar tarea' : `Faltan ${faltan} ${faltan === 1 ? 'paso' : 'pasos'} para finalizar`}

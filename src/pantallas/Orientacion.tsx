@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { AnimatePresence, m } from 'motion/react'
 import type { ItemAtencion, SiguienteAccion, TipoAtencion } from '../dominio/guia'
 import type { Estado } from '../dominio/tareas'
@@ -7,6 +7,7 @@ import { Hoja } from '../componentes/Hoja'
 import { IconoCirculo, type Icono } from '../componentes/iconos'
 import { curva, ms, px } from '../componentes/movimiento'
 import { guiaVista, marcarGuiaVista } from '../datos/preferencias'
+import { PorConfirmar } from './comunes'
 
 type Perfil = 'admin' | 'staff'
 const entrada = () => ({
@@ -37,8 +38,9 @@ const ICONO_ACCION: Record<SiguienteAccion['tipo'], Icono | undefined> = {
 export function TarjetaAhora({ s, onAbrir }: { s: SiguienteAccion; onAbrir: (id: string) => void }) {
   const icono = ICONO_ACCION[s.tipo] ?? (s.tipo === 'empezar' ? 'pendiente' : undefined)
   const conAnillo = s.tipo === 'continuar' || s.tipo === 'terminar' || s.tipo === 'finalizar'
+  const id = useId()
   return (
-    <m.section key={`${s.tipo}-${s.tarea?.id ?? ''}`} className={`ahora ahora-${s.tipo}`} aria-labelledby="ahora-titulo" {...entrada()}>
+    <m.section key={`${s.tipo}-${s.tarea?.id ?? ''}`} className={`ahora ahora-${s.tipo}`} aria-labelledby={id} {...entrada()}>
       <span className="ahora-etiqueta">
         {s.tipo === 'continuar' || s.tipo === 'terminar' ? <IconoCirculo tipo="enEjecucion" /> : <IconoCirculo tipo={icono ?? 'pendiente'} />}
         {s.tipo === 'alDia' ? 'Todo listo' : s.tipo === 'esperar' ? 'En espera' : 'Ahora'}
@@ -46,7 +48,7 @@ export function TarjetaAhora({ s, onAbrir }: { s: SiguienteAccion; onAbrir: (id:
       <div className="ahora-cuerpo">
         <Anillo hechos={s.hechos} total={conAnillo ? s.total : 0} icono={conAnillo ? undefined : icono} />
         <div className="ahora-texto">
-          <h2 id="ahora-titulo">{s.titulo}</h2>
+          <h2 id={id}>{s.titulo}</h2>
           <p>{s.detalle}</p>
         </div>
       </div>
@@ -65,20 +67,21 @@ const VISIBLES = 3
 // H-39: lo que necesita una decisión del administrador.
 export function Atencion({ items, onAbrir }: { items: ItemAtencion[]; onAbrir: (id: string) => void }) {
   const [todas, setTodas] = useState(false)
+  const id = useId()
   const lista = todas ? items : items.slice(0, VISIBLES)
   if (items.length === 0) {
     return (
-      <m.section className="atencion en-orden" aria-labelledby="atencion-titulo" {...entrada()}>
-        <h2 id="atencion-titulo"><IconoCirculo tipo="exito" /> Todo en orden</h2>
-        <p className="suave">Nada vencido, todo tiene responsables y lo que vence pronto ya empezó.</p>
+      <m.section className="atencion en-orden" aria-labelledby={id} {...entrada()}>
+        <h2 id={id}><IconoCirculo tipo="exito" /> Todo en orden</h2>
+        <p className="suave">Nada vencido ni sin asignar, y lo que vence en menos de 1 hora ya se empezó.</p>
       </m.section>
     )
   }
   return (
-    <m.section className="atencion" aria-labelledby="atencion-titulo" {...entrada()}>
+    <m.section className="atencion" aria-labelledby={id} {...entrada()}>
       <div className="fila separada">
-        <h2 id="atencion-titulo"><IconoCirculo tipo="atencion" /> Necesita tu atención</h2>
-        <span className="cuenta-atencion" aria-label={`${items.length} tareas`}>{items.length}</span>
+        <h2 id={id}><IconoCirculo tipo="atencion" /> Necesita tu atención</h2>
+        <span className="cuenta-atencion"><span aria-hidden="true">{items.length}</span><span className="solo-lector">{items.length === 1 ? '1 tarea' : `${items.length} tareas`}</span></span>
       </div>
       <ul className="atencion-lista">
         <AnimatePresence initial={false}>
@@ -106,20 +109,6 @@ export function Atencion({ items, onAbrir }: { items: ItemAtencion[]; onAbrir: (
   )
 }
 
-// H-38.b: el aviso resumido de tareas por vencer, tocable para filtrar.
-export function AvisoPorVencer({ texto, onVer }: { texto: string; onVer?: () => void }) {
-  if (!onVer) {
-    return <div className="aviso por-vencer" role="status"><IconoCirculo tipo="porVencer" /><div>{texto}</div></div>
-  }
-  return (
-    <button className="aviso por-vencer aviso-boton presionable" onClick={onVer}>
-      <IconoCirculo tipo="porVencer" />
-      <span>{texto}</span>
-      <span className="aviso-ver">Ver</span>
-    </button>
-  )
-}
-
 // H-40.c: qué significa cada estado y qué hacer en él, según el perfil.
 type Fila = { estado?: Estado; marca?: 'porVencer' | 'atrasada' | 'urgente' | 'sinResponsables'; texto: string }
 const LEYENDA: Record<Perfil, Fila[]> = {
@@ -127,10 +116,10 @@ const LEYENDA: Record<Perfil, Fila[]> = {
     { estado: 'pendiente', texto: 'Te toca. Marca el primer paso para empezarla.' },
     { estado: 'enEjecucion', texto: 'Ya se empezó. Solo puedes tener una a la vez: termínala antes de empezar otra.' },
     { marca: 'porVencer', texto: 'Falta menos de 1 hora. Te avisamos arriba.' },
-    { estado: 'vencida', texto: 'Pasó la hora sin empezarse. Un administrador debe cambiarle la fecha.' },
-    { marca: 'atrasada', texto: 'Venció, pero como la empezaste aún la puedes terminar.' },
+    { estado: 'vencida', texto: 'Pasó la hora sin terminarse. Un administrador debe cambiarle la fecha.' },
+    { marca: 'atrasada', texto: 'Venció, pero quien la empezó aún la puede terminar.' },
     { estado: 'completada', texto: 'Terminada. La encuentras en Historial.' },
-    { marca: 'urgente', texto: 'Cualquiera del staff la puede tomar.' },
+    { marca: 'urgente', texto: 'Si no tiene responsables, cualquiera del staff la puede tomar.' },
   ],
   admin: [
     { estado: 'noAsignado', texto: 'Nadie la tiene. Asígnala a alguien del staff.' },
@@ -140,7 +129,7 @@ const LEYENDA: Record<Perfil, Fila[]> = {
     { estado: 'vencida', texto: 'Pasó la hora sin terminarse. Cámbiale la fecha o reasígnala.' },
     { marca: 'atrasada', texto: 'Venció, pero quien la empezó la puede terminar.' },
     { estado: 'completada', texto: 'Terminada. Puedes reabrirla si algo quedó mal.' },
-    { marca: 'urgente', texto: 'La ve todo el staff y la puede tomar cualquiera.' },
+    { marca: 'urgente', texto: 'Sin responsables, la ve todo el staff y la puede tomar cualquiera.' },
   ],
 }
 
@@ -164,7 +153,7 @@ function Leyenda({ perfil, onGuia }: { perfil: Perfil; onGuia: () => void }) {
 const PASOS_GUIA: Record<Perfil, { titulo: string; texto: string; icono: Icono }[]> = {
   staff: [
     { icono: 'misTareas', titulo: 'Arriba ves lo que te toca', texto: 'La tarjeta «Ahora» te dice qué tarea hacer y cuántos pasos te faltan. Tócala para abrirla.' },
-    { icono: 'enEjecucion', titulo: 'Marca los pasos en orden', texto: 'El primer paso que marcas pone la tarea en ejecución. El que sigue lleva la marca «Sigue».' },
+    { icono: 'enEjecucion', titulo: 'Marca los pasos', texto: 'En el orden que quieras. El primero que marcas pone la tarea en ejecución, y la marca «Sigue» te sugiere el próximo.' },
     { icono: 'completada', titulo: 'Finaliza cuando esté todo', texto: 'Con todos los pasos marcados, toca «Finalizar tarea». Si algo vence en menos de 1 hora, te avisamos arriba.' },
   ],
   admin: [
@@ -197,6 +186,7 @@ function Guia({ perfil, onListo }: { perfil: Perfil; onListo: () => void }) {
       </div>
       <button className="boton primario presionable" onClick={() => (ultimo ? onListo() : setI(i + 1))}>{ultimo ? 'Entendido' : 'Siguiente'}</button>
       {!ultimo && <button className="boton secundario presionable" onClick={onListo}>Saltar</button>}
+      <PorConfirmar id="S-32" />
     </div>
   )
 }

@@ -5,7 +5,7 @@ import type { Usuario } from '../dominio/usuarios'
 import type { Datos } from '../datos/servicio'
 import type { AvisoFlotante } from '../componentes/AvisoSuperior'
 import { Aviso } from '../componentes/Basicos'
-import { AvisoPorVencer } from './Orientacion'
+import { IconoCirculo } from '../componentes/iconos'
 
 export type Tema = 'auto' | 'claro' | 'oscuro'
 
@@ -95,13 +95,29 @@ export function EstadoVacio({ texto }: { texto: string }) {
   )
 }
 
+// H-38.b: el aviso resumido de tareas por vencer, tocable para filtrar.
+export function AvisoPorVencer({ texto, onVer }: { texto: string; onVer?: () => void }) {
+  if (!onVer) {
+    return <div className="aviso por-vencer" role="status"><IconoCirculo tipo="porVencer" /><div>{texto}</div></div>
+  }
+  return (
+    <div role="status">
+      <button className="aviso por-vencer aviso-boton presionable" onClick={onVer}>
+        <IconoCirculo tipo="porVencer" />
+        <span>{texto}</span>
+        <span className="aviso-ver">Ver</span>
+      </button>
+    </div>
+  )
+}
+
 // H-38: sin conexión primero (prioridad alta) y un solo aviso que resume las tareas por vencer.
 export function AvisosSuperiores({ c, tareasStaff, onPorVencer }: { c: Comun; tareasStaff?: Tarea[]; onPorVencer?: () => void }) {
   const resumen = resumenPorVencer(tareasStaff ?? [], c.ahora)
   return (
     <>
       {!c.conectado && <Aviso tipo="sin-conexion" icono="sinConexion">Sin conexión a internet. No puedes marcar pasos, guardar ni finalizar hasta que vuelva.</Aviso>}
-      {resumen.cantidad > 0 && <AvisoPorVencer texto={resumen.texto} onVer={resumen.cantidad > 1 ? onPorVencer : undefined} />}
+      {resumen.cantidad > 0 && <AvisoPorVencer texto={resumen.texto} onVer={onPorVencer} />}
     </>
   )
 }

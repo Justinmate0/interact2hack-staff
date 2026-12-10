@@ -457,7 +457,7 @@ img.avatar.con-foto { object-fit: cover; background: var(--color-superficie-alta
 /* Spec 11 (E14): orientación. Tarjeta «Ahora», atención del administrador, avisos resumidos, «Sigue», guía y leyenda. */
 .ahora { background: var(--color-franja); color: var(--color-sobre-franja); border-radius: var(--radio-control); padding: var(--espacio-4); display: flex; flex-direction: column; gap: var(--espacio-3); }
 .ahora :focus-visible { outline-color: var(--color-acento-franja); }
-.ahora-etiqueta { align-self: flex-start; display: inline-flex; align-items: center; gap: var(--espacio-1); color: var(--color-acento-franja); font: 600 var(--texto-etiqueta)/16px var(--fuente-texto); text-transform: uppercase; letter-spacing: .08em; }
+.ahora-etiqueta { align-self: flex-start; display: inline-flex; align-items: center; gap: var(--espacio-1); color: var(--color-acento-franja); font: 600 var(--texto-etiqueta)/16px var(--fuente-texto); text-transform: uppercase; letter-spacing: var(--espaciado-mayusculas); }
 .ahora-alDia .ahora-etiqueta, .ahora-esperar .ahora-etiqueta { color: var(--color-sobre-franja-suave); }
 .ahora-cuerpo { display: flex; gap: var(--espacio-3); align-items: center; }
 .ahora-texto { display: flex; flex-direction: column; gap: var(--espacio-1); min-width: 0; }
@@ -473,7 +473,7 @@ img.avatar.con-foto { object-fit: cover; background: var(--color-superficie-alta
 .ahora-esperar .anillo-centro svg { color: var(--color-por-vencer); }
 .boton.lima { background: var(--color-acento-franja); color: var(--color-franja); }
 .boton.lima:active:not(:disabled) { filter: brightness(.9); }
-.subtitulo-lista { font-size: var(--texto-seccion); margin-top: var(--espacio-2); }
+.subtitulo-lista { font-size: var(--texto-seccion); margin-top: var(--espacio-2); scroll-margin-top: calc(var(--alto-barra) + var(--espacio-4)); }
 
 .boton-ayuda { display: inline-flex; align-items: center; gap: var(--espacio-1); min-height: var(--alto-tactil); padding: 0 var(--espacio-3); border-radius: var(--radio-pildora); border: 1px solid var(--color-borde-control); background: var(--color-superficie); color: var(--color-texto); font: 600 var(--texto-etiqueta)/16px var(--fuente-texto); cursor: pointer; }
 
@@ -501,8 +501,8 @@ img.avatar.con-foto { object-fit: cover; background: var(--color-superficie-alta
 .marca-porvencer { background: var(--color-por-vencer); color: var(--color-sobre-aviso); }
 
 .paso.siguiente { background: var(--color-superficie-alta); border-radius: var(--radio-casilla); margin: 0 calc(var(--espacio-2) * -1); padding: 0 var(--espacio-3); }
-.paso.siguiente .casilla { border-color: var(--color-acento); border-width: 2px; }
-.marca-sigue { margin-left: auto; flex: none; padding: 2px var(--espacio-2); border-radius: var(--radio-pildora); background: var(--color-franja); color: var(--color-acento-franja); font: 600 var(--texto-navegacion)/16px var(--fuente-texto); text-transform: uppercase; letter-spacing: .06em; animation: entra-subida var(--duracion-media) var(--curva) backwards; }
+.paso.siguiente .casilla { border-color: var(--color-acento); border-width: var(--borde-enfasis); }
+.marca-sigue { margin-left: auto; flex: none; padding: 2px var(--espacio-2); border-radius: var(--radio-pildora); background: var(--color-franja); color: var(--color-acento-franja); font: 600 var(--texto-navegacion)/16px var(--fuente-texto); text-transform: uppercase; letter-spacing: var(--espaciado-mayusculas); animation: entra-subida var(--duracion-media) var(--curva) backwards; }
 
 .leyenda { display: flex; flex-direction: column; gap: var(--espacio-4); }
 .leyenda ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
@@ -510,7 +510,7 @@ img.avatar.con-foto { object-fit: cover; background: var(--color-superficie-alta
 .leyenda li p { font-size: var(--texto-pequeno); line-height: 20px; color: var(--color-texto-suave); }
 
 .guia { display: flex; flex-direction: column; gap: var(--espacio-3); }
-.guia-escena { min-height: calc(var(--alto-pila-inicio) + var(--espacio-8)); overflow: hidden; }
+.guia-escena { min-height: var(--alto-escena-guia); overflow: hidden; }
 .guia-paso { display: flex; flex-direction: column; gap: var(--espacio-2); }
 .guia-icono { width: var(--tam-icono-guia); height: var(--tam-icono-guia); border-radius: var(--radio-pildora); background: var(--color-franja); color: var(--color-acento-franja); display: grid; place-items: center; margin-bottom: var(--espacio-2); }
 .guia-icono svg { width: calc(var(--tam-icono-guia) / 2); height: calc(var(--tam-icono-guia) / 2); }
@@ -519,4 +519,3 @@ img.avatar.con-foto { object-fit: cover; background: var(--color-superficie-alta
 .guia-puntos { display: flex; gap: var(--espacio-2); justify-content: center; padding: var(--espacio-2) 0; }
 .guia-puntos span { width: var(--tam-punto-guia); height: var(--tam-punto-guia); border-radius: var(--radio-pildora); background: var(--color-borde); transition: width var(--duracion-media) var(--curva), background-color var(--duracion-media) var(--curva); }
 .guia-puntos span.activo { width: calc(var(--tam-punto-guia) * 3); background: var(--color-acento); }
-.subtitulo-lista { scroll-margin-top: calc(var(--alto-barra) + var(--espacio-4)); }
