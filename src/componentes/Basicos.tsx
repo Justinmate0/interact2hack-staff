@@ -28,6 +28,8 @@ const MARCAS = {
   reabierta: { clase: 'marca-reabierta', texto: 'Reabierta' }, // R30
   desactivado: { clase: 'marca-desactivado', texto: 'Desactivado' }, // N-19
   porVencer: { clase: 'marca-porvencer', texto: 'Por vencer' }, // R19, spec 11 (leyenda)
+  prioridadAlta: { clase: 'marca-prioridad-alta', texto: 'Prioridad alta' }, // spec 16 (H-54.b)
+  prioridadBaja: { clase: 'marca-prioridad-baja', texto: 'Prioridad baja' },
 } as const
 
 // R30: «Reabierta» o «Reabierta N veces» (DESIGN §7.3).
@@ -39,6 +41,23 @@ export function Marca({ tipo, texto }: { tipo: keyof typeof MARCAS; texto?: stri
       <IconoCirculo tipo={tipo} />
       {texto ?? MARCAS[tipo].texto}
     </span>
+  )
+}
+
+// H-57: tres enlaces para llegar a pie a un lugar ubicado en el mapa.
+export function ComoLlegar({ enlaces, lugar }: { enlaces: { google: string; apple: string; waze: string }; lugar: string }) {
+  const apps = [['Google Maps', enlaces.google], ['Apple Maps', enlaces.apple], ['Waze', enlaces.waze]] as const
+  return (
+    <nav className="como-llegar" aria-label={`Cómo llegar a ${lugar}`}>
+      <p className="etiqueta">Cómo llegar <span className="como-llegar-nota"><IconoCirculo tipo="externo" /> se abre en otra app</span></p>
+      <div className="como-llegar-enlaces">
+        {apps.map(([nombre, url]) => (
+          <a key={nombre} className="boton secundario chico presionable" href={url} target="_blank" rel="noopener noreferrer">
+            {nombre}<span className="solo-lector"> (se abre en otra app)</span>
+          </a>
+        ))}
+      </div>
+    </nav>
   )
 }
 
@@ -62,6 +81,7 @@ export function TarjetaTarea({ t, ahora, onAbrir, extra, clase = '', estilo }: {
     <button className={`tarjeta presionable entra ${e === 'vencida' ? 'vencida' : ''} ${clase}`} style={estilo} onClick={onAbrir}>
       <div className="fila">
         <Insignia estado={e} />
+        {t.prioridad === 'alta' && e !== 'completada' && <Marca tipo="prioridadAlta" />}
         {t.urgente && <Marca tipo="urgente" />}
         {e === 'vencida' && t.responsables.length === 0 && <Marca tipo="sinResponsables" />}
         {esAtrasada(t, ahora) && <Marca tipo="atrasada" />}

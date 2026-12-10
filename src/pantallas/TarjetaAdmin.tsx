@@ -19,6 +19,7 @@ export function TarjetaAdmin({ c, t, onAbrir, recien, i }: { c: Comun; t: Tarea;
     <button id={`tarjeta-${t.id}`} className={`tarjeta presionable entra ${e === 'vencida' ? 'vencida' : ''} ${recien ? 'recien' : ''}`} style={escalon(i)} onClick={onAbrir}>
       <div className="fila">
         <Insignia estado={e} />
+        {t.prioridad === 'alta' && e !== 'completada' && <Marca tipo="prioridadAlta" />}
         {t.urgente && <Marca tipo="urgente" />}
         {e === 'vencida' && t.responsables.length === 0 && <Marca tipo="sinResponsables" />}
         {esAtrasada(t, c.ahora) && <Marca tipo="atrasada" />}
