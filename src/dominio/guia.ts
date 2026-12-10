@@ -1,8 +1,11 @@
 // Spec 11 (E14): capa de orientación encima de las reglas. Funciones puras, sin red ni almacenamiento.
 // No cambia ninguna regla: solo elige y explica, siguiendo R11, R19, R20, R22 y R24.
 import {
-  MOTIVO_ATRASADA_AJENA, MOTIVO_VENCIDA, esAtrasada, esPorVencer, estadoDe, minutosRestantes, puedeMarcar, tareaEnEjecucionDe, tareasVisiblesAlStaff, textoRestante, type Tarea,
+  MOTIVO_ATRASADA_AJENA, MOTIVO_EN_EDICION, MOTIVO_OTRA_PERSONA, MOTIVO_VENCIDA, PREFIJO_TERMINA_PRIMERO,
+  esAtrasada, esPorVencer, estadoDe, minutosRestantes, puedeFinalizarComo, puedeMarcar, tareaEnEjecucionDe, tareasVisiblesAlStaff, textoRestante, type Tarea,
 } from './tareas'
+
+export const MOTIVO_SIN_CONEXION = 'Sin conexión: no se puede guardar.'
 
 export type TipoAccion = 'continuar' | 'finalizar' | 'terminar' | 'empezar' | 'esperar' | 'alDia'
 
@@ -35,11 +38,15 @@ export function siguienteAccion(tareas: Tarea[], usuarioId: string, ahora: numbe
       detalle: `Te faltan ${faltan} de ${total} pasos · ${textoRestante(enCurso, ahora)} · ${enCurso.lugar}`, boton: 'Continuar', hechos, total,
     }
   }
+  // Mientras un administrador le cambia la fecha no se puede tocar (S-22), así que no se propone.
   const atrasada = mias
-    .filter((t) => esAtrasada(t, ahora) && t.ejecutaPor === usuarioId)
+    .filter((t) => esAtrasada(t, ahora) && t.ejecutaPor === usuarioId && !t.enEdicionPor)
     .sort((a, b) => a.vence.localeCompare(b.vence))[0]
   if (atrasada) {
     const { hechos, total } = pasos(atrasada)
+    if (hechos === total) {
+      return { tipo: 'finalizar', tarea: atrasada, titulo: `Finaliza «${atrasada.titulo}»`, detalle: `Venció, pero ya marcaste los ${total} pasos. Solo falta finalizarla.`, boton: 'Finalizar', hechos, total }
+    }
     return {
       tipo: 'terminar', tarea: atrasada, titulo: `Termina «${atrasada.titulo}»`,
       detalle: `Venció, pero como la empezaste aún la puedes terminar. Te faltan ${faltanPasos(total - hechos)}.`, boton: 'Terminar', hechos, total,
@@ -52,13 +59,17 @@ export function siguienteAccion(tareas: Tarea[], usuarioId: string, ahora: numbe
   if (siguiente) {
     const { hechos, total } = pasos(siguiente)
     const prisa = esPorVencer(siguiente, ahora) ? `Vence en ${Math.max(1, minutosRestantes(siguiente, ahora))} min` : textoRestante(siguiente, ahora)
+    // S-22: una reasignada puede traer pasos ya marcados.
+    const cuanto = hechos > 0 ? `faltan ${total - hechos} de ${total} pasos` : faltanPasos(total)
     return {
       tipo: 'empezar', tarea: siguiente, titulo: `Lo siguiente: «${siguiente.titulo}»`,
-      detalle: `${prisa} · ${siguiente.lugar} · ${faltanPasos(total)}`, boton: 'Empezar', hechos, total,
+      detalle: `${prisa} · ${siguiente.lugar} · ${cuanto}`, boton: hechos > 0 ? 'Seguir' : 'Empezar', hechos, total,
     }
   }
-  if (abiertas.length > 0) {
-    const n = abiertas.length
+  // Solo cuentan las suyas: una urgente sin responsables que hace otro, o que venció, no le impide estar al día (R24).
+  const propias = abiertas.filter((t) => t.responsables.includes(usuarioId))
+  if (propias.length > 0) {
+    const n = propias.length
     return {
       tipo: 'esperar', titulo: 'Nada que puedas hacer ahora',
       detalle: `${n === 1 ? 'Tu tarea depende' : `Tus ${n} tareas dependen`} de alguien más: venció y espera nueva fecha, o la está haciendo otra persona. Ábrela para ver el motivo.`,
@@ -106,9 +117,13 @@ export function atencionAdmin(tareas: Tarea[], ahora: number): ItemAtencion[] {
     } else if (e === 'noAsignado') {
       items.push({ tarea: t, tipo: 'sinResponsables', motivo: 'No tiene responsables', accion: 'Asígnala a alguien del staff.' })
     } else if (e === 'pendiente' && esPorVencer(t, ahora)) {
+      const min = Math.max(1, minutosRestantes(t, ahora))
+      const sinNadie = t.responsables.length === 0 // urgente que nadie tomó (R24)
+      const detenida = t.pasos.some((p) => p.hecho) // S-22: reasignada con pasos marcados
       items.push({
-        tarea: t, tipo: 'sinEmpezar', motivo: `Vence en ${Math.max(1, minutosRestantes(t, ahora))} min y nadie la empezó`,
-        accion: 'Avisa a los responsables o reasígnala.',
+        tarea: t, tipo: 'sinEmpezar',
+        motivo: sinNadie ? `Vence en ${min} min y nadie la tomó` : detenida ? `Vence en ${min} min y está detenida` : `Vence en ${min} min y nadie la empezó`,
+        accion: sinNadie ? 'Asígnala a alguien del staff.' : 'Avisa a los responsables o reasígnala.',
       })
     } else if (esAtrasada(t, ahora)) {
       items.push({ tarea: t, tipo: 'atrasada', motivo: 'Atrasada: la está terminando quien la empezó', accion: 'Dale seguimiento.' })
@@ -120,13 +135,23 @@ export function atencionAdmin(tareas: Tarea[], ahora: number): ItemAtencion[] {
 // H-37.a: el primer paso sin marcar, o -1 si están todos.
 export const indiceSiguientePaso = (t: Tarea) => t.pasos.findIndex((p) => !p.hecho)
 
-// H-37.c: qué hacer cuando no se puede tocar una tarea, en lenguaje simple. Recibe el motivo de puedeMarcar.
-export function queHacerSi(motivo: string): string {
-  if (motivo.startsWith('Sin conexión')) return 'Revisa tu internet. Cuando vuelva, podrás seguir.'
-  if (motivo.startsWith('Termina primero')) return 'Solo puedes tener una tarea en ejecución. Termina esa y vuelve aquí.'
+// H-37.c: qué hacer cuando no se puede marcar una tarea, en lenguaje simple. Recibe el motivo de puedeMarcar
+// y si igual la puede finalizar (N-17, S-27: una atrasada propia completa se cierra aunque tenga otra en ejecución).
+export function queHacerSi(motivo: string, puedeFinalizarYa = false): string {
+  if (motivo === MOTIVO_SIN_CONEXION) return 'Revisa tu internet. Cuando vuelva, podrás seguir.'
+  if (puedeFinalizarYa) return 'Ya marcaste todos los pasos: puedes finalizarla abajo.'
+  if (motivo.startsWith(PREFIJO_TERMINA_PRIMERO)) return 'Solo puedes tener una tarea en ejecución. Termina esa y vuelve aquí.'
   if (motivo === MOTIVO_VENCIDA) return 'No tienes que hacer nada. Si es importante, avísale a un administrador.'
   if (motivo === MOTIVO_ATRASADA_AJENA) return 'No tienes que hacer nada: la termina quien la empezó.'
-  if (motivo.startsWith('Otra persona')) return 'No tienes que hacer nada. Si necesita ayuda, llámala.'
-  if (motivo.startsWith('Un administrador')) return 'Vuelve a intentar en un momento.'
+  if (motivo === MOTIVO_OTRA_PERSONA) return 'No tienes que hacer nada. Si necesita ayuda, llámala.'
+  if (motivo === MOTIVO_EN_EDICION) return 'Vuelve a intentar en un momento.'
   return ''
+}
+
+// H-37.b, H-37.c: el botón de finalizar se muestra si puede marcar, si puede finalizar ya o si solo falta la conexión.
+// Si no puede hacer nada con la tarea, basta el motivo de arriba.
+export function mostrarFinalizar(t: Tarea, tareas: Tarea[], usuarioId: string, ahora: number, conectado: boolean): boolean {
+  if (estadoDe(t, ahora) === 'completada') return false
+  if (!conectado) return true
+  return puedeMarcar(t, tareas, usuarioId, ahora).ok || puedeFinalizarComo(t, usuarioId, ahora).ok
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { atencionAdmin, indiceSiguientePaso, queHacerSi, resumenPorVencer, siguienteAccion } from './guia'
+import { atencionAdmin, indiceSiguientePaso, mostrarFinalizar, MOTIVO_SIN_CONEXION, queHacerSi, resumenPorVencer, siguienteAccion } from './guia'
 import { MOTIVO_ATRASADA_AJENA, MOTIVO_VENCIDA, puedeMarcar, type Tarea } from './tareas'
 
 const AHORA = new Date('2026-12-14T10:00:00').getTime()
@@ -125,7 +125,7 @@ describe('queHacerSi (H-37.c)', () => {
   it('explica qué hacer para cada motivo de bloqueo', () => {
     expect(queHacerSi(MOTIVO_VENCIDA)).toMatch(/administrador/)
     expect(queHacerSi(MOTIVO_ATRASADA_AJENA)).toMatch(/quien la empezó/)
-    expect(queHacerSi('Sin conexión: no se puede guardar.')).toMatch(/internet/)
+    expect(queHacerSi(MOTIVO_SIN_CONEXION)).toMatch(/internet/)
     expect(queHacerSi('')).toBe('')
   })
   it('cubre los motivos reales de puedeMarcar', () => {
@@ -134,5 +134,53 @@ describe('queHacerSi (H-37.c)', () => {
     expect(queHacerSi(puedeMarcar(esta, [otra, esta], 'ana', AHORA).motivo)).toMatch(/una tarea en ejecución/)
     const ajena = tarea({ ejecutaPor: 'luis', responsables: ['ana', 'luis'], pasos: p(true, false) })
     expect(queHacerSi(puedeMarcar(ajena, [ajena], 'ana', AHORA).motivo)).toMatch(/llámala/)
+  })
+})
+
+describe('casos borde de la revisión adversarial', () => {
+  const atrasadaCompleta = () => tarea({ id: 'a', vence: en(-5), ejecutaPor: 'ana', pasos: p(true, true) })
+  it('una atrasada propia con todo marcado propone finalizar, no «te faltan 0 pasos»', () => {
+    const s = siguienteAccion([atrasadaCompleta()], 'ana', AHORA)
+    expect(s.tipo).toBe('finalizar')
+    expect(s.detalle).not.toMatch(/0 pasos/)
+  })
+  it('no propone terminar una atrasada que un administrador está editando', () => {
+    const t = tarea({ vence: en(-5), ejecutaPor: 'ana', pasos: p(true, false), enEdicionPor: 'adm' })
+    expect(siguienteAccion([t], 'ana', AHORA).tipo).toBe('esperar')
+  })
+  it('una urgente ajena en ejecución o vencida no le impide estar al día (R24)', () => {
+    const urgenteDeLuis = tarea({ id: 'u', responsables: [], urgente: true, ejecutaPor: 'luis', pasos: p(true, false) })
+    const urgenteVencida = tarea({ id: 'v', responsables: [], urgente: true, vence: en(-5) })
+    expect(siguienteAccion([urgenteDeLuis, urgenteVencida], 'ana', AHORA).tipo).toBe('alDia')
+  })
+  it('una reasignada con pasos marcados (S-22) dice cuántos faltan y «Seguir»', () => {
+    const s = siguienteAccion([tarea({ pasos: p(true, false, false) })], 'ana', AHORA)
+    expect(s.detalle).toMatch(/faltan 2 de 3 pasos/)
+    expect(s.boton).toBe('Seguir')
+  })
+  it('atención: urgente sin responsables por vencer dice que nadie la tomó; con pasos, que está detenida', () => {
+    const items = atencionAdmin([
+      tarea({ id: 'u', responsables: [], urgente: true, vence: en(20) }),
+      tarea({ id: 'd', vence: en(30), pasos: p(true, false) }),
+    ], AHORA)
+    expect(items[0].motivo).toBe('Vence en 20 min y nadie la tomó')
+    expect(items[0].accion).toMatch(/Asígnala/)
+    expect(items[1].motivo).toBe('Vence en 30 min y está detenida')
+  })
+  it('B1: con otra en ejecución, una atrasada propia completa muestra el botón de finalizar y lo explica (N-17, S-27)', () => {
+    const atr = atrasadaCompleta()
+    const otra = tarea({ id: 'b', ejecutaPor: 'ana', pasos: p(true, false) })
+    const motivo = puedeMarcar(atr, [atr, otra], 'ana', AHORA).motivo
+    expect(motivo).toMatch(/Termina primero/)
+    expect(mostrarFinalizar(atr, [atr, otra], 'ana', AHORA, true)).toBe(true)
+    expect(queHacerSi(motivo, true)).toMatch(/puedes finalizarla/)
+  })
+  it('no muestra finalizar si no puede hacer nada con la tarea, salvo sin conexión', () => {
+    const vencida = tarea({ vence: en(-5) })
+    expect(mostrarFinalizar(vencida, [vencida], 'ana', AHORA, true)).toBe(false)
+    expect(mostrarFinalizar(vencida, [vencida], 'ana', AHORA, false)).toBe(true)
+    const libre = tarea()
+    expect(mostrarFinalizar(libre, [libre], 'ana', AHORA, true)).toBe(true)
+    expect(mostrarFinalizar(tarea({ completadaPor: 'ana', pasos: p(true, true) }), [], 'ana', AHORA, true)).toBe(false)
   })
 })
