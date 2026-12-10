@@ -1,0 +1,60 @@
+// Mapa 3D del campus (spec 09, idea nuestra, S-30). Funciones puras: sin red ni mapa.
+import { esAtrasada, esPorVencer, estadoDe, type Tarea } from './tareas'
+
+export interface Punto { lat: number; lng: number }
+
+// Punto «Universidad San Francisco de Quito» de OpenStreetMap (teselas de OpenFreeMap, 22-nov-2026).
+export const CENTRO_CAMPUS: Punto = { lat: -0.19688, lng: -78.43592 }
+export const RADIO_CAMPUS_KM = 1.5
+
+// Distancia en km entre dos puntos (Haversine).
+export function distanciaKm(a: Punto, b: Punto): number {
+  const rad = (g: number) => (g * Math.PI) / 180
+  const dLat = rad(b.lat - a.lat)
+  const dLng = rad(b.lng - a.lng)
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2
+  return 2 * 6371 * Math.asin(Math.sqrt(h))
+}
+
+// H-30.c: igual que `ubicar_lugar` en la base de datos.
+export function dentroDelCampus(p: Punto): boolean {
+  return Number.isFinite(p.lat) && Number.isFinite(p.lng) && distanciaKm(CENTRO_CAMPUS, p) <= RADIO_CAMPUS_KM
+}
+
+// Del más urgente al menos urgente (R22). «sinTareas» y «completadas» cuando no hay nada activo.
+export type Urgencia = 'vencida' | 'atrasada' | 'porVencer' | 'enEjecucion' | 'pendiente' | 'noAsignado' | 'completadas' | 'sinTareas'
+const ORDEN: Urgencia[] = ['vencida', 'atrasada', 'porVencer', 'enEjecucion', 'pendiente', 'noAsignado']
+const NOMBRES: Record<Urgencia, [string, string]> = {
+  vencida: ['vencida', 'vencidas'], atrasada: ['atrasada', 'atrasadas'], porVencer: ['por vencer', 'por vencer'],
+  enEjecucion: ['en ejecución', 'en ejecución'], pendiente: ['pendiente', 'pendientes'], noAsignado: ['sin asignar', 'sin asignar'],
+  completadas: ['completada', 'completadas'], sinTareas: ['', ''],
+}
+
+export interface ResumenLugar {
+  activas: number
+  urgencia: Urgencia
+  cuantasUrgentes: number
+  texto: string // «1 vencida», «2 en ejecución», «Todo completado», «Sin tareas»
+}
+
+function urgenciaDe(t: Tarea, ahora: number): Urgencia | null {
+  const e = estadoDe(t, ahora)
+  if (e === 'completada') return null
+  if (e === 'vencida') return esAtrasada(t, ahora) ? 'atrasada' : 'vencida'
+  if (esPorVencer(t, ahora)) return 'porVencer'
+  return e
+}
+
+// H-29.b: lo que dice el marcador de un lugar.
+export function resumenLugar(tareas: Tarea[], ahora: number): ResumenLugar {
+  const vivas = tareas.filter((t) => !t.eliminada)
+  const urg = vivas.map((t) => urgenciaDe(t, ahora)).filter((u): u is Urgencia => u !== null)
+  if (urg.length === 0) {
+    return vivas.length > 0
+      ? { activas: 0, urgencia: 'completadas', cuantasUrgentes: 0, texto: 'Todo completado' }
+      : { activas: 0, urgencia: 'sinTareas', cuantasUrgentes: 0, texto: 'Sin tareas' }
+  }
+  const urgencia = ORDEN.find((u) => urg.includes(u))!
+  const n = urg.filter((u) => u === urgencia).length
+  return { activas: urg.length, urgencia, cuantasUrgentes: n, texto: `${n} ${NOMBRES[urgencia][n === 1 ? 0 : 1]}` }
+}
