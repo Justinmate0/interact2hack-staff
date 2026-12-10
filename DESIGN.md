@@ -235,11 +235,11 @@ Todos los iconos son **círculos** de 16 px, dibujados en SVG con trazo de 1,6 p
 | Equipo | Círculo con dos personas | Barra inferior (v1.7) |
 | Mapa | Círculo con un pin de ubicación | Barra inferior (v1.7) |
 | Crear | Círculo con una cruz | Botón «Crear» |
-
-**Iconos de destino rellenos (v1.7, spec 10).** En la barra, el destino activo lleva su icono relleno: el aro se llena con el color del texto y el dibujo interior toma el color de fondo (`--fondo-icono`, lima en la píldora activa). Los demás destinos van solo con trazo. El nombre siempre va escrito, así que nunca depende solo del relleno.
 | Cerrar | Círculo con equis fina | Hoja |
 | Plegar | Círculo con un ángulo hacia abajo | Grupo plegable |
 | Cargando | Arco de tres cuartos de círculo que gira | Botón mientras se procesa |
+
+**Iconos de destino rellenos (v1.7, spec 10).** En la barra, el destino activo lleva su icono relleno: el aro se llena con el color del texto y el dibujo interior toma el color de fondo (`--fondo-icono`, lima en la píldora activa). Los demás destinos van solo con trazo. El nombre siempre va escrito, así que nunca depende solo del relleno.
 
 Solo parpadea el punto de «En ejecución» (`--pulso`, ver §5.5): es lo único que está pasando en ese momento. Con `prefers-reduced-motion: reduce` el punto queda fijo y el icono se sigue distinguiendo por su dibujo. La casilla del checklist usa un visto simple, no un círculo.
 
@@ -369,7 +369,7 @@ El título de la pantalla (`--texto-titulo`) va debajo de la franja. Cuando el u
 
 ### 7.16 Bienvenida del prototipo (v1.2)
 
-**Inicio animado (v1.7, spec 10, S-31).** Antes de la bienvenida: fondo `--color-franja` a pantalla completa. Cinco avisos de tareas (fondo `--color-riel-franja`, radio `--radio-control`, icono de estado y dos líneas: tarea y «lugar · estado») caen desde arriba uno tras otro con un resorte y se apilan debajo del logo: el último queda adelante y los anteriores asoman abajo, un poco más chicos, con el texto apagado. Al mismo tiempo el logo grande pasa de desenfocado (14 px) y un poco más grande a nítido. La animación dura `--duracion-inicio` (1,8 s) como máximo; el inicio espera lo que tarde más entre la animación y la sesión. Un toque o cualquier tecla lo salta. Es un `role="status"` con el nombre «Cargando Staff Interact2Hack»; los avisos son decorativos (`aria-hidden`). Con movimiento reducido: solo el logo, quieto, por `--duracion-inicio` reducido (600 ms).
+**Inicio animado (v1.7, spec 10, S-31).** Antes de la bienvenida: fondo `--color-franja` a pantalla completa. Cinco avisos de tareas (fondo `--color-riel-franja`, radio `--radio-control`, icono de estado y dos líneas: tarea y «lugar · estado») caen desde arriba uno tras otro con un resorte y se apilan debajo del logo: el último queda adelante y los anteriores asoman abajo, un poco más chicos, con el texto apagado. Al mismo tiempo el logo grande pasa de desenfocado (14 px) y un poco más grande a nítido. La animación dura `--duracion-inicio` (1,8 s) como máximo; el inicio espera lo que tarde más entre la animación y la sesión. Un toque o cualquier tecla lo salta. Es un `role="status"` con el nombre «Cargando Staff Interact2Hack»; los avisos son decorativos (`aria-hidden`). Con movimiento reducido: solo el logo, quieto, por `--duracion-inicio` reducido (600 ms). Si después del salto la sesión todavía no responde, se ve el esqueleto de carga; a los 8 s sin respuesta se sigue a la bienvenida. Tiempos y desenfoque salen de los tokens `--duracion-inicio`, `--escalonado-inicio` y `--desenfoque-inicio`.
 
 Primera pantalla. Fondo `--color-franja` a pantalla completa, el logo grande, una frase corta y una pila de tarjetas de ejemplo con las cinco insignias de estado que entran una tras otra (§5.5). Abajo, un botón «Iniciar sesión» y la nota «No hay registro: tu cuenta la crea un administrador» (v1.3).
 
