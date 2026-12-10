@@ -62,12 +62,17 @@ export function App() {
   // Sesión real de Supabase Auth (H-18.a): sigue abierta al volver a entrar a la app.
   useEffect(() => {
     if (!configurado) { setListoSesion(true); return }
-    void supabase.auth.getSession().then(({ data }) => { setSesion(data.session); setListoSesion(true) })
+    // Si la sesión no responde (red lenta, refresco que reintenta), a los 8 s se sigue sin ella: se ve la bienvenida.
+    const tope = setTimeout(() => setListoSesion(true), 8000)
+    void supabase.auth.getSession()
+      .then(({ data }) => setSesion(data.session))
+      .catch(() => setSesion(null))
+      .finally(() => { clearTimeout(tope); setListoSesion(true) })
     const { data } = supabase.auth.onAuthStateChange((evento, s) => {
       setSesion(s)
       if (evento === 'PASSWORD_RECOVERY') setRecuperando(true)
     })
-    return () => data.subscription.unsubscribe()
+    return () => { clearTimeout(tope); data.subscription.unsubscribe() }
   }, [])
 
   const recargar = useCallback(async () => {
@@ -149,7 +154,8 @@ export function App() {
     pantalla = <div className="arranque"><p>Falta configurar la conexión con el servidor (VITE_SUPABASE_URL y VITE_SUPABASE_PUBLISHABLE_KEY).</p></div>
   } else if (recuperando && sesion) {
     pantalla = <NuevaContrasena onListo={() => { setRecuperando(false); avisar('Contraseña cambiada.') }} />
-  } else if (fase === 'arranque' || !listoSesion) pantalla = <Arranque onSaltar={saltarInicio} />
+  } else if (fase === 'arranque' && inicioListo && !listoSesion) pantalla = <Cargando nombre="" /> // H-32.c: saltado, esperando la sesión
+  else if (fase === 'arranque' || !listoSesion) pantalla = <Arranque onSaltar={saltarInicio} />
   else if (sesion && errorCarga && !datos) pantalla = <ErrorDeCarga texto={errorCarga} onReintentar={() => void recargar()} onSalir={() => void salir()} />
   else if (fase === 'bienvenida' || !sesion) pantalla = <Bienvenida onEntro={alEntrar} />
   else if (fase === 'cargando' || !comun) pantalla = <Cargando nombre={usuario?.nombre ?? ''} />

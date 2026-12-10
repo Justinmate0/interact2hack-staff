@@ -109,6 +109,9 @@
   --opacidad-edificios: 0.9;
   --duracion-inicio: 1800ms; /* spec 10, H-32.b: tope del inicio animado */
   --alto-pila-inicio: 140px;
+  --escalonado-inicio: 110ms;
+  --desenfoque-inicio: 14px;
+  --interlineado-compacto: 1.3;
 }
 
 [data-tema="oscuro"] {

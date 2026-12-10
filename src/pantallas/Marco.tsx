@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type PointerEvent as EventoPuntero, type ReactNode } from 'react'
 import { m } from 'motion/react'
-import { ms, saltoDeLaApp } from '../componentes/movimiento'
+import { curva, ms, saltoDeLaApp } from '../componentes/movimiento'
 import { BarraInferior, type Destino } from '../componentes/BarraInferior'
 import { AvisosSuperiores, Franja, ProveedorFranja, useFranja, type Comun } from './comunes'
 import type { Tarea } from '../dominio/tareas'
@@ -38,7 +38,7 @@ export function Marco({ c, destinos, actual, onElegir, onCrear, tareasStaff, sin
         <main className="contenido">
           <AvisosSuperiores c={c} tareasStaff={tareasStaff} />
           <m.div key={actual} className="vista" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: ms('--duracion-hoja') / 1000, ease: [0.16, 1, 0.3, 1] }}>{children}</m.div>
+            transition={{ duration: ms('--duracion-hoja') / 1000, ease: curva() }}>{children}</m.div>
         </main>
         {encima}
         <BarraInferior actual={actual} destinos={destinos} onCrear={onCrear}
