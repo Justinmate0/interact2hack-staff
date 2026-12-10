@@ -86,8 +86,8 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 
 | Id | Regla |
 | --- | --- |
-| R7 | Una tarea tiene título (obligatorio) [SUPUESTO S-13], lugar, fecha y hora de vencimiento, checklist (pasos) y responsables. Los responsables pueden ser uno o varios, o ninguno: la tarea se puede guardar sin asignar. |
-| R8 | El lugar se escoge de una lista, no se escribe. La lista parte con cinco lugares: Casa Blanca, Salón Azul, Patio del Da Vinci, Teatro Calderón de la Barca y Teatro Shakespeare. Un administrador puede agregar más (por ejemplo, un aula específica). |
+| R7 | Una tarea tiene título (obligatorio) [SUPUESTO S-13], lugar, fecha y hora de vencimiento, checklist (pasos), indicaciones adicionales (texto opcional, N-16) y responsables. Los responsables pueden ser uno o varios, o ninguno: la tarea se puede guardar sin asignar. |
+| R8 | El lugar se escoge de una lista. La lista parte con cinco lugares: Casa Blanca, Salón Azul, Patio del Da Vinci, Teatro Calderón de la Barca y Teatro Shakespeare. Un administrador puede agregar más (por ejemplo, un aula específica). Al crear o editar una tarea, la opción «Otro» deja escribir el nombre de un lugar que no está en la lista (N-14); el lugar nuevo queda guardado en la lista [SUPUESTO S-26]. |
 | R9 | Una tarea está siempre en uno de cinco estados: **no asignado** (sin responsables; si llega a su hora límite, pasa a vencida y la tarjeta lleva la marca «Sin responsables» [SUPUESTO S-15]), **pendiente** (con responsables y sin empezar, o urgente abierta que nadie ha tomado [SUPUESTO S-20]), **en ejecución**, **completada** y **vencida**. |
 | R10 | Una tarea pasa a **en ejecución** cuando un estudiante marca el primer paso de su checklist. Solo abrirla no la cambia de estado. |
 | R11 | Un estudiante solo puede tener una tarea en ejecución a la vez. Para empezar otra, debe terminar la actual. Puede abrir otras tareas para verlas, pero no marcar pasos hasta terminar la actual. Si deja una tarea a medias, esta sigue en ejecución hasta que venza; al vencer pasa a vencida y el estudiante queda libre [SUPUESTO S-19]. |
@@ -164,6 +164,7 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 | S-22 | Al reasignar una tarea vencida, vuelve a pendiente si queda con responsables o a no asignada si no, y conserva los pasos marcados. | El cliente dijo que el administrador cambia la fecha y reasigna, pero no a qué estado vuelve. | `[SUPUESTO]` |
 | S-23 | El estudiante ve sus tareas vencidas (sin poder marcar pasos), y su historial solo incluye las que él completó. | El cliente habló de tareas pendientes e historial, sin decir qué pasa con estos casos. | `[SUPUESTO]` |
 | S-24 | Al eliminar un usuario, sus tareas completadas se conservan; en las pendientes pierde su lugar de responsable, y si era el único la tarea pasa a no asignada. | El cliente no habló de eliminar usuarios. Es lo que menos daña el registro. | `[SUPUESTO]` · preguntar |
+| S-26 | El lugar escrito con «Otro» queda guardado en la lista de lugares para las tareas siguientes (no solo para esa tarea). | El cliente pidió la opción pero no dijo si el lugar se guarda (`demo-2-dic.md`). Guardarlo evita escribir lo mismo dos veces y no deja lugares sueltos. Se pregunta el 14-dic. | `[SUPUESTO]` |
 | S-25 | La disponibilidad es un solo rango de horas por día. | El cliente habló de «de qué hora a qué hora». Es lo más simple; dos bloques se pueden ampliar después. | `[SUPUESTO]` |
 
 ### Puntos abiertos (para el cliente el 2 de diciembre)
@@ -199,8 +200,8 @@ Implementa R1 a R27 y R29 con datos de ejemplo guardados en el navegador, sin se
 | R4 | P-22, P-23 y S-01 |
 | R5 | N-02 (disponibilidad), S-14 y S-25 |
 | R6 | N-02 (imprevistos) |
-| R7 | Descripción del proyecto (cómo crear tareas), P-18 y S-13 |
-| R8 | P-18 |
+| R7 | Descripción del proyecto (cómo crear tareas), P-18, S-13 y N-16 |
+| R8 | P-18, N-14 y S-26 |
 | R9 | P-05 y S-15 |
 | R10 | P-05 y P-07 |
 | R11 | P-04 y S-19 |

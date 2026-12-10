@@ -56,6 +56,10 @@ Cada respuesta nueva lleva un id N-xx para citarla desde el PRD.
 | N-10 | Modo demo | Modo demo antes del evento para que el staff aprenda; la herramienta debe estar lista para enero. |
 | N-11 | Fuera de lo pedido | Correos de aviso, trabajo sin conexión con sincronización, chat o grupo, líder de grupo, múltiples perfiles por usuario, categorías de tareas, tareas de redes sociales. |
 | N-12 | Costos | Si hiciera falta un plan de pago de la base de datos, sería solo por un mes. |
+| N-13 | Tarjetas y desplegables | Demo del 2-dic (C-01): ponerles un borde para que parezcan botón y se note que se tocan. |
+| N-14 | Lugar «Otro» | Demo del 2-dic (C-02): al escoger el lugar, una opción «Otro» donde se escribe el nombre, por si surge uno que no está en la lista (por ejemplo una entrada principal). |
+| N-15 | Buscador de responsables | Demo del 2-dic (C-03): un buscador al elegir responsables, porque la lista del staff puede crecer. |
+| N-16 | Observaciones adicionales | Demo del 2-dic (C-04): un campo de texto opcional en la tarea para una indicación extra que no sea un paso. |
 
 ## Del profesor para el Avance 2
 
