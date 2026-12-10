@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CENTRO_CAMPUS, dentroDelCampus, desgloseLugar, distanciaKm, lugaresPorUrgencia, resumenLugar } from './mapa'
+import { CENTRO_CAMPUS, LARGO_REFERENCIA, validarReferencia, dentroDelCampus, desgloseLugar, distanciaKm, lugaresPorUrgencia, resumenLugar } from './mapa'
 import type { Tarea } from './tareas'
 
 const AHORA = new Date('2026-12-14T10:00:00').getTime()
@@ -83,5 +83,20 @@ describe('mapa más claro (spec 12)', () => {
     }
     expect(lugaresPorUrgencia(['A', 'B', 'C', 'D'], (l) => por[l], AHORA).map((x) => x.lugar)).toEqual(['B', 'A', 'D', 'C'])
     expect(resumenLugar(por.A, AHORA).primerVence).toBe(en(-6))
+  })
+})
+
+describe('validarReferencia (H-52.b)', () => {
+  it('recorta los espacios', () => {
+    expect(validarReferencia('  Edificio H, junto a la pagoda  ')).toEqual({ ok: true, motivo: '', referencia: 'Edificio H, junto a la pagoda' })
+  })
+  it('vacía quita la referencia', () => {
+    expect(validarReferencia('   ')).toEqual({ ok: true, motivo: '', referencia: '' })
+  })
+  it(`más de ${LARGO_REFERENCIA} caracteres es un error`, () => {
+    const r = validarReferencia('a'.repeat(LARGO_REFERENCIA + 1))
+    expect(r.ok).toBe(false)
+    expect(r.motivo).toContain(String(LARGO_REFERENCIA))
+    expect(validarReferencia('a'.repeat(LARGO_REFERENCIA)).ok).toBe(true)
   })
 })

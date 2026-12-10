@@ -4,7 +4,7 @@ import type { Estado } from '../dominio/tareas'
 import { correoValido, validarContrasena } from '../dominio/usuarios'
 import { entrar, pedirRecuperacion, ponerContrasena } from '../datos/servicio'
 import { Insignia } from '../componentes/Basicos'
-import { IconoCirculo } from '../componentes/iconos'
+import { IconoCirculo, type Icono } from '../componentes/iconos'
 import { Hoja } from '../componentes/Hoja'
 import { curva, escalon, ms, px } from '../componentes/movimiento'
 import { Aviso } from '../componentes/Basicos'
@@ -82,6 +82,12 @@ export function Cargando({ nombre }: { nombre: string }) {
   )
 }
 
+const BENEFICIOS: { icono: Icono; texto: string }[] = [
+  { icono: 'misTareas', texto: 'Ves qué te toca, dónde y para cuándo.' },
+  { icono: 'completada', texto: 'Marcas cada paso desde el celular.' },
+  { icono: 'porVencer', texto: 'Te avisamos antes de que algo venza.' },
+]
+
 const EJEMPLOS: { estado: Estado; titulo: string; lugar: string }[] = [
   { estado: 'enEjecucion', titulo: 'Revisar luces y sonido', lugar: 'Teatro Calderón de la Barca' },
   { estado: 'pendiente', titulo: 'Armar el registro de asistentes', lugar: 'Casa Blanca' },
@@ -107,6 +113,12 @@ export function Bienvenida({ onEntro }: { onEntro: () => void }) {
           </div>
         ))}
       </div>
+      {/* H-53.a: tres beneficios cortos llenan el espacio entre la pila y el botón. */}
+      <ul className="bienvenida-beneficios">
+        {BENEFICIOS.map((b, i) => (
+          <li key={b.texto} style={escalon(i)}><span className="beneficio-icono" aria-hidden="true"><IconoCirculo tipo={b.icono} /></span>{b.texto}</li>
+        ))}
+      </ul>
       <div className="bienvenida-acciones">
         <button className="boton blanco presionable" onClick={() => setHoja('entrar')}>Iniciar sesión</button>
         <p className="bienvenida-nota">No hay registro: tu cuenta la crea un administrador del Interact2Hack.</p>

@@ -1,7 +1,7 @@
 import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { agregarLugar, estadoDe, type Tarea } from '../dominio/tareas'
 import { Aviso } from '../componentes/Basicos'
-import { dentroDelCampus, desgloseLugar, lugaresPorUrgencia, type Punto, type ResumenLugar, type Urgencia } from '../dominio/mapa'
+import { dentroDelCampus, LARGO_REFERENCIA, validarReferencia, desgloseLugar, lugaresPorUrgencia, type Punto, type ResumenLugar, type Urgencia } from '../dominio/mapa'
 import { ICONO_URGENCIA, IconoCirculo } from '../componentes/iconos'
 import { Hoja } from '../componentes/Hoja'
 import { escalon, useFueraDeVista } from '../componentes/movimiento'
@@ -149,6 +149,7 @@ export function Mapa({ c, onAbrir }: { c: Comun; onAbrir: (id: string) => void }
         <Hoja titulo={lugar} onCerrar={() => setLugar(null)}>
           {(cerrar) => (
             <>
+              <FichaLugar c={c} lugar={lugar} />
               {c.datos.lugares.includes(lugar) && webgl && !falla && (
                 <div className="acciones-lugar">
                   <button className="boton secundario chico presionable" disabled={!c.conectado}
@@ -251,6 +252,46 @@ function TareasDelLugar({ c, tareas, onAbrir }: { c: Comun; tareas: Tarea[]; onA
       {hechas.length > 0 && <span className="etiqueta">Completadas · {hechas.length}</span>}
       {hechas.map((t, i) => <TarjetaAdmin key={t.id} c={c} t={t} i={activas.length + i} onAbrir={() => onAbrir(t.id)} />)}
     </div>
+  )
+}
+
+// H-52: ficha del lugar con la referencia para llegar; el administrador la escribe aquí mismo.
+function FichaLugar({ c, lugar }: { c: Comun; lugar: string }) {
+  const referencia = c.datos.referencias?.[lugar] ?? ''
+  const [editando, setEditando] = useState(false)
+  const [texto, setTexto] = useState(referencia)
+  const [error, setError] = useState('')
+  const esAdmin = c.usuario.perfil === 'admin' && c.datos.lugares.includes(lugar)
+  const ubicado = !!c.datos.ubicaciones[lugar]
+  return (
+    <section className="ficha-lugar" aria-label={`Cómo llegar a ${lugar}`}>
+      <span className="ficha-lugar-icono" aria-hidden="true"><IconoCirculo tipo="mapa" /></span>
+      <div className="ficha-lugar-texto">
+        {referencia ? <p className="ficha-lugar-ref">{referencia}</p> : <p className="suave">Todavía no tiene referencia</p>}
+        <p className="suave">{ubicado ? 'Ubicado en el mapa 3D' : 'Sin ubicar en el mapa'}</p>
+      </div>
+      {esAdmin && !editando && (
+        <button className="boton secundario chico presionable ficha-lugar-boton" disabled={!c.conectado} onClick={() => { setTexto(referencia); setEditando(true) }}>
+          {referencia ? 'Editar referencia' : 'Agregar referencia'}
+        </button>
+      )}
+      {esAdmin && editando && (
+        <form className="formulario ficha-lugar-form" onSubmit={(e) => {
+          e.preventDefault()
+          const r = validarReferencia(texto)
+          if (!r.ok) { setError(r.motivo); return }
+          void accion(c, servicio.describirLugar(lugar, r.referencia), r.referencia ? 'Referencia guardada.' : 'Referencia quitada.')
+            .then((hecho) => { if (hecho) setEditando(false) })
+        }}>
+          <Campo id="referencia-lugar" etiqueta="Referencia para llegar" valor={texto} onCambiar={(v) => { setTexto(v); setError('') }} error={error}
+            ayuda="Por ejemplo: Edificio H, junto a la pagoda. Déjala vacía para quitarla." autoComplete="off" maxLength={LARGO_REFERENCIA} autoFocus />
+          <div className="fila">
+            <button type="button" className="boton secundario chico presionable" onClick={() => setEditando(false)}>Cancelar</button>
+            <button type="submit" className="boton primario chico presionable" disabled={!c.conectado}>Guardar referencia</button>
+          </div>
+        </form>
+      )}
+    </section>
   )
 }
 

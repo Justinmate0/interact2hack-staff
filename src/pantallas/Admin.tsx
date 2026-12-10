@@ -232,6 +232,7 @@ function DetalleAdmin({ c, t, onEditar, onEliminada, onReabierta }: { c: Comun; 
       <div>
         <h2 className="titulo-detalle">{t.titulo}</h2>
         <p className="suave">{t.lugar} · {formatoHora(t.vence)} · {textoRestante(t, c.ahora)}</p>
+        {c.datos.referencias?.[t.lugar] && <p className="referencia-lugar"><IconoCirculo tipo="mapa" /> {c.datos.referencias[t.lugar]}</p>}
       </div>
       {t.indicaciones && (
         <div>

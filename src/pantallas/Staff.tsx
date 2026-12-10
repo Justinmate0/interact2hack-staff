@@ -159,6 +159,7 @@ function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volve
           <div className="fila"><Insignia estado={e} />{atrasada && <Marca tipo="atrasada" />}{!!t.reabiertaVeces && e !== 'completada' && <Marca tipo="reabierta" />}{t.urgente && <Marca tipo="urgente" />}</div>
           <h1 className="titulo-detalle">{t.titulo}</h1>
           <p className="suave">{t.lugar} · {formatoHora(t.vence)}</p>
+          {c.datos.referencias?.[t.lugar] && <p className="referencia-lugar"><IconoCirculo tipo="mapa" /> {c.datos.referencias[t.lugar]}</p>}
           <p className={`contador-tiempo ${esPorVencer(t, c.ahora) ? 'negrita' : 'suave'}`}><IconoCirculo tipo="porVencer" /> {textoRestante(t, c.ahora)}</p>
           {atrasada && t.ejecutaPor === c.usuario.id && <p className="suave">Venció, pero como ya la empezaste la puedes terminar.</p>}
           {t.ejecutaPor && t.ejecutaPor !== c.usuario.id && (e === 'enEjecucion' || atrasada) && <p className="suave">Ejecuta: {nombreDe(c, t.ejecutaPor)}</p>}
