@@ -10,6 +10,7 @@ export interface Datos {
   usuarios: Usuario[]
   lugares: string[]
   ubicaciones: Record<string, Punto> // spec 09: lugares ubicados en el mapa, por nombre
+  referencias: Record<string, string> // spec 15: cómo llegar a cada lugar, por nombre
 }
 
 export class ErrorServicio extends Error {}
@@ -37,7 +38,7 @@ const ok = (e: { message?: string; code?: string } | null | undefined) => { if (
 export async function cargarTodo(ahora = Date.now()): Promise<Datos> {
   const [p, l, t, s, r] = await Promise.all([
     supabase.from('perfiles').select('id,nombre,correo,telefono,perfil,master,activo,disponibilidad,entrega,foto'),
-    supabase.from('lugares').select('id,nombre,lat,lng').order('nombre'),
+    supabase.from('lugares').select('id,nombre,lat,lng,referencia').order('nombre'),
     supabase.from('tareas').select('id,titulo,lugar_id,vence,urgente,ejecuta_por,completada_por,indicaciones,reabierta_veces,completada_antes_por,observaciones,eliminada,en_edicion_por,en_edicion_desde'),
     supabase.from('pasos').select('id,tarea_id,orden,texto,hecho,quitado'),
     supabase.from('tarea_responsables').select('tarea_id,usuario_id,quitado'),
@@ -51,7 +52,9 @@ export async function cargarTodo(ahora = Date.now()): Promise<Datos> {
   const usuarios = filas.perfiles.map((x) => ({ ...aUsuario(x), foto: x.foto ? fotos.get(x.foto) ?? null : null }))
   const ubicaciones: Record<string, Punto> = {}
   for (const x of filas.lugares) if (x.lat != null && x.lng != null) ubicaciones[x.nombre] = { lat: x.lat, lng: x.lng }
-  return { tareas: aTareas(filas, ahora), usuarios, lugares: filas.lugares.map((x) => x.nombre), ubicaciones }
+  const referencias: Record<string, string> = {}
+  for (const x of filas.lugares) if (x.referencia) referencias[x.nombre] = x.referencia
+  return { tareas: aTareas(filas, ahora), usuarios, lugares: filas.lugares.map((x) => x.nombre), ubicaciones, referencias }
 }
 
 // R2, N-21: las fotos están en un bucket privado. Se leen con URLs firmadas de 1 hora, que se reutilizan
@@ -132,6 +135,10 @@ export async function agregarLugar(nombre: string) {
 // H-30: solo administradores (lo comprueba la base de datos). Con null se quita del mapa.
 export async function ubicarLugar(nombre: string, p: Punto | null) {
   ok((await supabase.rpc('ubicar_lugar', { p_lugar: nombre, p_lat: p?.lat ?? null, p_lng: p?.lng ?? null })).error)
+}
+// H-52.b: solo administradores (lo comprueba la base de datos). Vacía la quita.
+export async function describirLugar(nombre: string, referencia: string) {
+  ok((await supabase.rpc('describir_lugar', { p_lugar: nombre, p_referencia: referencia })).error)
 }
 export async function reabrirTarea(id: string, vence: string, aclaracion: string) {
   ok((await supabase.rpc('reabrir_tarea', { p_tarea: id, p_vence: vence, p_aclaracion: aclaracion })).error)

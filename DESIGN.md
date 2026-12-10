@@ -1,6 +1,6 @@
 # DESIGN.md · Staff Interact2Hack
 
-Sistema de diseño **«Claro y directo»**, versión 1.11 (10 de diciembre de 2026). Es el de la herramienta de organización del staff del Interact2Hack, con la identidad visual del evento (morado, lima y negro). Viene en dos temas: **claro** (el de siempre, con bloques negros y lima para que se sienta del evento) y **oscuro** (negro de fondo, morado y lima neón).
+Sistema de diseño **«Claro y directo»**, versión 1.12 (10 de diciembre de 2026). Es el de la herramienta de organización del staff del Interact2Hack, con la identidad visual del evento (morado, lima y negro). Viene en dos temas: **claro** (el de siempre, con bloques negros y lima para que se sienta del evento) y **oscuro** (negro de fondo, morado y lima neón).
 
 Este archivo es la fuente de verdad de cómo se **ve** y se **siente** la herramienta. No define funcionalidad (eso lo dice el PRD, `docs/prd/PRD.md`). Cuando una tarea toque la interfaz, el agente lee este archivo antes de escribir código.
 
@@ -450,6 +450,12 @@ La app propone la siguiente acción en vez de solo listar (S-32). Todo lleva ico
 
 **Recorrido guiado.** Velo `--color-velo-recorrido` sobre toda la pantalla con un recorte del tamaño de la parte explicada (margen `--margen-foco-recorrido`, contorno lima). Tarjeta blanca de `--ancho-recorrido` debajo de la parte si cabe, si no encima: «Paso N de M», título en Big Shoulders, texto, puntos de avance y botones Saltar, Atrás y Siguiente/Listo. Cinco pasos por perfil. No hay más marcas «Por confirmar con el cliente» (§7.18 queda retirado).
 
+### 7.25 Ficha del lugar y bienvenida (v1.12, spec 15)
+
+**Ficha del lugar.** Al inicio de la hoja del lugar: bloque `--color-superficie-alta` con un círculo negro y el icono de mapa en lima, la referencia en negrita (o «Todavía no tiene referencia») y si está ubicado. El administrador ve «Agregar/Editar referencia», que abre el campo en el mismo bloque. En el detalle de cada tarea, la referencia va debajo del lugar con el icono de mapa.
+
+**Bienvenida.** Logo arriba, pila de tarjetas, tres beneficios con icono lima en un círculo `--color-riel-franja` y el botón abajo, repartidos en toda la altura. Con menos de 720 px de alto se ocultan los beneficios.
+
 ## 8. Accesibilidad
 
 Todos los valores se calcularon con la fórmula de contraste de WCAG 2.1, para los dos temas.
@@ -630,4 +636,6 @@ Además:
 | D-62 | Ninguna pantalla muestra «Por confirmar» ni códigos internos (v1.11). | `e2e/rediseno.spec.ts`. |
 | D-63 | Un toque en una tarjeta de estado deja solo esas tareas (v1.11). | Tocar «Pendientes»: queda una tarjeta; «Mostrar todas» vuelve a tres. |
 | D-64 | El recorrido alumbra cada parte y se salta (v1.11). | Primera vez: velo con recorte, «Paso 1 de 5», Escape lo cierra y no vuelve a salir. |
+| D-65 | Tocar un lugar muestra su ficha con la referencia (v1.12). | En el mapa, tocar «Casa Blanca»: la hoja empieza con la referencia y, para el admin, «Editar referencia». |
+| D-66 | La bienvenida no deja espacio muerto (v1.12). | A 390×844 ningún hueco entre bloques mide más de un tercio de la pantalla. |
 | D-61 | La app tiene su icono «I2H» en la pestaña y al agregarla a la pantalla de inicio (v1.10). | `index.html` enlaza `favicon-32.png`, `apple-touch-icon.png` y `manifest.webmanifest`; el manifiesto se llama «Staff I2H» y trae los iconos de 192 y 512 px. |

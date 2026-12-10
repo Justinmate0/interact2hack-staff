@@ -89,3 +89,11 @@ export function lugaresPorUrgencia(lugares: string[], tareasDe: (l: string) => T
       b.resumen.activas - a.resumen.activas ||
       a.lugar.localeCompare(b.lugar, 'es'))
 }
+
+// H-52.b: referencia para llegar a un lugar («Edificio H, junto a la pagoda»). Vacía la quita.
+export const LARGO_REFERENCIA = 120
+export function validarReferencia(texto: string): { ok: boolean; motivo: string; referencia: string } {
+  const referencia = texto.trim().replace(/\s+/g, ' ')
+  if ([...referencia].length > LARGO_REFERENCIA) return { ok: false, motivo: `La referencia tiene como máximo ${LARGO_REFERENCIA} caracteres.`, referencia }
+  return { ok: true, motivo: '', referencia }
+}

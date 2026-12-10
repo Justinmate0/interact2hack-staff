@@ -25,4 +25,14 @@ Justin pidió el 10-dic que al tocar un lugar del mapa salga un cuadro con su di
 
 ## // Resultados
 
-Pendiente.
+Verificado el 10-dic-2026 en la nube (Chromium de Playwright).
+
+| Prueba | Resultado |
+| --- | --- |
+| `npm test` | 128 pasan (3 nuevas de `validarReferencia`). |
+| `npm run build` | Compila sin errores. |
+| `npm run e2e` | 26 pasan (4 nuevas en `e2e/ficha-lugar.spec.ts`; antes del código fallaban). |
+| Supabase real | Migración 019 aplicada: columna `referencia` creada; `describir_lugar` la puede ejecutar `authenticated` y no `anon` (consultado con `has_function_privilege`). |
+| Bienvenida | Capturas a 390×844, 375×667, 430×932 y 1024×768. En pantallas de menos de 720 px de alto se ocultan los beneficios para que el botón quede visible. |
+
+No verificado: guardar una referencia de verdad con una sesión de administrador en el sitio publicado, ni en un celular real.

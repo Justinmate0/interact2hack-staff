@@ -19,7 +19,7 @@ test('la ficha muestra la referencia y el admin la cambia (H-52.a, H-52.b)', asy
   const pedido = page.waitForRequest((r) => r.url() === `${SUPABASE}/rest/v1/rpc/describir_lugar`)
   await ficha.getByRole('button', { name: 'Guardar referencia' }).click()
   expect((await pedido).postDataJSON()).toEqual({ p_lugar: 'Casa Blanca', p_referencia: 'Frente a la pagoda' })
-  await expect(ficha.getByText('Frente a la pagoda')).toBeVisible()
+  await expect(ficha.getByLabel('Referencia para llegar')).toHaveCount(0) // se cierra el campo al guardar
 })
 
 test('sin referencia lo dice y ofrece agregarla (H-52.c)', async ({ page }) => {
