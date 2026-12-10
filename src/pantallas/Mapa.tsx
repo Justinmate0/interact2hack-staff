@@ -1,10 +1,10 @@
 import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
-import { agregarLugar, estadoDe, type Estado, type Tarea } from '../dominio/tareas'
-import { Aviso, nombreEstado } from '../componentes/Basicos'
-import { dentroDelCampus, type Punto } from '../dominio/mapa'
-import { IconoCirculo } from '../componentes/iconos'
+import { agregarLugar, estadoDe, type Tarea } from '../dominio/tareas'
+import { Aviso } from '../componentes/Basicos'
+import { dentroDelCampus, desgloseLugar, lugaresPorUrgencia, type Punto, type ResumenLugar, type Urgencia } from '../dominio/mapa'
+import { ICONO_URGENCIA, IconoCirculo } from '../componentes/iconos'
 import { Hoja } from '../componentes/Hoja'
-import { escalon, useFueraDeVista } from '../componentes/movimiento'
+import { escalon, ms, useFueraDeVista } from '../componentes/movimiento'
 import { accion, Avatar, Campo, EncabezadoCompacto, EstadoVacio, nombreDe, PorConfirmar, Titulo, type Comun } from './comunes'
 import { TarjetaAdmin } from './TarjetaAdmin'
 import * as servicio from '../datos/servicio'
@@ -29,7 +29,6 @@ class SiFallaElMapa extends Component<{ onFalla: () => void; children: ReactNode
   render() { return this.state.fallo ? null : this.props.children }
 }
 
-const ORDEN: Estado[] = ['vencida', 'enEjecucion', 'pendiente', 'noAsignado', 'completada']
 
 // Idea nuestra: un mapa esquemático (no es GPS) con las tareas de cada lugar y quién las tiene.
 export function Mapa({ c, onAbrir }: { c: Comun; onAbrir: (id: string) => void }) {
@@ -44,6 +43,11 @@ export function Mapa({ c, onAbrir }: { c: Comun; onAbrir: (id: string) => void }
   // Al volver la conexión se puede intentar otra vez (sin WebGL no hay nada que reintentar).
   useEffect(() => { if (c.conectado && webgl) setFalla((f) => (f.startsWith('Sin conexión') ? '' : f)) }, [c.conectado, webgl])
   const [ubicando, setUbicando] = useState<string | null>(null)
+  const [resaltado, setResaltado] = useState<{ lugar: string; vez: number } | null>(null)
+  const verEnMapa = (l: string) => {
+    setResaltado((r) => ({ lugar: l, vez: (r?.vez ?? 0) + 1 }))
+    document.querySelector('.mapa-3d')?.scrollIntoView({ behavior: ms('--duracion-hoja') ? 'smooth' : 'auto', block: 'center' })
+  }
   const [errorUbicar, setErrorUbicar] = useState('')
   const ubicar = async (p: Punto) => {
     if (!ubicando) return
@@ -61,14 +65,15 @@ export function Mapa({ c, onAbrir }: { c: Comun; onAbrir: (id: string) => void }
   const deLugar = (l: string) => vivas.filter((t) => t.lugar === l).sort((a, b) => a.vence.localeCompare(b.vence))
   const lugares = [...c.datos.lugares, ...new Set(vivas.map((t) => t.lugar).filter((l) => !c.datos.lugares.includes(l)))]
   const delLugar = lugar ? deLugar(lugar) : []
+  const ordenados = lugaresPorUrgencia(lugares, deLugar, c.ahora) // H-41.b, H-42.b
 
   return (
     <>
       <EncabezadoCompacto titulo="Mapa" fuera={fuera} />
       <Titulo texto="Mapa" refTitulo={ref}
         accion={<button className="boton secundario chico presionable" onClick={() => setNuevo(true)}><IconoCirculo tipo="crear" /> Agregar lugar</button>}>
-        <p className="suave">Qué pasa en cada lugar del evento y quién está a cargo. Toca un lugar para ver sus tareas.</p>
-        <span className="nota-idea"><IconoCirculo tipo="atencion" /> Idea nuestra · por confirmar con el cliente. Muestra dónde están las tareas, no la ubicación en tiempo real de nadie.</span>
+        <p className="suave">Qué pasa en cada lugar del evento. Toca un lugar para ver sus tareas. Muestra dónde están las tareas, no dónde está cada persona.</p>
+        <PorConfirmar id="S-30" />
       </Titulo>
       <fieldset className="segmentos dos" aria-label="Vista del mapa">
         {(['3d', 'lista'] as const).map((v) => (
@@ -96,54 +101,39 @@ export function Mapa({ c, onAbrir }: { c: Comun; onAbrir: (id: string) => void }
           {errorUbicar && <Aviso tipo="error" icono="error">{errorUbicar}</Aviso>}
           <SiFallaElMapa onFalla={() => fallar(navigator.onLine ? 'El mapa no se pudo abrir.' : 'Sin conexión: el mapa necesita internet.')}>
             <Suspense fallback={<p className="suave" role="status"><IconoCirculo tipo="cargando" /> Cargando el mapa…</p>}>
-              <Mapa3D ubicaciones={c.datos.ubicaciones} tareasDe={deLugar} ahora={c.ahora} ubicando={ubicando}
+              <Mapa3D ubicaciones={c.datos.ubicaciones} tareasDe={deLugar} ahora={c.ahora} ubicando={ubicando} resaltado={resaltado}
                 onElegir={setLugar} onUbicar={(p) => void ubicar(p)} onFalla={fallar} />
             </Suspense>
           </SiFallaElMapa>
+          <LeyendaColores />
+          <ListaLugares c={c} lugares={ordenados} onAbrir={setLugar} onVer={verEnMapa}
+            onUbicar={(l) => { setUbicando(l); setErrorUbicar(''); document.querySelector('.mapa-3d')?.scrollIntoView({ block: 'center' }) }} />
           <p className="suave atribucion-mapa">Mapa: OpenFreeMap · © OpenMapTiles · © colaboradores de OpenStreetMap. Los edificios salen de OpenStreetMap.</p>
-          <PorConfirmar id="S-30" />
-          {lugares.some((l) => !c.datos.ubicaciones[l]) && (
-            <section className="sin-ubicar" aria-labelledby="titulo-sin-ubicar">
-              <h2 id="titulo-sin-ubicar" className="subtitulo">Sin ubicar en el mapa</h2>
-              <ul className="lista-dia">
-                {lugares.filter((l) => !c.datos.ubicaciones[l]).map((l) => (
-                  <li key={l} className="fila-persona">
-                    <span className="fila-persona-nombre">{l}</span>
-                    <span className="suave">{deLugar(l).filter((t) => estadoDe(t, c.ahora) !== 'completada').length} activas</span>
-                    <button className="boton secundario chico presionable" disabled={!c.conectado || !c.datos.lugares.includes(l)}
-                      onClick={() => { setUbicando(l); setErrorUbicar('') }}>Ubicar</button>
-                  </li>
-                ))}
-              </ul>
-              {!c.conectado && <p className="suave">Sin conexión: no se puede guardar.</p>}
-            </section>
-          )}
         </>
       )}
 
       {vista === 'lista' && (
       <div className="mapa" role="list">
-        {lugares.map((l, i) => {
+        {ordenados.map(({ lugar: l, resumen }, i) => {
           const ts = deLugar(l)
+          const enCurso = ts.some((t) => estadoDe(t, c.ahora) === 'enEjecucion')
+          const partes = desgloseLugar(ts, c.ahora)
           const activas = ts.filter((t) => estadoDe(t, c.ahora) !== 'completada')
-          const cuenta = (e: Estado) => ts.filter((t) => estadoDe(t, c.ahora) === e).length
-          const enCurso = cuenta('enEjecucion') > 0
-          const vencidas = cuenta('vencida')
           const personas = [...new Set(activas.flatMap((t) => (t.ejecutaPor && estadoDe(t, c.ahora) === 'enEjecucion' ? [t.ejecutaPor] : t.responsables)))]
           return (
             <div role="listitem" key={l} className="zona-celda" style={escalon(i)}>
-              <button className={`zona presionable ${vencidas ? 'con-vencidas' : ''} ${ts.length === 0 ? 'vacia' : ''}`} onClick={() => setLugar(l)}
-                aria-label={`${l}: ${activas.length} tareas activas${vencidas ? `, ${vencidas} vencidas` : ''}`}>
+              <button className={`zona presionable u-${resumen.urgencia} ${ts.length === 0 ? 'vacia' : ''}`} onClick={() => setLugar(l)}
+                aria-label={`${l}: ${resumen.activas} ${resumen.activas === 1 ? 'tarea activa' : 'tareas activas'}${partes.length ? `: ${partes.map((p) => p.texto).join(', ')}` : `, ${resumen.texto}`}${enCurso ? '. Alguien está ejecutando una tarea ahí' : ''}`}>
                 <span className="zona-cabeza">
                   <strong>{l}</strong>
                   {enCurso && <span className="zona-pulso" aria-hidden="true" />}
                 </span>
-                <span className="zona-cifra" aria-hidden="true">{activas.length}<small>{activas.length === 1 ? ' activa' : ' activas'}</small></span>
+                <span className="zona-cifra" aria-hidden="true">{resumen.activas}<small>{resumen.activas === 1 ? ' activa' : ' activas'}</small></span>
                 <span className="zona-estados" aria-hidden="true">
-                  {ORDEN.filter((e) => cuenta(e) > 0).map((e) => (
-                    <span key={e} className={`zona-estado e-${e}`} title={nombreEstado(e)}><IconoCirculo tipo={e} />{cuenta(e)}</span>
+                  {partes.map((p) => (
+                    <span key={p.urgencia} className={`zona-estado u-${p.urgencia}`}><IconoCirculo tipo={ICONO_URGENCIA[p.urgencia]} />{p.texto}</span>
                   ))}
-                  {ts.length === 0 && <span className="suave">Sin tareas</span>}
+                  {partes.length === 0 && <span className="suave">{resumen.texto}</span>}
                 </span>
                 {personas.length > 0 && (
                   <span className="zona-personas" aria-hidden="true">
@@ -188,10 +178,65 @@ export function Mapa({ c, onAbrir }: { c: Comun; onAbrir: (id: string) => void }
 
 function Leyenda() {
   return (
-    <div className="leyenda suave" aria-hidden="true">
+    <div className="leyenda-mapa suave" aria-hidden="true">
       <span><span className="zona-pulso quieto" /> Alguien está ejecutando una tarea ahí</span>
-      <span><span className="leyenda-borde" /> Hay tareas vencidas</span>
+      <span><span className="leyenda-borde" /> El borde toma el color del estado más urgente</span>
     </div>
+  )
+}
+
+// H-41.a: qué significa cada color de los marcadores.
+const COLORES: { u: Urgencia; texto: string }[] = [
+  { u: 'vencida', texto: 'Vencida' }, { u: 'porVencer', texto: 'Por vencer o atrasada' }, { u: 'enEjecucion', texto: 'En ejecución' },
+  { u: 'pendiente', texto: 'Pendiente' }, { u: 'noAsignado', texto: 'Sin asignar' }, { u: 'completadas', texto: 'Todo completado' },
+]
+function LeyendaColores() {
+  return (
+    <section className="leyenda-colores" aria-labelledby="titulo-colores">
+      <h2 id="titulo-colores" className="subtitulo">Qué significa cada color</h2>
+      <ul>
+        {COLORES.map(({ u, texto }) => (
+          <li key={u} className={`pildora-lugar u-${u}`}><IconoCirculo tipo={ICONO_URGENCIA[u]} />{texto}</li>
+        ))}
+      </ul>
+      <p className="suave">Cada marcador muestra el estado más urgente de ese lugar.</p>
+    </section>
+  )
+}
+
+// H-41.b, H-41.c: los lugares del más urgente al menos urgente, con su estado en texto.
+function ListaLugares({ c, lugares, onAbrir, onVer, onUbicar }: {
+  c: Comun; lugares: { lugar: string; resumen: ResumenLugar }[]; onAbrir: (l: string) => void; onVer: (l: string) => void; onUbicar: (l: string) => void
+}) {
+  return (
+    <section className="lista-lugares" aria-labelledby="titulo-lugares">
+      <h2 id="titulo-lugares" className="subtitulo">Lugares</h2>
+      <ul>
+        {lugares.map(({ lugar, resumen }) => {
+          const ubicado = !!c.datos.ubicaciones[lugar]
+          return (
+            <li key={lugar} className="lugar-fila">
+              <button className="lugar-abrir presionable" onClick={() => onAbrir(lugar)}>
+                <span className="lugar-texto">
+                  <strong>{lugar}</strong>
+                  <span className="lugar-meta">
+                    <span className={`pildora-lugar u-${resumen.urgencia}`}><IconoCirculo tipo={ICONO_URGENCIA[resumen.urgencia]} />{resumen.texto}</span>
+                    <span className="suave">{resumen.activas === 1 ? '1 activa' : `${resumen.activas} activas`}{ubicado ? '' : ' · sin ubicar'}</span>
+                  </span>
+                </span>
+              </button>
+              {ubicado ? (
+                <button className="boton secundario chico presionable" onClick={() => onVer(lugar)} aria-label={`Ver ${lugar} en el mapa`}><IconoCirculo tipo="mapa" /> Ver</button>
+              ) : (
+                <button className="boton secundario chico presionable" disabled={!c.conectado || !c.datos.lugares.includes(lugar)} onClick={() => onUbicar(lugar)}
+                  aria-label={`Ubicar ${lugar} en el mapa`}>Ubicar</button>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {!c.conectado && <p className="suave">Sin conexión: no se puede ubicar.</p>}
+    </section>
   )
 }
 

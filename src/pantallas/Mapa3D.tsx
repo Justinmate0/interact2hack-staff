@@ -5,16 +5,12 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import maplibregl, { type Map as MapaGL } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { CENTRO_CAMPUS, resumenLugar, type Punto, type Urgencia } from '../dominio/mapa'
+import { CENTRO_CAMPUS, resumenLugar, type Punto } from '../dominio/mapa'
 import type { Tarea } from '../dominio/tareas'
-import { IconoCirculo, type Icono } from '../componentes/iconos'
+import { ICONO_URGENCIA, IconoCirculo } from '../componentes/iconos'
 import { ms } from '../componentes/movimiento'
 
 const ESTILO = 'https://tiles.openfreemap.org/styles/liberty'
-const ICONO: Record<Urgencia, Icono> = {
-  vencida: 'vencida', atrasada: 'atrasada', porVencer: 'porVencer', enEjecucion: 'enEjecucion',
-  pendiente: 'pendiente', noAsignado: 'noAsignado', completadas: 'completada', sinTareas: 'noAsignado',
-}
 
 const token = (nombre: string) => getComputedStyle(document.documentElement).getPropertyValue(nombre).trim()
 const ESPERA_MS = 15000 // si el mapa base no llega en este tiempo, se vuelve a la lista (H-31.b)
@@ -39,12 +35,13 @@ export interface PropsMapa3D {
   tareasDe: (lugar: string) => Tarea[]
   ahora: number
   ubicando: string | null
+  resaltado: { lugar: string; vez: number } | null // H-41.c: el mapa vuela hasta este lugar y lo resalta (vez permite repetir)
   onElegir: (lugar: string) => void
   onUbicar: (p: Punto) => void
   onFalla: (motivo: string) => void
 }
 
-export default function Mapa3D({ ubicaciones, tareasDe, ahora, ubicando, onElegir, onUbicar, onFalla }: PropsMapa3D) {
+export default function Mapa3D({ ubicaciones, tareasDe, ahora, ubicando, resaltado, onElegir, onUbicar, onFalla }: PropsMapa3D) {
   const caja = useRef<HTMLDivElement>(null)
   const mapa = useRef<MapaGL | null>(null)
   const marcadores = useRef(new Map<string, maplibregl.Marker>())
@@ -113,6 +110,21 @@ export default function Mapa3D({ ubicaciones, tareasDe, ahora, ubicando, onElegi
     setElementos(nuevos)
   }, [ubicaciones, listo])
 
+  // H-41.c, H-41.d: vuela al lugar elegido en la lista y lo deja encima de los demás.
+  const posiciones = useRef(ubicaciones)
+  posiciones.current = ubicaciones
+  useEffect(() => {
+    for (const [nombre, mk] of marcadores.current) mk.getElement().classList.toggle('resaltado', nombre === resaltado?.lugar)
+  }, [resaltado, elementos])
+  useEffect(() => {
+    const m = mapa.current
+    const p = resaltado ? posiciones.current[resaltado.lugar] : undefined
+    if (!m || !listo || !p) return
+    const destino = { center: [p.lng, p.lat] as [number, number], zoom: 17.4 }
+    if (ms('--duracion-hoja') > 0) m.easeTo({ ...destino, duration: ms('--duracion-hoja') * 2 })
+    else m.jumpTo(destino) // con movimiento reducido, salta
+  }, [resaltado, listo])
+
   useEffect(() => {
     const lienzo = mapa.current?.getCanvas()
     if (lienzo) lienzo.style.cursor = ubicando ? 'crosshair' : ''
@@ -150,7 +162,7 @@ export default function Mapa3D({ ubicaciones, tareasDe, ahora, ubicando, onElegi
             aria-label={`${nombre}: ${r.activas} ${r.activas === 1 ? 'tarea activa' : 'tareas activas'}, ${r.texto}. Ver tareas`}>
             <span className="marcador-nombre">{nombre}{r.activas > 0 && <span className="marcador-activas"> · {r.activas}</span>}</span>
             <span className="marcador-estado" aria-hidden="true">
-              <IconoCirculo tipo={ICONO[r.urgencia]} />{r.texto}
+              <IconoCirculo tipo={ICONO_URGENCIA[r.urgencia]} />{r.texto}
             </span>
           </button>,
           el, nombre,
