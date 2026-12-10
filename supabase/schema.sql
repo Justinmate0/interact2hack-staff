@@ -46,6 +46,7 @@ create table tareas (
   ejecuta_por uuid references perfiles (id),                          -- R10, R16
   completada_por uuid references perfiles (id),                       -- R14, R16
   indicaciones text not null default '' check (length(indicaciones) <= 1000), -- R7, N-16: indicación extra del administrador
+  reabierta_veces int not null default 0 check (reabierta_veces >= 0),          -- R30, S-28
   observaciones text not null default '',                             -- R15
   eliminada boolean not null default false,                           -- S-06: se oculta, no se pierde
   en_edicion_por uuid references perfiles (id),                       -- R13
@@ -356,7 +357,12 @@ begin
   if v_tarea.completada_por is not null then
     raise exception 'La tarea ya está completada.' using errcode = 'P0001';
   end if;
-  if v_tarea.vence <= now() then
+  -- N-17, S-27: pasada la hora solo sigue quien ya la había empezado (atrasada).
+  if v_tarea.vence <= now() and not (
+       v_tarea.ejecuta_por = v_uid and exists (select 1 from pasos where tarea_id = v_tarea.id and hecho and not quitado)) then
+    if v_tarea.ejecuta_por is not null and exists (select 1 from pasos where tarea_id = v_tarea.id and hecho and not quitado) then
+      raise exception 'Está atrasada: solo la puede terminar quien la empezó.' using errcode = 'P0001';
+    end if;
     raise exception 'La tarea venció. Un administrador debe cambiarle la fecha.' using errcode = 'P0001';
   end if;
   if v_tarea.ejecuta_por is not null and v_tarea.ejecuta_por <> v_uid
@@ -389,7 +395,8 @@ begin
     raise exception 'No tienes acceso a esta tarea.' using errcode = '42501';
   end if;
   if v_tarea.completada_por is not null then raise exception 'La tarea ya está completada.' using errcode = 'P0001'; end if;
-  if v_tarea.vence <= now() then
+  if v_tarea.vence <= now() and not (
+       v_tarea.ejecuta_por = auth.uid() and exists (select 1 from pasos where tarea_id = p_tarea and hecho and not quitado)) then
     raise exception 'La tarea venció. Un administrador debe cambiarle la fecha.' using errcode = 'P0001';
   end if;
   if v_tarea.ejecuta_por is not null and v_tarea.ejecuta_por <> auth.uid() then
@@ -412,7 +419,7 @@ begin
   if v_tarea.completada_por is not null then
     raise exception 'La tarea ya está completada.' using errcode = 'P0001';
   end if;
-  if v_tarea.vence <= now() then
+  if v_tarea.vence <= now() and v_tarea.ejecuta_por is distinct from v_uid then -- N-17: la atrasada la termina quien la empezó
     raise exception 'La tarea venció. Un administrador debe cambiarle la fecha.' using errcode = 'P0001';
   end if;
   if v_tarea.ejecuta_por is distinct from v_uid then
@@ -423,6 +430,31 @@ begin
     raise exception 'Faltan pasos por marcar.' using errcode = 'P0001';
   end if;
   update tareas set completada_por = v_uid, observaciones = left(coalesce(p_observaciones, ''), 2000) where id = p_tarea;
+end $$;
+
+-- R30, N-18, S-28: reabrir una completada. Vuelve a pendiente con los mismos responsables y los pasos desmarcados.
+create function reabrir_tarea(p_tarea uuid, p_vence timestamptz, p_aclaracion text default '') returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  v_tarea tareas%rowtype;
+  v_a text := trim(coalesce(p_aclaracion, ''));
+  v_ind text;
+begin
+  if not es_admin() then raise exception 'Solo un administrador puede reabrir tareas.' using errcode = '42501'; end if;
+  select * into v_tarea from tareas where id = p_tarea for update;
+  if not found or v_tarea.eliminada then raise exception 'La tarea ya no existe.' using errcode = 'P0001'; end if;
+  if v_tarea.completada_por is null then raise exception 'Solo se reabre una tarea completada.' using errcode = 'P0001'; end if;
+  if p_vence is null or p_vence <= now() then raise exception 'Elige una fecha y hora futuras.' using errcode = 'P0001'; end if;
+  v_ind := case when v_a = '' then v_tarea.indicaciones
+                when v_tarea.indicaciones = '' then 'Aclaración: ' || v_a
+                else v_tarea.indicaciones || E'\n\n' || 'Aclaración: ' || v_a end;
+  if length(v_ind) > 1000 then
+    raise exception 'Las indicaciones con la aclaración pasan de 1000 caracteres.' using errcode = 'P0001';
+  end if;
+  update tareas set completada_por = null, ejecuta_por = null, vence = p_vence, indicaciones = v_ind,
+         reabierta_veces = reabierta_veces + 1, en_edicion_por = null, en_edicion_desde = null
+   where id = p_tarea;
+  update pasos set hecho = false where tarea_id = p_tarea and not quitado;
 end $$;
 
 -- ---------------------------------------------------------------------------------------------
@@ -439,7 +471,8 @@ grant execute on function
   tomar_edicion(uuid), soltar_edicion(uuid), soltar_mis_ediciones(),
   guardar_tarea(uuid, text, text, timestamptz, boolean, jsonb, uuid[]),
   guardar_tarea_v2(uuid, text, text, timestamptz, boolean, jsonb, uuid[], text), eliminar_tarea(uuid),
-  marcar_paso(uuid, boolean), guardar_observaciones(uuid, text), finalizar_tarea(uuid, text)
+  marcar_paso(uuid, boolean), guardar_observaciones(uuid, text), finalizar_tarea(uuid, text),
+  reabrir_tarea(uuid, timestamptz, text)
 to authenticated;
 
 -- Tablas nuevas o funciones nuevas no quedan abiertas por defecto.
