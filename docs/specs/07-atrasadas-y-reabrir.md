@@ -23,6 +23,7 @@ H-24.a a H-24.h y H-25.a a H-25.g. Los criterios de las specs 01 a 06 deben segu
 | Cuánto dura abierta | Hasta que se finalice o un administrador cambie la fecha (S-27). No se cierra sola. | El cliente no lo decidió; es lo más simple y no pierde trabajo. Se pregunta el 14-dic. |
 | R11 | La atrasada no cuenta como «en ejecución»: quien la dejó puede empezar otra. | Si contara, una tarea abandonada dejaría atrapado al estudiante (S-19). |
 | Reabrir | Función `reabrir_tarea(tarea, vence, aclaracion)` solo para administradores. Pone `completada_por` y `ejecuta_por` en null, desmarca los pasos, cambia la fecha, agrega la aclaración a `indicaciones` (máximo 1000) y suma 1 a `reabierta_veces`. | S-28. La marca «Reabierta» deja rastro de que la tarea ya se hizo una vez. |
+| Correcciones de la revisión | Migración `013_correcciones_atrasadas_y_reabrir`: en una atrasada no se desmarca el último paso (se perdería el permiso de terminarla); no se marca mientras un administrador le cambia la fecha (si no, al guardar se pierden pasos, S-22); al reabrir queda `completada_antes_por` y salen los responsables desactivados; la aclaración se recorta igual en los dos lados; mensajes claros para quien no empezó. En la pantalla, una atrasada completa se puede finalizar aunque la persona tenga otra en ejecución (R11 solo frena el marcado). | Hallazgos 1 a 16 de la revisión adversarial. |
 | Migración | `012_atrasadas_y_reabrir` (archivo en `supabase/migraciones/`): cambia las tres funciones del staff, agrega la columna `reabierta_veces` y la función nueva. No usa `drop`. | AGENTS.md: migración numerada. |
 
 ## // Archivos
@@ -43,8 +44,20 @@ H-24.a a H-24.h y H-25.a a H-25.g. Los criterios de las specs 01 a 06 deben segu
 
 ## // Resultados
 
-Pendiente.
+- `npm test`: 74 pruebas pasan (21 de esta spec, en `src/dominio/atrasadas-reabrir.test.ts`). `npm run build` compila sin errores de tipos.
+- Base de datos real (`supabase/pruebas/spec-07.sql`, dos bloques que se deshacen solos), 10-dic-2026:
+  - H-24.a Ana marca otro paso de su atrasada: OK. H-24.g la finaliza: OK.
+  - H-24.b una vencida sin empezar: rechazada («La tarea venció…»).
+  - H-24.d Luis no marca ni finaliza la atrasada de Ana: rechazado («Está atrasada: solo la puede terminar quien la empezó.»). Tampoco guarda observaciones.
+  - H-24.h con su atrasada, Ana empieza otra tarea: OK. Mientras tanto R11 no la deja marcar la atrasada, pero sí finalizarla si ya está completa.
+  - H-24.f el administrador le cambia la fecha: queda pendiente y conserva el paso marcado.
+  - Desmarcar el último paso de una atrasada: rechazado. Marcar con un administrador cambiando la fecha: rechazado.
+  - H-25.f el staff no reabre; H-25.g no se reabre una no completada; H-25.b fecha pasada rechazada.
+  - H-25.c/d reabierta: aclaración agregada, observaciones conservadas, `reabierta_veces` = 1, 0 pasos marcados, `completada_antes_por` guardado, un responsable desactivado sale y una aclaración vacía no se agrega.
+- Revisión adversarial con el agente `revisor-adversarial`: 4 hallazgos importantes y 12 menores, todos corregidos o anotados (abajo).
+- No verificado: el recorrido en el navegador con dos cuentas reales (lo hace Justin en el sitio publicado).
 
 ## // Pendientes
 
-- Preguntar al cliente el 14 de diciembre: cuánto puede seguir abierta una atrasada y quién la cierra (S-27), y qué se conserva al reabrir (S-28).
+- Preguntar al cliente el 14 de diciembre: cuánto puede seguir abierta una atrasada y quién la cierra (S-27), y qué se conserva al reabrir (S-28), incluido si la tarea reabierta sigue contando en el historial de quien la había completado (R25).
+- Al finalizar una reabierta, la observación nueva reemplaza a la anterior; la pantalla avisa que se agregue sin borrar. Si el cliente quiere un historial de observaciones, va como deuda técnica.
