@@ -2,9 +2,17 @@ import { expect, test, type Page } from '@playwright/test'
 
 const SUPABASE = 'https://e2e.supabase.invalid'
 
+async function medirControles(page: Page, selector: string) {
+  const tamanos = await page.locator(selector).evaluateAll((els) =>
+    els.map((el) => ({ texto: (el.textContent || el.getAttribute('aria-label') || el.id).trim(), alto: el.getBoundingClientRect().height })))
+  return tamanos.filter((t) => t.alto < 44)
+}
+
 async function abrirEntrada(page: Page) {
   await page.goto('/')
   await page.locator('.arranque').click()
+  const chicosBienvenida = await medirControles(page, '.bienvenida button:visible')
+  expect(chicosBienvenida, JSON.stringify(chicosBienvenida)).toEqual([])
   await page.getByRole('button', { name: 'Iniciar sesión' }).click()
   await expect(page.getByRole('dialog', { name: 'Iniciar sesión' })).toBeVisible()
 }
@@ -38,12 +46,10 @@ test('credenciales incorrectas muestran el aviso de error', async ({ page }) => 
   expect(pidio).toBe(true)
 })
 
-// DESIGN §8: controles de 44 px o más y nada se sale a los lados a 390 px.
+// DESIGN §8: controles de 44 px o más (bienvenida y hoja) y nada se sale a los lados a 390 px.
 test('controles de 44 px y sin desplazamiento horizontal', async ({ page }) => {
   await abrirEntrada(page)
-  const tamanos = await page.locator('.hoja button:visible, .hoja input:visible').evaluateAll((els) =>
-    els.map((el) => ({ texto: (el.textContent || el.getAttribute('aria-label') || el.id).trim(), alto: el.getBoundingClientRect().height })))
-  const chicos = tamanos.filter((t) => t.alto < 44)
+  const chicos = await medirControles(page, '.hoja button:visible, .hoja input:visible')
   expect(chicos, JSON.stringify(chicos)).toEqual([])
   const ancho = await page.evaluate(() => document.documentElement.scrollWidth)
   expect(ancho).toBeLessThanOrEqual(390)

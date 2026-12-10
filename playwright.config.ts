@@ -11,17 +11,20 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
   use: {
-    baseURL: 'http://localhost:4173',
+    baseURL: 'http://localhost:4317',
     ...devices['Desktop Chrome'],
     viewport: { width: 390, height: 844 },
     trace: 'off',
   },
   webServer: {
-    command: 'npx vite build --outDir dist-e2e && npx vite preview --outDir dist-e2e --port 4173 --strictPort',
-    url: 'http://localhost:4173',
-    reuseExistingServer: !process.env.CI,
+    // Puerto propio y sin reutilizar: nunca se prueba contra un `vite preview` abierto con datos reales.
+    command: 'npx vite build --mode e2e --outDir dist-e2e && npx vite preview --outDir dist-e2e --port 4317 --strictPort',
+    url: 'http://localhost:4317',
+    reuseExistingServer: false,
     timeout: 120_000,
-    // Las variables del proceso ganan a los archivos .env: nada de .env.local entra en esta compilación.
-    env: { VITE_SUPABASE_URL: SUPABASE_FICTICIO, VITE_SUPABASE_PUBLISHABLE_KEY: 'clave-ficticia-de-pruebas' },
+    // Las variables del proceso ganan a los archivos .env, así que la URL y la clave son siempre las ficticias.
+    // Con --mode e2e, Vite lee .env.e2e(.local) y no .env.production; .env.local sí se lee, por eso se fijan
+    // aquí todas las VITE_* que usa la app.
+    env: { VITE_SUPABASE_URL: SUPABASE_FICTICIO, VITE_SUPABASE_PUBLISHABLE_KEY: 'clave-ficticia-de-pruebas', VITE_MODO_DEMO: '' },
   },
 })
