@@ -70,7 +70,8 @@ p { margin: 0; }
 
 /* Tarjetas */
 .tarjeta { background: var(--color-superficie); border: var(--borde) var(--color-borde); border-radius: var(--radio-control); padding: var(--espacio-4); display: flex; flex-direction: column; gap: var(--espacio-2); text-align: left; width: 100%; margin: 0; }
-button.tarjeta { cursor: pointer; min-height: var(--alto-tactil); }
+button.tarjeta { cursor: pointer; min-height: var(--alto-tactil); border-color: var(--color-borde-control); } /* C-01: se nota que se toca */
+.indicaciones { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
 .tarjeta.vencida { border-left: var(--borde-estado) solid var(--color-vencida); }
 .tarjeta.recien { outline: 2px solid var(--color-acento); outline-offset: 2px; }
 .tarjeta h2 { font-size: var(--texto-seccion); }
@@ -167,7 +168,7 @@ input[aria-invalid="true"] { border-color: var(--color-vencida); }
 
 .grupo { display: flex; flex-direction: column; gap: var(--espacio-2); scroll-margin-top: calc(var(--alto-barra) + var(--espacio-4)); }
 .grupo-titulo { margin: 0; }
-.grupo-titulo button { width: 100%; font: 600 var(--texto-seccion)/24px var(--fuente-texto); min-height: var(--alto-tactil); display: flex; align-items: center; gap: var(--espacio-2); background: none; border: 0; padding: 0; color: var(--color-texto); cursor: pointer; text-align: left; }
+.grupo-titulo button { width: 100%; font: 600 var(--texto-seccion)/24px var(--fuente-texto); min-height: var(--alto-tactil); display: flex; align-items: center; gap: var(--espacio-2); background: var(--color-superficie); border: var(--borde) var(--color-borde-control); border-radius: var(--radio-control); padding: 0 var(--espacio-4); color: var(--color-texto); cursor: pointer; text-align: left; }
 .grupo-titulo .plegar { margin-left: auto; width: var(--tam-icono-grande); height: var(--tam-icono-grande); color: var(--color-texto-suave); transition: transform var(--duracion-hoja) var(--curva); }
 .grupo-titulo .plegar.abierto { transform: rotate(180deg); }
 .grupo-contenido { display: flex; flex-direction: column; gap: var(--espacio-3); animation: entra-subida var(--duracion-hoja) var(--curva) backwards; }

@@ -22,7 +22,7 @@ H-20.a a H-20.c, H-21.a a H-21.f, H-22.a a H-22.d, H-23.a a H-23.e. Los criterio
 | Lugar «Otro» | `resolverLugar` (dominio, puro) limpia el nombre, lo compara sin mayúsculas con la lista y devuelve el existente o uno nuevo. `guardar_tarea` crea el lugar si no existe, solo para administradores y con tope de 60 caracteres. | El lugar nuevo queda en la lista (S-26) en la misma operación que guarda la tarea: no quedan lugares sueltos si algo falla. |
 | Buscador | `buscarPorNombre` (dominio, puro) ignora mayúsculas y tildes. Quien ya estaba elegido sigue elegido aunque la búsqueda lo oculte. | H-22.b y H-22.c. |
 | Indicaciones | Columna nueva `indicaciones text not null default ''` en `tareas` (máximo 1000 caracteres) y parámetro nuevo en `guardar_tarea`. Es distinta de `observaciones`, que escribe el staff (R15). | H-23.e: no mezclar lo que dice el administrador con lo que responde el staff. |
-| Migración | `009_indicaciones_y_lugar_otro`: agrega la columna y reemplaza `guardar_tarea` (misma función con un parámetro más y con la creación del lugar). | AGENTS.md: cambios de base de datos por migración numerada. |
+| Migración | `009_indicaciones_y_lugar_otro` y `010_guardar_tarea_v2_sin_ambiguedad`: agregan la columna y crean `guardar_tarea_v2` (la misma función con un parámetro más y con la creación del lugar; la anterior sigue hasta publicar la spec). | AGENTS.md: cambios de base de datos por migración numerada. |
 
 ## // Archivos
 

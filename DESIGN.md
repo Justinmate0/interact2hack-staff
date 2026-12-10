@@ -1,6 +1,6 @@
 # DESIGN.md · Staff Interact2Hack
 
-Sistema de diseño **«Claro y directo»**, versión 1.3 (1 de diciembre de 2026). Es el de la herramienta de organización del staff del Interact2Hack, con la identidad visual del evento (morado, lima y negro). Viene en dos temas: **claro** (el de siempre, con bloques negros y lima para que se sienta del evento) y **oscuro** (negro de fondo, morado y lima neón).
+Sistema de diseño **«Claro y directo»**, versión 1.4 (9 de diciembre de 2026). Es el de la herramienta de organización del staff del Interact2Hack, con la identidad visual del evento (morado, lima y negro). Viene en dos temas: **claro** (el de siempre, con bloques negros y lima para que se sienta del evento) y **oscuro** (negro de fondo, morado y lima neón).
 
 Este archivo es la fuente de verdad de cómo se **ve** y se **siente** la herramienta. No define funcionalidad (eso lo dice el PRD, `docs/prd/PRD.md`). Cuando una tarea toque la interfaz, el agente lee este archivo antes de escribir código.
 
@@ -267,10 +267,11 @@ Alto `--alto-boton` en el celular y mínimo `--alto-tactil` en cualquier lugar. 
 Etiqueta arriba en `--texto-etiqueta` y `--color-texto-suave`. Campo con borde `--color-borde-control`, `--radio-control` y alto `--alto-tactil`. Incluye:
 
 - **Campo de texto** (nombre, correo, teléfono, título, observaciones).
-- **Selector de lugar:** lista, no texto libre (R8).
-- **Selector de responsables:** muestra solo a los disponibles (R5); si no hay ninguno, dice «Nadie está disponible a esa hora». Si el estudiante elegido ya tiene otra tarea que vence a la misma hora, aparece debajo el Aviso de atención (§7.6) y el botón sigue activo (R29).
+- **Selector de lugar:** lista con la última opción «Otro…» (v1.4, N-14); al elegirla aparece un campo de texto «Nombre del lugar» (máximo 60 caracteres) y el lugar nuevo queda guardado en la lista (S-26).
+- **Selector de responsables:** campo «Buscar por nombre» arriba (v1.4, N-15) con el contador «N elegidos»; muestra solo a los disponibles (R5); si no hay ninguno, dice «Nadie está disponible a esa hora». Si el estudiante elegido ya tiene otra tarea que vence a la misma hora, aparece debajo el Aviso de atención (§7.6) y el botón sigue activo (R29).
 - **Disponibilidad:** días y un solo rango de horas por día (S-25).
 - **Entrega de credenciales:** al crear un usuario, el administrador elige «Enviar por correo» o «Se las doy yo» (R4).
+- **Indicaciones adicionales:** área de texto opcional, máximo 1000 caracteres (v1.4, N-16). El staff la ve arriba de los pasos.
 - **Casilla «Urgente».**
 
 Estados: normal, foco (anillo), con error (borde y mensaje en `--color-vencida`, con el mensaje debajo y enlazado con `aria-describedby`), deshabilitado, bloqueado (cuando la tarea está en ejecución o en edición: campos de solo lectura con el motivo).
@@ -281,7 +282,7 @@ Píldora (`--radio-pildora`) con icono y texto, en los colores de §5.1. Una por
 
 ### 7.4 Tarjeta de tarea
 
-Superficie blanca, borde `--color-borde`, `--radio-control`.
+Superficie blanca, `--radio-control`. Borde `--color-borde` si es solo informativa y `--color-borde-control` si se puede tocar (v1.4, C-01): así se nota que es un botón.
 
 - **Staff (celular):** arriba la Insignia de estado. Después el título en `--texto-seccion`, el lugar y la hora límite en `--texto-pequeno`, el contador de tiempo restante (R21) y, al abrirla, los compañeros con su enlace para llamar. Toda la tarjeta es tocable.
 - **Administrador (tablero):** igual, más la línea «Responsables» con sus nombres, o «Sin responsables». Si la ejecuta alguien, dice «Ejecuta: [nombre]».
@@ -350,7 +351,7 @@ Píldora flotante que baja desde arriba, centrada, por encima de la franja. Usa 
 
 ### 7.13 Grupo plegable (v1.2)
 
-Encabezado de grupo del tablero con su nombre, su cantidad y el icono Plegar a la derecha. Todo el encabezado es un botón de al menos 44 px con `aria-expanded`. Abierto, el icono apunta hacia arriba. Vencidas, Próximas a vencer, En ejecución, Pendientes y Sin asignar empiezan abiertos; Completadas empieza cerrado (§6).
+Encabezado de grupo del tablero con su nombre, su cantidad y el icono Plegar a la derecha. Todo el encabezado es un botón de al menos 44 px con `aria-expanded`, con borde `--color-borde-control`, `--radio-control` y fondo `--color-superficie` para que se vea tocable (v1.4, C-01). Abierto, el icono apunta hacia arriba. Vencidas, Próximas a vencer, En ejecución, Pendientes y Sin asignar empiezan abiertos; Completadas empieza cerrado (§6).
 
 ### 7.14 Resumen tocable (v1.2)
 

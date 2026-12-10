@@ -5,7 +5,7 @@ const base = (): FilasTodas => ({
   perfiles: [],
   lugares: [{ id: 'l1', nombre: 'Casa Blanca' }],
   tareas: [{ id: 't1', titulo: 'Armar', lugar_id: 'l1', vence: '2026-12-10T10:00:00Z', urgente: false, ejecuta_por: null,
-    completada_por: null, observaciones: '', eliminada: false, en_edicion_por: null, en_edicion_desde: null }],
+    completada_por: null, indicaciones: '', observaciones: '', eliminada: false, en_edicion_por: null, en_edicion_desde: null }],
   pasos: [
     { id: 'p2', tarea_id: 't1', orden: 2, texto: 'Segundo', hecho: false, quitado: false },
     { id: 'p1', tarea_id: 't1', orden: 1, texto: 'Primero', hecho: true, quitado: false },

@@ -36,7 +36,7 @@ export async function cargarTodo(ahora = Date.now()): Promise<Datos> {
   const [p, l, t, s, r] = await Promise.all([
     supabase.from('perfiles').select('id,nombre,correo,telefono,perfil,master,activo,disponibilidad,entrega'),
     supabase.from('lugares').select('id,nombre').order('nombre'),
-    supabase.from('tareas').select('id,titulo,lugar_id,vence,urgente,ejecuta_por,completada_por,observaciones,eliminada,en_edicion_por,en_edicion_desde'),
+    supabase.from('tareas').select('id,titulo,lugar_id,vence,urgente,ejecuta_por,completada_por,indicaciones,observaciones,eliminada,en_edicion_por,en_edicion_desde'),
     supabase.from('pasos').select('id,tarea_id,orden,texto,hecho,quitado'),
     supabase.from('tarea_responsables').select('tarea_id,usuario_id,quitado'),
   ])
@@ -87,10 +87,12 @@ export async function cambiarMiContrasena(correo: string, actual: string, nueva:
 
 // ---- Tareas (administrador) ------------------------------------------------------------------
 
-export async function guardarTarea(t: Pick<Tarea, 'id' | 'titulo' | 'lugar' | 'vence' | 'urgente' | 'pasos' | 'responsables'>) {
-  const { error } = await supabase.rpc('guardar_tarea', {
+// `lugar` puede ser un lugar nuevo (opción «Otro»): la base de datos lo agrega a la lista (S-26).
+export async function guardarTarea(t: Pick<Tarea, 'id' | 'titulo' | 'lugar' | 'vence' | 'urgente' | 'pasos' | 'responsables' | 'indicaciones'>) {
+  const { error } = await supabase.rpc('guardar_tarea_v2', {
     p_id: t.id, p_titulo: t.titulo, p_lugar: t.lugar, p_vence: t.vence, p_urgente: t.urgente,
     p_pasos: t.pasos.map((p: Paso) => ({ texto: p.texto, hecho: p.hecho })), p_responsables: t.responsables,
+    p_indicaciones: t.indicaciones,
   })
   ok(error)
 }

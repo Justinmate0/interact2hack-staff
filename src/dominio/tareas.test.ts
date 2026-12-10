@@ -30,6 +30,7 @@ function tarea(p: Partial<Tarea> = {}): Tarea {
     urgente: false,
     ejecutaPor: null,
     completadaPor: null,
+    indicaciones: '',
     observaciones: '',
     ...p,
   }
