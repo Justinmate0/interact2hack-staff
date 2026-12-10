@@ -88,12 +88,12 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 | --- | --- |
 | R7 | Una tarea tiene título (obligatorio) [SUPUESTO S-13], lugar, fecha y hora de vencimiento, checklist (pasos), indicaciones adicionales (texto opcional, N-16) y responsables. Los responsables pueden ser uno o varios, o ninguno: la tarea se puede guardar sin asignar. |
 | R8 | El lugar se escoge de una lista. La lista parte con cinco lugares: Casa Blanca, Salón Azul, Patio del Da Vinci, Teatro Calderón de la Barca y Teatro Shakespeare. Un administrador puede agregar más (por ejemplo, un aula específica). Al crear o editar una tarea, la opción «Otro» deja escribir el nombre de un lugar que no está en la lista (N-14); el lugar nuevo queda guardado en la lista [SUPUESTO S-26]. |
-| R9 | Una tarea está siempre en uno de cinco estados: **no asignado** (sin responsables; si llega a su hora límite, pasa a vencida y la tarjeta lleva la marca «Sin responsables» [SUPUESTO S-15]), **pendiente** (con responsables y sin empezar, o urgente abierta que nadie ha tomado [SUPUESTO S-20]), **en ejecución**, **completada** y **vencida**. |
+| R9 | Una tarea está siempre en uno de cinco estados: **no asignado** (sin responsables; si llega a su hora límite, pasa a vencida y la tarjeta lleva la marca «Sin responsables» [SUPUESTO S-15]), **pendiente** (con responsables y sin empezar, o urgente abierta que nadie ha tomado [SUPUESTO S-20]), **en ejecución**, **completada** y **vencida**. Una vencida que ya estaba en ejecución cuando llegó la hora límite se llama **atrasada** y sigue siendo vencida, pero quien la ejecutaba puede terminarla (R20, N-17). |
 | R10 | Una tarea pasa a **en ejecución** cuando un estudiante marca el primer paso de su checklist. Solo abrirla no la cambia de estado. |
-| R11 | Un estudiante solo puede tener una tarea en ejecución a la vez. Para empezar otra, debe terminar la actual. Puede abrir otras tareas para verlas, pero no marcar pasos hasta terminar la actual. Si deja una tarea a medias, esta sigue en ejecución hasta que venza; al vencer pasa a vencida y el estudiante queda libre [SUPUESTO S-19]. |
+| R11 | Un estudiante solo puede tener una tarea en ejecución a la vez. Para empezar otra, debe terminar la actual. Puede abrir otras tareas para verlas, pero no marcar pasos hasta terminar la actual. Si deja una tarea a medias, esta sigue en ejecución hasta que venza; al vencer pasa a atrasada y el estudiante queda libre para empezar otra [SUPUESTO S-19, S-27]. |
 | R12 | Una tarea en ejecución queda bloqueada: ningún administrador puede editarla ni borrarla. |
 | R13 | Dos administradores no pueden editar la misma tarea al mismo tiempo. Mientras uno la tiene abierta para editar, la tarea figura como en edición y el otro administrador solo puede verla. |
-| R14 | Una tarea se completa cuando todos los pasos están marcados y el estudiante presiona finalizar. El sistema no deja finalizar con pasos sin marcar. Antes de completar pide una confirmación. Los pasos se pueden marcar en cualquier orden, y una tarea completada no se reabre ni se desmarca [SUPUESTO S-16]. |
+| R14 | Una tarea se completa cuando todos los pasos están marcados y el estudiante presiona finalizar. El sistema no deja finalizar con pasos sin marcar. Antes de completar pide una confirmación. Los pasos se pueden marcar en cualquier orden, y una tarea completada no se desmarca. Un administrador puede reabrirla si quedó mal hecha (R30, N-18) [SUPUESTO S-16]. |
 | R15 | Las observaciones son opcionales. Es la forma en que el staff avisa de un problema o sugiere algo a los administradores; el staff no puede crear tareas. |
 | R16 | Si una tarea tiene varios responsables, basta con que uno la complete: queda completada para todos y desaparece de las pendientes de los demás. Todos tienen la misma capacidad de ejecutarla. Se registra el nombre de quien la completó. Mientras uno la está ejecutando, los demás responsables la ven «en ejecución» con su nombre y no pueden marcar pasos [SUPUESTO S-12]. |
 | R17 | Una tarea marcada como urgente no necesita responsables: queda abierta a todo el staff disponible. El primero que marca un paso se la adjudica, y al completarla la cierra [SUPUESTO S-12]. Mientras nadie la toma, se ve como pendiente, no como no asignada [SUPUESTO S-20]. |
@@ -104,7 +104,7 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 | Id | Regla |
 | --- | --- |
 | R19 | Una tarea está **próxima a vencer** cuando falta menos de 1 hora para su hora límite. El staff ve un aviso destacado arriba de la pantalla, dentro de la app. |
-| R20 | Si pasa la hora límite sin completarse, la tarea pasa a **vencida**. Un administrador puede entrar, cambiarle la fecha y hora y reasignarla. Mientras esté vencida, no se puede completar [SUPUESTO S-02]. Al reasignarla vuelve a pendiente si queda con responsables, o a no asignada si no, y conserva los pasos ya marcados [SUPUESTO S-22]. |
+| R20 | Si pasa la hora límite sin completarse, la tarea pasa a **vencida**. Un administrador puede entrar, cambiarle la fecha y hora y reasignarla. Mientras esté vencida, no se puede completar [SUPUESTO S-02], salvo la **atrasada**: si el estudiante ya había marcado algún paso antes de la hora límite, él mismo puede terminarla y finalizarla [N-17, SUPUESTO S-27]. Al reasignarla vuelve a pendiente si queda con responsables, o a no asignada si no, y conserva los pasos ya marcados [SUPUESTO S-22]. |
 | R21 | Al abrir una tarea, el estudiante ve cuánto tiempo falta para que venza. |
 
 ### Tablero, historial y conexión
@@ -119,6 +119,7 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 | R27 | Si el dispositivo pierde la conexión, la herramienta lo avisa y no permite marcar pasos, guardar ni finalizar hasta que vuelva, para que nadie crea que algo quedó guardado cuando no. No guarda nada para sincronizar después [SUPUESTO S-21]. |
 | R28 | (Could) Al completar una tarea se puede adjuntar una evidencia, como una foto o un PDF. Nunca es obligatoria. |
 | R29 | Al asignar una tarea, si el estudiante ya tiene otra que vence a la misma hora, la pantalla avisa al administrador. El aviso no impide asignarla: el administrador decide [SUPUESTO S-05]. |
+| R30 | Un administrador puede **reabrir** una tarea completada que quedó mal hecha: elige una fecha nueva y puede agregar una aclaración. La tarea vuelve a pendiente con sus responsables y pasos desmarcados (N-18) [SUPUESTO S-28]. |
 
 ---
 
@@ -142,7 +143,7 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 | --- | --- | --- | --- |
 | S-01 | Al crear un usuario, el administrador elige si la herramienta le manda sus credenciales por correo o si se las da él en persona. | El cliente dijo que por correo le parecía mejor y más automático, pero también aceptó que el administrador se las dé. Dejamos las dos opciones. | `[SUPUESTO]` |
 | S-02 | Una tarea vencida no se puede completar hasta que un administrador le cambie la fecha. | El cliente dijo "se bloquea" al preguntar qué pasa cuando vence, y que el administrador cambia la fecha y reasigna. No dijo nada de completarla tarde. | `[SUPUESTO]` · preguntar |
-| S-03 | Si una tarea vence mientras está en ejecución, pasa a vencida y conserva los pasos ya marcados. | No se habló de este caso. Conservar el avance evita que el estudiante pierda su trabajo. | `[SUPUESTO]` · preguntar |
+| S-03 | Si una tarea vence mientras está en ejecución, pasa a atrasada (vencida que se puede terminar) y conserva los pasos ya marcados. | El cliente lo respondió el 2-dic: que la pueda terminar (N-17). Se confirma el detalle en S-27. | `[CONFIRMADO]` · detalle S-27 |
 | S-04 | Al reasignar una tarea que ya tenía pasos marcados, los pasos se conservan. | Las tareas se tratan como una sola lista compartida (R16); el avance pertenece a la tarea. | `[SUPUESTO]` |
 | S-05 | Se puede asignar a un estudiante dos tareas para la misma hora, pero la pantalla avisa al administrador. Solo se ejecuta una a la vez (R11). | El cliente puso el límite en la ejecución. Bloquear el cruce no se puede hacer bien porque la tarea solo tiene hora límite, sin hora de inicio ni duración; el aviso deja que el administrador decida. | `[SUPUESTO]` |
 | S-06 | Eliminar una tarea o un usuario lo oculta, pero conserva su registro. | El cliente pidió no perder el historial de lo completado y habló de borrado lógico. De usuarios no dijo nada. | `[SUPUESTO]` |
@@ -155,7 +156,7 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 | S-13 | Toda tarea tiene un título obligatorio. | Sin título no se puede distinguir una tarea en la lista. La descripción no lo menciona. | `[SUPUESTO]` |
 | S-14 | La disponibilidad del staff se compara con la hora de vencimiento de la tarea. | La tarea solo tiene hora límite, no hora de inicio. | `[SUPUESTO]` |
 | S-15 | Una tarea sin responsables que llega a su hora límite pasa a vencida y lleva la marca «Sin responsables». | Así no creamos un sexto estado (el cliente definió cinco) y el administrador la ve arriba del tablero, como pidió. | `[SUPUESTO]` |
-| S-16 | Los pasos se marcan en cualquier orden, y una tarea completada es definitiva. | No se habló de orden de pasos ni de reabrir; el cliente solo dijo que las completadas no se borran. | `[SUPUESTO]` · preguntar |
+| S-16 | Los pasos se marcan en cualquier orden. Una tarea completada se puede reabrir por un administrador (N-18); no se borra. | El cliente pidió reabrir el 2-dic. Lo que pasa al reabrir está en S-28. | `[CONFIRMADO]` · detalle S-28 |
 | S-17 | Nadie elimina al administrador master y un administrador no se elimina a sí mismo. | El cliente quiere un administrador de respaldo por si se pierde una clave. | `[SUPUESTO]` |
 | S-18 | Solo un administrador cambia nombre, correo y teléfono de un usuario. | El cliente dijo que el estudiante cambia su contraseña; no habló de otros datos. | `[SUPUESTO]` |
 | S-19 | Si un estudiante deja una tarea a medias, esta sigue en ejecución hasta que venza; al vencer pasa a vencida y lo libera. | El cliente pidió el límite de una tarea a la vez y el bloqueo de la tarea en ejecución. Juntas, dejarían al estudiante atrapado. | `[SUPUESTO]` · preguntar |
@@ -165,6 +166,8 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 | S-23 | El estudiante ve sus tareas vencidas (sin poder marcar pasos), y su historial solo incluye las que él completó. | El cliente habló de tareas pendientes e historial, sin decir qué pasa con estos casos. | `[SUPUESTO]` |
 | S-24 | Al eliminar un usuario, sus tareas completadas se conservan; en las pendientes pierde su lugar de responsable, y si era el único la tarea pasa a no asignada. | El cliente no habló de eliminar usuarios. Es lo que menos daña el registro. | `[SUPUESTO]` · preguntar |
 | S-26 | El lugar escrito con «Otro» queda guardado en la lista de lugares para las tareas siguientes (no solo para esa tarea). | El cliente pidió la opción pero no dijo si el lugar se guarda (`demo-2-dic.md`). Guardarlo evita escribir lo mismo dos veces y no deja lugares sueltos. Se pregunta el 14-dic. | `[SUPUESTO]` |
+| S-27 | Una tarea atrasada queda abierta hasta que se finalice o un administrador cambie su fecha (entonces vuelve a pendiente y conserva los pasos, R20). No se cierra sola. Quien la ejecutaba queda libre para empezar otra (no cuenta para R11). | El cliente preguntó «¿cuánto puede seguir abierta y quién la cierra?» sin decidirlo (`demo-2-dic.md`). Lo más simple y sin perder trabajo. Se pregunta el 14-dic. | `[SUPUESTO]` · preguntar |
+| S-28 | Al reabrir una completada: vuelve a pendiente con los mismos responsables y los pasos desmarcados, con una fecha nueva obligatoria y una aclaración opcional que se agrega a las indicaciones (R7). Las observaciones del staff se conservan. | El cliente no dijo si se conservan los pasos ni el responsable (`demo-2-dic.md`). Desmarcar y reenviar es lo que describió («aclarar instrucciones y reenviarla»). Se pregunta el 14-dic. | `[SUPUESTO]` · preguntar |
 | S-25 | La disponibilidad es un solo rango de horas por día. | El cliente habló de «de qué hora a qué hora». Es lo más simple; dos bloques se pueden ampliar después. | `[SUPUESTO]` |
 
 ### Puntos abiertos (para el cliente el 2 de diciembre)
@@ -204,16 +207,16 @@ Implementa R1 a R27 y R29 con datos de ejemplo guardados en el navegador, sin se
 | R8 | P-18, N-14 y S-26 |
 | R9 | P-05 y S-15 |
 | R10 | P-05 y P-07 |
-| R11 | P-04 y S-19 |
+| R11 | P-04, S-19 y S-27 |
 | R12 | P-16 |
 | R13 | P-16 |
-| R14 | P-06, descripción del proyecto (cómo completar una tarea) y S-16 |
+| R14 | P-06, descripción del proyecto (cómo completar una tarea), S-16 y N-18 |
 | R15 | P-10 |
 | R16 | P-01, P-02, P-14 y S-12 |
 | R17 | N-01 (tareas urgentes), S-12 y S-20 |
 | R18 | P-09 |
 | R19 | P-13 y P-28 |
-| R20 | P-11, P-12, S-02, S-03 y S-22 |
+| R20 | P-11, P-12, S-02, S-03, N-17, S-22 y S-27 |
 | R21 | N-06 (contador) |
 | R22 | P-15, N-07 (orden del tablero), descripción del proyecto (tablero de cumplimiento), S-11 y S-15 |
 | R23 | P-17, S-06 y S-24 |
@@ -223,3 +226,4 @@ Implementa R1 a R27 y R29 con datos de ejemplo guardados en el navegador, sin se
 | R27 | P-25, S-08 y S-21 |
 | R28 | N-08 (evidencia opcional) |
 | R29 | P-04 y S-05 |
+| R30 | N-18 y S-28 |

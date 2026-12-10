@@ -12,6 +12,7 @@ Una spec por funcionalidad, con la historia y las reglas del PRD que cubre, sus 
 | `04-tablero-de-cumplimiento.md` | H-13, H-14 | E5 |
 | `05-conectar-supabase.md` | H-17 a H-19 | E8 |
 | `06-ajustes-de-formulario.md` | H-20 a H-23 | E9 |
+| `07-atrasadas-y-reabrir.md` | H-24, H-25 | E10 |
 
 ## // Nota sobre el orden
 

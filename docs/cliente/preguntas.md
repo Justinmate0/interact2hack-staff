@@ -60,6 +60,8 @@ Cada respuesta nueva lleva un id N-xx para citarla desde el PRD.
 | N-14 | Lugar «Otro» | Demo del 2-dic (C-02): al escoger el lugar, una opción «Otro» donde se escribe el nombre, por si surge uno que no está en la lista (por ejemplo una entrada principal). |
 | N-15 | Buscador de responsables | Demo del 2-dic (C-03): un buscador al elegir responsables, porque la lista del staff puede crecer. |
 | N-16 | Observaciones adicionales | Demo del 2-dic (C-04): un campo de texto opcional en la tarea para una indicación extra que no sea un paso. |
+| N-17 | Tareas atrasadas | Demo del 2-dic (C-06): si una tarea ya empezó antes de vencer y llega la hora límite, que el estudiante la pueda terminar. Una pestaña de tareas **atrasadas**, que se ven como vencidas pero se pueden completar si se empezaron a tiempo. |
+| N-18 | Reabrir una completada | Demo del 2-dic (C-07): si el administrador quiere, puede reabrir una tarea completada que quedó mal hecha, para aclarar instrucciones y reenviarla. |
 
 ## Del profesor para el Avance 2
 
