@@ -76,3 +76,4 @@ Cada uno se pasa al PRD como nueva decisión confirmada (con id N-xx y esta fech
 El 10-dic Justin informó que ya no hay más sesiones con el cliente, así que el equipo decide lo que queda. Lo que choca con una respuesta del cliente se anota aquí:
 
 - **Prioridad de las tareas** (spec 16): en P-09 el cliente dijo que todas tienen la misma prioridad (R18). Se agrega una prioridad alta, normal o baja que solo marca y filtra; el staff las sigue haciendo en el orden que quiera y el orden por urgencia (R22) no cambia. Queda en el PRD como S-33.
+- **Trabajo sin conexión** (spec 17): en el PRD (R27, S-21) no se guardaba nada sin conexión. Se cambia: el staff marca pasos y anota sin señal, con el aviso «N cambios por enviar», y se envían al volver. Queda en el PRD como S-34.

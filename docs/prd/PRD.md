@@ -57,7 +57,7 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 ## 5. No-alcance
 
 - Correos de aviso o recordatorios de vencimiento: el aviso es solo dentro de la app.
-- Trabajo sin conexión con sincronización posterior.
+- Trabajo sin conexión para el administrador (crear, editar, asignar). El staff sí puede marcar pasos y anotar sin conexión desde la spec 17 (S-34).
 - Chat o grupos de conversación dentro de la herramienta.
 - Líder de grupo o reparto del checklist entre varios estudiantes.
 - Usuarios con dos perfiles a la vez.
@@ -116,7 +116,7 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 | R24 | El estudiante solo ve las tareas que le asignaron y las urgentes abiertas, incluidas sus tareas vencidas (que no puede completar). Los administradores ven todas, incluidas las de otros administradores [SUPUESTO S-23]. |
 | R25 | El estudiante ve su historial de tareas realizadas. Ahí solo salen las que él completó, no las que completó otro responsable [SUPUESTO S-23]. |
 | R26 | En la tarea se muestran los compañeros asignados con su teléfono, y tocar el número inicia una llamada. |
-| R27 | Si el dispositivo pierde la conexión, la herramienta lo avisa y no permite marcar pasos, guardar ni finalizar hasta que vuelva, para que nadie crea que algo quedó guardado cuando no. No guarda nada para sincronizar después [SUPUESTO S-21]. |
+| R27 | Si el dispositivo pierde la conexión, la herramienta lo avisa. El staff puede seguir marcando pasos y escribiendo observaciones: quedan guardados en el celular, se ve cuántos faltan por enviar y se envían solos al volver; si el servidor no acepta alguno, se avisa el motivo y se descarta. Finalizar y todo lo del administrador necesitan conexión [SUPUESTO S-34]. |
 | R28 | (Could) Al completar una tarea se puede adjuntar una evidencia, como una foto o un PDF. Nunca es obligatoria. |
 | R29 | Al asignar una tarea, si el estudiante ya tiene otra que vence a la misma hora, la pantalla avisa al administrador. El aviso no impide asignarla: el administrador decide [SUPUESTO S-05]. |
 | R30 | Un administrador puede **reabrir** una tarea completada que quedó mal hecha: elige una fecha nueva y puede agregar una aclaración. La tarea vuelve a pendiente con sus responsables y pasos desmarcados (N-18) [SUPUESTO S-28]. |
@@ -133,7 +133,7 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 | E3 | Tareas y asignación | El administrador crea, edita y elimina tareas con su checklist, las asigna a uno o varios estudiantes o las marca como urgentes, y las reasigna si vencen. Respeta los bloqueos mientras alguien las ejecuta o las edita. (R7, R9, R12, R13, R17, R20, R29) | Must |
 | E4 | Ejecución de tareas | El estudiante, desde su celular, ve sus tareas, abre una, marca los pasos, deja observaciones y la finaliza con confirmación. Incluye el contador, los compañeros y el historial. (R10, R11, R14–R16, R18, R21, R25, R26) | Must |
 | E5 | Tablero de cumplimiento | Pantalla principal del administrador: tarjetas con estado y color, ordenadas por prioridad, con las completadas archivadas al final. (R22–R24) | Must |
-| E6 | Avisos y conexión | Aviso dentro de la app cuando una tarea está por vencer, y aviso de falta de conexión que impide marcar pasos, guardar y finalizar. (R19, R27) | Must |
+| E6 | Avisos y conexión | Aviso dentro de la app cuando una tarea está por vencer, y aviso de falta de conexión; sin conexión se marcan pasos y se anotan observaciones que se envían al volver (spec 17). (R19, R27) | Must |
 | E7 | Evidencia y práctica | Adjuntar evidencia opcional al completar y un modo demo para que el staff practique antes del evento. (R28) | Could |
 
 ---
@@ -162,7 +162,7 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 | S-18 | Cada usuario cambia su nombre y su foto; correo y teléfono solo un administrador. La foto la ven todos los usuarios con sesión, no el público. | El cliente pidió cambiar nombre y foto (N-21). El correo es el usuario de acceso y el teléfono sirve para llamar (R26): si cada uno los cambiara, el administrador perdería el control. | `[SUPUESTO]` · preguntar |
 | S-19 | Si un estudiante deja una tarea a medias, esta sigue en ejecución hasta que venza; al vencer pasa a atrasada (S-27) y lo libera: puede empezar otra, y la atrasada la sigue terminando él cuando no tenga otra en ejecución. | El cliente pidió el límite de una tarea a la vez y el bloqueo de la tarea en ejecución. Juntas, dejarían al estudiante atrapado. | `[SUPUESTO]` · preguntar |
 | S-20 | Una tarea urgente que nadie ha tomado se ve como pendiente, no como no asignada. | Si no, una tarea que todo el staff puede tomar se mezclaría con las que nadie ve. | `[SUPUESTO]` |
-| S-21 | Sin conexión tampoco se pueden marcar pasos. | Como cada paso se guarda al marcarlo (S-08), sin internet el estudiante creería que quedó guardado. | `[SUPUESTO]` |
+| S-21 | ~~Sin conexión tampoco se pueden marcar pasos.~~ Reemplazado por S-34 el 10-dic. | Como cada paso se guarda al marcarlo (S-08), sin internet el estudiante creería que quedó guardado. | `[SUPUESTO]` · reemplazado |
 | S-22 | Al reasignar una tarea vencida, vuelve a pendiente si queda con responsables o a no asignada si no, y conserva los pasos marcados. | El cliente dijo que el administrador cambia la fecha y reasigna, pero no a qué estado vuelve. | `[SUPUESTO]` |
 | S-23 | El estudiante ve sus tareas vencidas (sin poder marcar pasos), y su historial solo incluye las que él completó. | El cliente habló de tareas pendientes e historial, sin decir qué pasa con estos casos. | `[SUPUESTO]` |
 | S-24 | Al eliminar un usuario, sus tareas completadas se conservan; en las pendientes pierde su lugar de responsable, y si era el único la tarea pasa a no asignada. | El cliente no habló de eliminar usuarios. Es lo que menos daña el registro. | `[SUPUESTO]` · preguntar |
@@ -174,6 +174,7 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 | S-31 | Al abrir la app, un inicio de 1,8 s o menos con tarjetas de aviso que caen detrás del logo; se salta con un toque y con «reducir movimiento» es un logo quieto. | El cliente no dio una referencia para la animación de inicio. Es una propuesta nuestra que no cambia ninguna regla y se puede quitar. | `[SUPUESTO]` · preguntar |
 | S-32 | La app propone la siguiente acción: al staff, una tarjeta «Ahora» con la tarea que le toca; al administrador, «Necesita tu atención». La primera vez en cada dispositivo sale una guía de tres pasos. | Justin pidió el 9-dic que se entienda qué toca, qué no y qué falta. No cambia reglas; el orden sigue R11, R20 y R22. | `[SUPUESTO]` · preguntar |
 | S-33 | Cada tarea tiene prioridad alta, normal (por defecto) o baja. La alta lleva marca con icono y texto y se puede filtrar en el tablero; la baja solo se indica en el detalle. No reordena las listas ni impide hacerlas en otro orden. Es distinta de «Urgente» (R17), que abre la tarea a todo el staff. | El cliente dijo en P-09 que todas tienen la misma prioridad. El 10-dic Justin informó que ya no hay sesiones con el cliente y que el equipo decide; la investigación UX (Asana, ClickUp, Todoist) mostró que marcar lo importante sin forzar el orden ayuda a un equipo pequeño. Cambia el texto de R18. | `[SUPUESTO]` · decidido por el equipo el 10-dic |
+| S-34 | Sin conexión se pueden marcar pasos y escribir observaciones; se guardan en el celular con el aviso «N cambios por enviar» y se envían solos al volver. La base de datos vuelve a revisar cada regla al recibirlos y, si no acepta uno, se avisa el motivo. Finalizar necesita conexión. | La investigación UX del 10-dic encontró que la queja más repetida en apps de staff es que fallan sin señal, y en el campus la conexión puede fallar (§1). El aviso con la cuenta evita que alguien crea que ya se guardó en el servidor, que era la razón de S-21. | `[SUPUESTO]` · decidido por el equipo el 10-dic |
 | S-25 | La disponibilidad es un solo rango de horas por día. | El cliente habló de «de qué hora a qué hora». Es lo más simple; dos bloques se pueden ampliar después. | `[SUPUESTO]` |
 
 ### Puntos abiertos (para el cliente el 2 de diciembre)

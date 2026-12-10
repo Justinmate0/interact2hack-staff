@@ -25,5 +25,6 @@ Una historia por necesidad, con criterios DADO / CUANDO / ENTONCES. Cada histori
 | E17 Rediseño tipo ClickUp y recorrido guiado | `E17-rediseno-y-recorrido.md` | Must | `14-rediseno-y-recorrido` |
 | E18 Ficha del lugar y bienvenida | `E18-ficha-de-lugar-y-bienvenida.md` | Should | `15-ficha-de-lugar-y-bienvenida` |
 | E19 Prioridad, búsqueda, «Mi día» y cómo llegar | `E19-prioridad-busqueda-mi-dia.md` | Must | `16-prioridad-busqueda-mi-dia` |
+| E20 Seguir trabajando sin conexión | `E20-sin-conexion.md` | Must | `17-sin-conexion` |
 
 Lo que pidió el cliente en la demo del 2 de diciembre (`docs/cliente/demo-2-dic.md`) no está aquí todavía: pasa primero al PRD y después a historias nuevas.
