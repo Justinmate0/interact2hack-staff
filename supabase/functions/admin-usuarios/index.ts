@@ -41,6 +41,7 @@ Deno.serve(async (req) => {
     const nombre = String(c.nombre ?? '').trim()
     const telefono = String(c.telefono ?? '').replace(/\s/g, '')
     if (!nombre) return falla('Escribe el nombre completo.')
+    if ([...nombre].length > 80) return falla('El nombre tiene como máximo 80 caracteres.') // igual que cambiar_mi_nombre
     if (!correoValido(correo)) return falla('Escribe un correo válido.')
     if (!/^\d{10}$/.test(telefono)) return falla('Escribe un celular de 10 dígitos.')
     if (c.perfil !== 'admin' && c.perfil !== 'staff') return falla('Perfil inválido.')
@@ -63,6 +64,7 @@ Deno.serve(async (req) => {
     const correo = String(c.correo ?? '').trim().toLowerCase()
     const telefono = String(c.telefono ?? '').replace(/\s/g, '')
     if (!String(c.nombre ?? '').trim()) return falla('Escribe el nombre completo.')
+    if ([...String(c.nombre).trim()].length > 80) return falla('El nombre tiene como máximo 80 caracteres.')
     if (!correoValido(correo)) return falla('Escribe un correo válido.')
     if (!/^\d{10}$/.test(telefono)) return falla('Escribe un celular de 10 dígitos.')
     const { data: u } = await servidor.from('perfiles').select('perfil, correo').eq('id', id).maybeSingle()
@@ -89,8 +91,8 @@ Deno.serve(async (req) => {
     // R3, S-17: nadie desactiva al master ni a sí mismo.
     const { data: u } = await servidor.from('perfiles').select('master').eq('id', id).maybeSingle()
     if (!u) return falla('Ese usuario no existe.', 404)
-    if (u.master) return falla('El administrador master no se puede eliminar.')
-    if (id === quien.user.id) return falla('No puedes eliminarte a ti mismo.')
+    if (u.master) return falla('El administrador master no se puede desactivar.')
+    if (id === quien.user.id) return falla('No puedes desactivarte a ti mismo.')
     const activo = c.activo === true || c.activo === 'true'
     const { error } = await servidor.from('perfiles').update({ activo }).eq('id', id)
     if (error) return falla('No se pudo guardar.')
