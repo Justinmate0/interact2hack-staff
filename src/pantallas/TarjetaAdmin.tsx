@@ -1,5 +1,5 @@
 import type { Tarea } from '../dominio/tareas'
-import { estadoDe } from '../dominio/tareas'
+import { esAtrasada, estadoDe } from '../dominio/tareas'
 import { Insignia, Marca, formatoHora } from '../componentes/Basicos'
 import { escalon } from '../componentes/movimiento'
 import { nombreDe, type Comun } from './comunes'
@@ -21,12 +21,14 @@ export function TarjetaAdmin({ c, t, onAbrir, recien, i }: { c: Comun; t: Tarea;
         <Insignia estado={e} />
         {t.urgente && <Marca tipo="urgente" />}
         {e === 'vencida' && t.responsables.length === 0 && <Marca tipo="sinResponsables" />}
+        {esAtrasada(t, c.ahora) && <Marca tipo="atrasada" />}
+        {!!t.reabiertaVeces && e !== 'completada' && <Marca tipo="reabierta" />}
         <MarcaEdicion c={c} t={t} />
       </div>
       <h2>{t.titulo}</h2>
       <p className="suave">{t.lugar} · <span className={e !== 'completada' && e !== 'vencida' && new Date(t.vence).getTime() - c.ahora < 3600000 ? 'negrita' : ''}>{formatoHora(t.vence)}</span></p>
       <p className="suave">{nombres.length ? `Responsables: ${nombres.join(', ')}` : t.urgente ? 'Abierta a todo el staff' : 'Sin responsables'}</p>
-      {e === 'enEjecucion' && t.ejecutaPor && <p className="suave">Ejecuta: {nombreDe(c, t.ejecutaPor)}</p>}
+      {(e === 'enEjecucion' || esAtrasada(t, c.ahora)) && t.ejecutaPor && <p className="suave">{e === 'vencida' ? 'La termina' : 'Ejecuta'}: {nombreDe(c, t.ejecutaPor)}</p>}
       {e === 'enEjecucion' && (
         <div className="progreso chico" aria-hidden="true"><div style={{ transform: `scaleX(${hechos / t.pasos.length})` }} /></div>
       )}

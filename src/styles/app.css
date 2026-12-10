@@ -292,6 +292,8 @@ input[readonly] { color: var(--color-texto-suave); background: var(--color-super
 .nota-idea svg { flex: none; margin-top: 2px; }
 .motivo { display: flex; flex-direction: column; gap: var(--espacio-1); }
 .marca-edicion { background: var(--color-en-edicion); color: var(--color-texto); }
+.marca-atrasada { background: var(--color-por-vencer); color: var(--color-sobre-aviso); } /* N-17 */
+.marca-reabierta { background: var(--color-superficie); color: var(--color-texto); border: 1px solid var(--color-borde-control); } /* R30 */
 .marca-master { align-self: flex-start; background: var(--color-franja); color: var(--color-acento-franja); }
 .observacion { padding-left: var(--espacio-3); border-left: var(--borde-estado) solid var(--color-borde-control); color: var(--color-texto); font-size: var(--texto-pequeno); line-height: 20px; font-style: italic; }
 

@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { estadoDe, type Estado, type Tarea } from '../dominio/tareas'
+import { esAtrasada, estadoDe, type Estado, type Tarea } from '../dominio/tareas'
 import { IconoCirculo, type Icono } from './iconos'
 
 const NOMBRES: Record<Estado, string> = {
@@ -24,6 +24,8 @@ const MARCAS = {
   urgente: { clase: 'marca-urgente', texto: 'Urgente' },
   sinResponsables: { clase: 'marca-sinresp', texto: 'Sin responsables' },
   enEdicion: { clase: 'marca-edicion', texto: 'En edición' },
+  atrasada: { clase: 'marca-atrasada', texto: 'Atrasada' }, // N-17
+  reabierta: { clase: 'marca-reabierta', texto: 'Reabierta' }, // R30
 } as const
 
 export function Marca({ tipo, texto }: { tipo: keyof typeof MARCAS; texto?: string }) {
@@ -57,6 +59,8 @@ export function TarjetaTarea({ t, ahora, onAbrir, extra, clase = '', estilo }: {
         <Insignia estado={e} />
         {t.urgente && <Marca tipo="urgente" />}
         {e === 'vencida' && t.responsables.length === 0 && <Marca tipo="sinResponsables" />}
+        {esAtrasada(t, ahora) && <Marca tipo="atrasada" />}
+        {!!t.reabiertaVeces && e !== 'completada' && <Marca tipo="reabierta" />}
       </div>
       <h2>{t.titulo}</h2>
       <p className="suave">{t.lugar} · {formatoHora(t.vence)}</p>
