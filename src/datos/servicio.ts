@@ -1,0 +1,123 @@
+// Única capa que habla con Supabase. Devuelve datos del dominio y errores en español.
+import type { Paso, Tarea } from '../dominio/tareas'
+import type { Perfil, Rango, Usuario } from '../dominio/usuarios'
+import { supabase } from './cliente'
+import { aTareas, aUsuario, type FilasTodas } from './mapeo'
+
+export interface Datos {
+  tareas: Tarea[]
+  usuarios: Usuario[]
+  lugares: string[]
+}
+
+export class ErrorServicio extends Error {}
+
+// Traduce lo que devuelve Supabase a un mensaje que el usuario entienda.
+function fallo(e: { message?: string; code?: string } | null | undefined, porDefecto = 'No se pudo completar la acción. Intenta de nuevo.'): ErrorServicio {
+  const m = e?.message ?? ''
+  if (e?.code === 'P0001' || e?.code === '42501') return new ErrorServicio(m || porDefecto)
+  if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return new ErrorServicio('Sin conexión con el servidor. Revisa tu internet.')
+  if (/Invalid login credentials/i.test(m)) return new ErrorServicio('Correo o contraseña incorrectos.')
+  if (/Email rate limit|over_email_send_rate_limit|rate limit/i.test(m)) return new ErrorServicio('Demasiados intentos. Espera unos minutos.')
+  if (/New password should be different/i.test(m)) return new ErrorServicio('La contraseña nueva debe ser distinta de la actual.')
+  return new ErrorServicio(m && !/^\{|JWT|PGRST/.test(m) ? m : porDefecto)
+}
+const ok = (e: { message?: string; code?: string } | null | undefined) => { if (e) throw fallo(e) }
+
+// ---- Lectura ---------------------------------------------------------------------------------
+
+export async function cargarTodo(ahora = Date.now()): Promise<Datos> {
+  const [p, l, t, s, r] = await Promise.all([
+    supabase.from('perfiles').select('id,nombre,correo,telefono,perfil,master,activo,disponibilidad,entrega'),
+    supabase.from('lugares').select('id,nombre').order('nombre'),
+    supabase.from('tareas').select('id,titulo,lugar_id,vence,urgente,ejecuta_por,completada_por,observaciones,eliminada,en_edicion_por,en_edicion_desde'),
+    supabase.from('pasos').select('id,tarea_id,orden,texto,hecho,quitado'),
+    supabase.from('tarea_responsables').select('tarea_id,usuario_id,quitado'),
+  ])
+  for (const x of [p, l, t, s, r]) ok(x.error)
+  const filas: FilasTodas = {
+    perfiles: (p.data ?? []) as FilasTodas['perfiles'], lugares: l.data ?? [], tareas: (t.data ?? []) as FilasTodas['tareas'],
+    pasos: s.data ?? [], responsables: r.data ?? [],
+  }
+  return { tareas: aTareas(filas, ahora), usuarios: filas.perfiles.map(aUsuario), lugares: filas.lugares.map((x) => x.nombre) }
+}
+
+// H-17: avisa cuando cambia cualquier tabla. Junta los avisos seguidos en uno solo.
+export function escucharCambios(alCambiar: () => void): () => void {
+  let id: ReturnType<typeof setTimeout> | undefined
+  const aviso = () => { clearTimeout(id); id = setTimeout(alCambiar, 300) }
+  let canal = supabase.channel('cambios')
+  for (const tabla of ['perfiles', 'lugares', 'tareas', 'pasos', 'tarea_responsables']) {
+    canal = canal.on('postgres_changes', { event: '*', schema: 'public', table: tabla }, aviso)
+  }
+  canal.subscribe()
+  return () => { clearTimeout(id); void supabase.removeChannel(canal) }
+}
+
+// ---- Acceso ----------------------------------------------------------------------------------
+
+export async function entrar(correo: string, clave: string) {
+  const { error } = await supabase.auth.signInWithPassword({ email: correo.trim().toLowerCase(), password: clave })
+  ok(error)
+}
+export async function salir() { await supabase.auth.signOut() }
+
+export async function pedirRecuperacion(correo: string) {
+  const { error } = await supabase.auth.resetPasswordForEmail(correo.trim().toLowerCase(), { redirectTo: window.location.origin })
+  ok(error)
+}
+export async function ponerContrasena(nueva: string) {
+  const { error } = await supabase.auth.updateUser({ password: nueva })
+  ok(error)
+}
+export async function cambiarMiContrasena(correo: string, actual: string, nueva: string) {
+  const { error: e1 } = await supabase.auth.signInWithPassword({ email: correo, password: actual })
+  if (e1) throw new ErrorServicio('La contraseña actual no es correcta.')
+  await ponerContrasena(nueva)
+}
+
+// ---- Tareas (administrador) ------------------------------------------------------------------
+
+export async function guardarTarea(t: Pick<Tarea, 'id' | 'titulo' | 'lugar' | 'vence' | 'urgente' | 'pasos' | 'responsables'>) {
+  const { error } = await supabase.rpc('guardar_tarea', {
+    p_id: t.id, p_titulo: t.titulo, p_lugar: t.lugar, p_vence: t.vence, p_urgente: t.urgente,
+    p_pasos: t.pasos.map((p: Paso) => ({ texto: p.texto, hecho: p.hecho })), p_responsables: t.responsables,
+  })
+  ok(error)
+}
+export async function eliminarTarea(id: string) { ok((await supabase.rpc('eliminar_tarea', { p_tarea: id })).error) }
+export async function tomarEdicion(id: string) { ok((await supabase.rpc('tomar_edicion', { p_tarea: id })).error) }
+export async function soltarEdicion(id: string) { await supabase.rpc('soltar_edicion', { p_tarea: id }) }
+export async function soltarMisEdiciones() { await supabase.rpc('soltar_mis_ediciones') }
+export async function agregarLugar(nombre: string) {
+  const { error } = await supabase.from('lugares').insert({ nombre })
+  if (error?.code === '23505') throw new ErrorServicio('Ese lugar ya está en la lista.')
+  ok(error)
+}
+export async function reiniciarDemo() { ok((await supabase.rpc('reiniciar_demo')).error) }
+
+// ---- Tareas (staff) --------------------------------------------------------------------------
+
+export async function marcarPaso(pasoId: string, hecho: boolean) { ok((await supabase.rpc('marcar_paso', { p_paso: pasoId, p_hecho: hecho })).error) }
+export async function guardarObservaciones(id: string, texto: string) { ok((await supabase.rpc('guardar_observaciones', { p_tarea: id, p_texto: texto })).error) }
+export async function finalizarTarea(id: string, observaciones: string) { ok((await supabase.rpc('finalizar_tarea', { p_tarea: id, p_observaciones: observaciones })).error) }
+
+// ---- Usuarios (función de servidor: la clave secreta nunca sale de allí) ----------------------
+
+export interface NuevoUsuario {
+  nombre: string; correo: string; telefono: string; perfil: Perfil; contrasena: string
+  entrega: 'correo' | 'persona'; disponibilidad?: (Rango | null)[]
+}
+async function admin(cuerpo: Record<string, unknown>) {
+  const { data, error } = await supabase.functions.invoke('admin-usuarios', { body: cuerpo })
+  if (error) {
+    let m = ''
+    try { m = (await (error as { context?: Response }).context?.json())?.error ?? '' } catch { /* sin cuerpo */ }
+    throw new ErrorServicio(m || 'No se pudo completar la acción. Intenta de nuevo.')
+  }
+  return data
+}
+export const crearUsuario = (u: NuevoUsuario) => admin({ accion: 'crear', ...u })
+export const editarUsuario = (u: Pick<Usuario, 'id' | 'nombre' | 'correo' | 'telefono' | 'disponibilidad'>) => admin({ accion: 'editar', ...u })
+export const cambiarContrasenaAjena = (id: string, contrasena: string) => admin({ accion: 'contrasena', id, contrasena })
+export const ponerActivo = (id: string, activo: boolean) => admin({ accion: 'activo', id, activo })

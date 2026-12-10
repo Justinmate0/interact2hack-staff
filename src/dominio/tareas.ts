@@ -4,6 +4,7 @@
 export type Estado = 'noAsignado' | 'pendiente' | 'enEjecucion' | 'completada' | 'vencida'
 
 export interface Paso {
+  id?: string // id en la base de datos (uuid); los pasos nuevos todavía no lo tienen
   texto: string
   hecho: boolean
 }

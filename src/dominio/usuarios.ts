@@ -14,7 +14,7 @@ export interface Usuario {
   correo: string // correo institucional (R2)
   telefono: string
   perfil: Perfil // R1: uno u otro, nunca los dos
-  contrasena: string // solo en el prototipo; en la versión real la guarda el servicio de acceso
+  contrasena?: string // solo en pruebas; la contraseña real la guarda y cifra Supabase Auth, nunca llega aquí
   activo: boolean // S-06: eliminar lo oculta
   master?: boolean // R3
   disponibilidad?: (Rango | null)[] // R5, S-25: un rango por día, índice 0 = domingo
