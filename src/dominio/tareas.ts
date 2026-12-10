@@ -19,6 +19,7 @@ export interface Tarea {
   urgente: boolean
   ejecutaPor: string | null // quien marcó el primer paso (R10, R16)
   completadaPor: string | null
+  indicaciones: string // R7, N-16: indicación extra del administrador; no es un paso (las observaciones son del staff, R15)
   observaciones: string
   eliminada?: boolean // R23, S-06: se oculta pero no se pierde
   enEdicionPor?: string | null // R13: administrador que la está editando
@@ -209,4 +210,23 @@ export function agregarLugar(lugares: string[], nombre: string): { ok: boolean; 
   if (!limpio) return { ok: false, motivo: 'Escribe el nombre del lugar.', lugares }
   if (lugares.some((l) => l.toLowerCase() === limpio.toLowerCase())) return { ok: false, motivo: 'Ese lugar ya está en la lista.', lugares }
   return { ok: true, motivo: '', lugares: [...lugares, limpio] }
+}
+
+const MAX_LUGAR = 60
+const MAX_INDICACIONES = 1000
+
+// R8, N-14, S-26: el lugar escrito con «Otro». Si ya existe (sin importar mayúsculas ni espacios) se usa el de la lista.
+export function resolverLugar(lugares: string[], escrito: string): { ok: boolean; motivo: string; lugar: string; nuevo: boolean } {
+  const limpio = escrito.trim().replace(/\s+/g, ' ')
+  if (!limpio) return { ok: false, motivo: 'Escribe el nombre del lugar.', lugar: '', nuevo: false }
+  if (limpio.length > MAX_LUGAR) return { ok: false, motivo: `El nombre del lugar tiene como máximo ${MAX_LUGAR} caracteres.`, lugar: '', nuevo: false }
+  const existente = lugares.find((l) => l.toLowerCase() === limpio.toLowerCase())
+  return existente ? { ok: true, motivo: '', lugar: existente, nuevo: false } : { ok: true, motivo: '', lugar: limpio, nuevo: true }
+}
+
+// R7, N-16: indicaciones adicionales, opcionales.
+export function validarIndicaciones(texto: string): { ok: boolean; motivo: string; texto: string } {
+  const limpio = texto.trim()
+  if (limpio.length > MAX_INDICACIONES) return { ok: false, motivo: `Las indicaciones tienen como máximo ${MAX_INDICACIONES} caracteres.`, texto: limpio }
+  return { ok: true, motivo: '', texto: limpio }
 }
