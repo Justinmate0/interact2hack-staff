@@ -19,8 +19,7 @@ Como administrador que usa teclado o lector de pantalla, quiero que cada lugar d
 
 Como staff con datos móviles, quiero que la app descargue solo lo que uso.
 
-- **H-46.a** DADO que entro como staff, ENTONCES el navegador no descarga la pantalla del administrador, y al revés.
-- **H-46.b** Mientras se descarga la pantalla de cada perfil se ve el esqueleto de carga de siempre, no una pantalla en blanco.
+- **H-46.a** ~~Separar la pantalla del staff y la del administrador.~~ Descartado en la spec 13: se probó y el staff terminaba descargando más (608 kB en vez de 541 kB), porque casi todo el peso son React, Supabase y Motion, que comparten las dos.
 - **H-46.c** Las fuentes del logo y del texto se piden desde el principio (`preload`), para que el texto no salte al cargar.
 
 ## // H-47 · Icono para la pantalla de inicio

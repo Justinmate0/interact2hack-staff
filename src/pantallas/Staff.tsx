@@ -225,7 +225,7 @@ function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volve
         {mostrarFinalizar(t, tareas, c.usuario.id, c.ahora, c.conectado) && ( // H-37.c: si no puede hacer nada con ella, basta el motivo
           <div className="accion-fija">
             <button className="boton primario presionable" disabled={!finalizarOk} onClick={() => setConfirmar(true)}>
-              {puedeFinalizar(t) ? 'Finalizar tarea' : `Faltan ${faltan} ${faltan === 1 ? 'paso' : 'pasos'} para finalizar`}
+              {puedeFinalizar(t) ? 'Finalizar tarea' : (faltan === 1 ? 'Falta 1 paso para finalizar' : `Faltan ${faltan} pasos para finalizar`)}
             </button>
             {puedeFinalizar(t) && !finalizarOk && !bloqueado && <p className="suave centrado">{finalizarPermiso.motivo}</p>}
           </div>

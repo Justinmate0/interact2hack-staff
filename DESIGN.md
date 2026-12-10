@@ -1,6 +1,6 @@
 # DESIGN.md · Staff Interact2Hack
 
-Sistema de diseño **«Claro y directo»**, versión 1.9 (10 de diciembre de 2026). Es el de la herramienta de organización del staff del Interact2Hack, con la identidad visual del evento (morado, lima y negro). Viene en dos temas: **claro** (el de siempre, con bloques negros y lima para que se sienta del evento) y **oscuro** (negro de fondo, morado y lima neón).
+Sistema de diseño **«Claro y directo»**, versión 1.10 (10 de diciembre de 2026). Es el de la herramienta de organización del staff del Interact2Hack, con la identidad visual del evento (morado, lima y negro). Viene en dos temas: **claro** (el de siempre, con bloques negros y lima para que se sienta del evento) y **oscuro** (negro de fondo, morado y lima neón).
 
 Este archivo es la fuente de verdad de cómo se **ve** y se **siente** la herramienta. No define funcionalidad (eso lo dice el PRD, `docs/prd/PRD.md`). Cuando una tarea toque la interfaz, el agente lee este archivo antes de escribir código.
 
@@ -521,6 +521,7 @@ Además:
 - No se deforma, no se rota ni se le cambian los colores.
 - Los colores de marca se usan con los roles de §5.1: morado profundo para la acción, lima para «En ejecución» y, sobre negro, como acento.
 - El logo va en blanco sobre la franja negra en los dos temas.
+- **Icono de la app (v1.10, spec 13).** Donde el logo no cabe a 96 px (pestaña del navegador, pantalla de inicio del celular) va el monograma «I2H» en Big Shoulders Display 900, blanco con el «2» lima (`--color-acento-franja`), centrado sobre `--color-franja`. En los iconos de 192 y 512 px ocupa el 70 % del ancho para que Android pueda recortarlo en círculo. Archivos en `public/iconos/`.
 
 ## 10. Reglas para el agente
 
@@ -620,3 +621,4 @@ Además:
 | D-58 | La vista «Lista» habla con palabras (v1.9). | Cada lugar dice «1 vencida», «2 por vencer», etc., y su borde toma el color del estado más urgente. |
 | D-59 | En tablet el detalle se ve completo y en horizontal oscurece lo de atrás (v1.9). | A 768 px el detalle ocupa toda la pantalla, centrado; a 1024 px sale a la derecha sobre un fondo oscuro que lo cierra al tocarlo. |
 | D-60 | Ningún ancho entre 360 y 1366 px tiene desplazamiento horizontal ni controles menores a 44 px (v1.9). | Barrido con Playwright en 12 tamaños, vertical y horizontal, por Mis tareas, detalle, Perfil, leyenda, tablero, mapa, Equipo y nueva tarea. |
+| D-61 | La app tiene su icono «I2H» en la pestaña y al agregarla a la pantalla de inicio (v1.10). | `index.html` enlaza `favicon-32.png`, `apple-touch-icon.png` y `manifest.webmanifest`; el manifiesto se llama «Staff I2H» y trae los iconos de 192 y 512 px. |

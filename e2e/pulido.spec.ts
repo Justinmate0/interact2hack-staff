@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { entrarComo } from './sesion-simulada'
 
-// Spec 13 (H-44 a H-47): pulido, carga por perfil e icono de la app. Sesión y datos simulados.
+// Spec 13 (H-44, H-45, H-47): pulido e icono de la app. Sesión y datos simulados.
 
 test('con un paso pendiente el botón dice «Falta 1 paso para finalizar» (H-44.a)', async ({ page }) => {
   await entrarComo(page, 'staff')
@@ -21,18 +21,6 @@ test('cada marcador del mapa es un solo control, sin «Map marker» (H-45.a)', a
     await expect(m.getByRole('button')).toHaveCount(1)
   }
 })
-
-for (const [quien, ajena] of [['staff', 'Admin'], ['admin', 'Staff']] as const) {
-  test(`como ${quien} no se descarga la pantalla de ${ajena.toLowerCase()} (H-46.a)`, async ({ page }) => {
-    const pedidos: string[] = []
-    page.on('request', (r) => { if (r.url().endsWith('.js')) pedidos.push(new URL(r.url()).pathname) })
-    await entrarComo(page, quien)
-    await expect(page.getByRole('navigation', { name: 'Principal' })).toBeVisible()
-    const propia = quien === 'staff' ? 'Staff' : 'Admin'
-    expect(pedidos.some((p) => p.includes(`/${propia}-`))).toBe(true)
-    expect(pedidos.some((p) => p.includes(`/${ajena}-`))).toBe(false)
-  })
-}
 
 test('icono y manifiesto para la pantalla de inicio (H-47)', async ({ page, request }) => {
   await page.goto('/')

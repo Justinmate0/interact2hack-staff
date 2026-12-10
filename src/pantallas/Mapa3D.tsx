@@ -99,6 +99,9 @@ export default function Mapa3D({ ubicaciones, tareasDe, ahora, ubicando, resalta
       if (!mk) {
         const el = document.createElement('div')
         el.className = 'marcador-lugar'
+        // H-45.a: con rol y nombre propios, MapLibre no lo vuelve un botón «Map marker»; el control es el botón de adentro.
+        el.setAttribute('role', 'group')
+        el.setAttribute('aria-label', nombre)
         // La punta sobresale media altura bajo la píldora: se sube para que caiga justo en el punto.
         const punta = Number.parseFloat(token('--punta-marcador')) || 0
         mk = new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, -(punta / 2 + 1)] }).setLngLat([p.lng, p.lat]).addTo(m)

@@ -22,7 +22,7 @@ Justin pidió el 10-dic mejorar la app. Antes de proponer algo grande se auditó
 | --- | --- |
 | Texto (H-44) | En `Staff.tsx`, singular y plural completos: «Falta 1 paso…» / «Faltan N pasos…». |
 | Marcadores (H-45) | En `Mapa3D.tsx`, antes de `addTo` se le da al contenedor `role="group"` y `aria-label` con el nombre del lugar, así MapLibre no pone los suyos. El único control sigue siendo el botón de adentro. |
-| Carga (H-46) | `VistaStaff` y `VistaAdmin` con `React.lazy` y `Suspense` en `App.tsx`; el respaldo es el `Cargando` de siempre. En cuanto se sabe el perfil, mientras cargan los datos, se pide la pantalla que toca, para no sumar espera. `preload` en `index.html` de Sora 400 y Big Shoulders 900 (las que se ven primero). |
+| Carga (H-46) | `preload` en `index.html` de Sora 400 y Big Shoulders 900 (las que se ven primero). Se probó separar `VistaStaff` y `VistaAdmin` con `React.lazy` y se descartó: el staff pasaba de 541 kB a 608 kB, porque el peso real es de React (620 kB de fuente), Supabase (850 kB) y Motion, compartidos por los dos perfiles. El mapa ya se carga aparte desde la spec 09. |
 | Icono (H-47) | `public/iconos/`: `icono-192.png`, `icono-512.png` (con margen para Android, `purpose: any maskable`), `apple-touch-icon.png` (180) y `favicon-32.png`, dibujados con las fuentes del proyecto. `public/manifest.webmanifest` con `name` «Staff Interact2Hack», `short_name` «Staff I2H», `display: standalone`, `theme_color` y `background_color` iguales a `--color-franja`. En `index.html`: `link rel=icon`, `apple-touch-icon`, `manifest`, `apple-mobile-web-app-title` y `description`. No se agrega service worker (sin modo sin conexión: eso sería otra spec). |
 | Diseño | DESIGN v1.10: §9 suma el icono de la app (D-61). |
 
@@ -32,16 +32,25 @@ Justin pidió el 10-dic mejorar la app. Antes de proponer algo grande se auditó
 
 1. H-44.a: el detalle de «Armar la mesa de registro» (1 de 2 pasos) dice «Falta 1 paso para finalizar».
 2. H-45.a: ningún `.marcador-lugar` tiene `role="button"` ni dice «Map marker»; dentro hay un solo botón.
-3. H-46.a: al entrar como staff no se pide ningún archivo `Admin-*.js`, y como administrador ninguno `Staff-*.js`.
-4. H-47: `index.html` enlaza el manifiesto y los iconos, y todos responden 200 con su tipo; el manifiesto tiene `short_name` «Staff I2H» y los iconos de 192 y 512.
+3. H-47: `index.html` enlaza el manifiesto y los iconos, y todos responden 200 con su tipo; el manifiesto tiene `short_name` «Staff I2H» y los iconos de 192 y 512.
 
 ## // Verificación
 
 1. `npm test`, `npm run build` y `npm run e2e`.
 2. axe de nuevo en el mapa 3D: sin `nested-interactive`.
-3. Comparar el tamaño del archivo principal antes y después.
+3. Comparar lo que descarga el staff antes y después de separar pantallas (se descartó por pesar más).
 4. Revisión adversarial.
 
 ## // Resultados
 
-Pendiente.
+Verificado el 10-dic-2026 en la nube (Chromium de Playwright).
+
+| Prueba | Resultado |
+| --- | --- |
+| `npm test` | 125 pruebas pasan (no cambió el dominio). |
+| `npm run build` | Compila sin errores de tipos. |
+| `npm run e2e` | 17 pruebas pasan: las 14 de antes y 3 nuevas en `e2e/pulido.spec.ts`. Antes del código las nuevas fallaban. |
+| Carga (H-46.a) | Descartado con medición: separar pantallas subía lo que baja el staff de 541 kB a 608 kB. |
+| Icono | Revisado a ojo en 512 px: monograma completo, centrado y con margen. |
+
+No verificado: el acceso en la pantalla de inicio de un iPhone o Android real, y axe con el mapa real de OpenFreeMap (la prueba usa un mapa vacío).
