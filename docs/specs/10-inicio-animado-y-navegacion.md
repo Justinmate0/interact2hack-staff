@@ -52,4 +52,17 @@ H-32.a a H-32.e, H-33.a a H-33.e, H-34.a y H-34.b, H-35.a a H-35.c. Los criterio
 
 ## // Resultados
 
-Pendiente.
+Verificado el 10 de diciembre de 2026.
+
+| Qué | Resultado |
+| --- | --- |
+| `npm test` | 94 pruebas pasan (6 nuevas de `debeOcultar`). |
+| `npm run build` | Compila. Motion entra con `LazyMotion` (`domAnimation`); el mapa sigue en su archivo aparte. |
+| `npm run e2e` | 8 pruebas pasan en local, con el reloj de la página pausado: avisos que caen y bienvenida justo al tope de 1,8 s (a 1,7 s sigue el inicio), anuncio para lectores, salto con toque y con tecla, movimiento reducido, validación de Entrar, error de credenciales con el servidor simulado, y controles de 44 px en la bienvenida y en la hoja sin desplazamiento horizontal. Prueba de mutación: si se quita el salto por toque, su prueba falla. |
+| GitHub Actions | [Ejecución 48470250997](https://github.com/Justinmate0/interact2hack-staff/actions/runs/48470250997) en verde en el PR #13: Vitest, compilación y Playwright en 50 s. |
+| Inicio a 390 px | `inicio-cayendo-390.png` (a 0,45 s: avisos cayendo, logo borroso) e `inicio-final-390.png` (logo nítido con la pila debajo). |
+| Barra a 390 px | `barra-activa-390.png` (Mis tareas con el icono relleno) y `barra-oculta-390.png`. En un arnés local con 12 tareas: bajar 600 px la esconde, subir 80 px la muestra, volver a Mis tareas recupera la altura (1080 px) sin esconder la barra, tocar el activo sube a 0. |
+| Revisión adversarial | 14 hallazgos, todos corregidos (ver el PR #13). |
+| Deuda | D-20 atendida en parte: la `guardar_tarea` vieja quedó sin permiso (migración 018, comprobado en el Supabase real). |
+
+Lo que no se verificó: H-33 (barra) no tiene prueba de punta a punta porque pide una sesión iniciada y las e2e no entran a producción; se comprobó con el arnés local y con la regla pura. No se probó en un celular físico ni con un lector de pantalla real (solo el texto que recibe).
