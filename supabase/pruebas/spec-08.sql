@@ -53,3 +53,57 @@ begin
   reset role;
   raise exception 'RESULTADOS:%', E'\n' || v_res;
 end $$;
+
+-- Correcciones de la revisión adversarial (migración 015). Cada línea dice OK o FALLO.
+do $$
+declare
+  v_ana uuid; v_luis uuid; v_admin uuid; v_res text := ''; v_n int; v_a text; v_b text; i int;
+begin
+  select id into v_admin from perfiles where correo = 'master@usfq.edu.ec';
+  select id into v_ana from perfiles where correo = 'ana.torres@estud.usfq.edu.ec';
+  select id into v_luis from perfiles where correo = 'luis.vega@estud.usfq.edu.ec';
+  v_a := v_ana::text || '/foto-1765000000000.webp';
+  v_b := v_ana::text || '/foto-1765000000001.webp';
+  perform set_config('request.jwt.claims', json_build_object('sub', v_ana, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  insert into storage.objects (bucket_id, name, owner_id) values ('avatares', v_a, v_ana::text), ('avatares', v_b, v_ana::text);
+  perform poner_mi_foto(v_b);
+  begin perform cambiar_mi_nombre(E' '); v_res := v_res || 'FALLO aceptó espacio duro' || E'\n';
+  exception when others then v_res := v_res || 'OK espacio duro rechazado: ' || sqlerrm || E'\n'; end;
+  begin perform cambiar_mi_nombre(E'​'); v_res := v_res || 'FALLO aceptó ancho cero' || E'\n';
+  exception when others then v_res := v_res || 'OK ancho cero rechazado: ' || sqlerrm || E'\n'; end;
+  begin perform cambiar_mi_nombre(E'Ana‮Torres'); v_res := v_res || 'FALLO aceptó texto invertido' || E'\n';
+  exception when others then v_res := v_res || 'OK texto invertido rechazado: ' || sqlerrm || E'\n'; end;
+  begin perform cambiar_mi_nombre(E'Ana\nTorres'); v_res := v_res || 'FALLO aceptó salto de línea' || E'\n';
+  exception when others then v_res := v_res || 'OK salto de línea rechazado: ' || sqlerrm || E'\n'; end;
+  begin perform cambiar_mi_nombre('José Ñúñez'); v_res := v_res || 'OK acepta tildes y ñ' || E'\n';
+  exception when others then v_res := v_res || 'FALLO tildes: ' || sqlerrm || E'\n'; end;
+  select count(*) into v_n from storage.objects where bucket_id = 'avatares' and name like v_ana::text || '/%';
+  v_res := v_res || case when v_n = 2 then 'OK' else 'FALLO' end || ' Ana ve sus 2 archivos=' || v_n || E'\n';
+  perform set_config('request.jwt.claims', json_build_object('sub', v_luis, 'role', 'authenticated')::text, true);
+  select count(*) into v_n from storage.objects where bucket_id = 'avatares' and name = v_a;
+  v_res := v_res || case when v_n = 0 then 'OK' else 'FALLO' end || ' Luis no ve la foto vieja=' || v_n || E'\n';
+  select count(*) into v_n from storage.objects where bucket_id = 'avatares' and name = v_b;
+  v_res := v_res || case when v_n = 1 then 'OK' else 'FALLO' end || ' Luis ve la foto puesta=' || v_n || E'\n';
+  begin perform quitar_foto_de(v_ana); v_res := v_res || 'FALLO staff quitó foto ajena' || E'\n';
+  exception when others then v_res := v_res || 'OK staff no quita foto ajena: ' || sqlerrm || E'\n'; end;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
+  begin perform quitar_foto_de(v_ana); v_res := v_res || 'OK admin quita la foto de Ana' || E'\n';
+  exception when others then v_res := v_res || 'FALLO admin quitar: ' || sqlerrm || E'\n'; end;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_luis, 'role', 'authenticated')::text, true);
+  select count(*) into v_n from storage.objects where bucket_id = 'avatares' and name = v_b;
+  v_res := v_res || case when v_n = 0 then 'OK' else 'FALLO' end || ' quitada, Luis ya no la ve=' || v_n || E'\n';
+  perform set_config('request.jwt.claims', json_build_object('sub', v_ana, 'role', 'authenticated')::text, true);
+  for i in 2..19 loop insert into storage.objects (bucket_id, name, owner_id) values ('avatares', v_ana::text || '/foto-17650000000' || lpad(i::text, 2, '0') || '.webp', v_ana::text); end loop;
+  begin insert into storage.objects (bucket_id, name, owner_id) values ('avatares', v_ana::text || '/foto-1765000000099.webp', v_ana::text); v_res := v_res || 'FALLO subió el archivo 21' || E'\n';
+  exception when others then v_res := v_res || 'OK archivo 21 rechazado: ' || sqlerrm || E'\n'; end;
+  reset role;
+  update perfiles set activo = false where id = v_luis;
+  update perfiles set foto = v_a where id = v_ana;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_luis, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  select count(*) into v_n from storage.objects where bucket_id = 'avatares';
+  v_res := v_res || case when v_n = 0 then 'OK' else 'FALLO' end || ' desactivado ve fotos=' || v_n || E'\n';
+  reset role;
+  raise exception 'RESULTADOS:%', E'\n' || v_res;
+end $$;
