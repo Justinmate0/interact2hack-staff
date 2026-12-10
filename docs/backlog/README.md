@@ -13,5 +13,6 @@ Una historia por necesidad, con criterios DADO / CUANDO / ENTONCES. Cada histori
 | E5 Tablero de cumplimiento | `E5-tablero-de-cumplimiento.md` | Must | `04-tablero-de-cumplimiento` |
 | E6 Avisos y conexión | `E6-avisos-y-conexion.md` | Must | `03` y `04` |
 | E7 Evidencia y práctica | no se construyó | Could | sin spec |
+| E8 Datos reales y sincronización | `E8-datos-reales-y-sincronizacion.md` | Must | `05-conectar-supabase` |
 
 Lo que pidió el cliente en la demo del 2 de diciembre (`docs/cliente/demo-2-dic.md`) no está aquí todavía: pasa primero al PRD y después a historias nuevas.

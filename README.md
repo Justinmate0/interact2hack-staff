@@ -1,6 +1,6 @@
 ## // Staff Interact2Hack · prototipo
 
-Prototipo de la herramienta del staff, pensado primero para celular y con versión de escritorio. Los datos son de ejemplo y se guardan en el navegador: no hay servidor todavía.
+Herramienta del staff, pensada primero para celular y con versión de escritorio. Con la spec 05 los datos viven en Supabase (Auth, PostgreSQL con RLS y Realtime): dos dispositivos ven lo mismo en vivo.
 
 ## // Dirección publicada
 
@@ -18,16 +18,16 @@ Para verlo en el celular (misma red wifi que la compu): `npm run dev -- --host` 
 
 ## // Cuentas de ejemplo
 
-| Cuenta | Correo | Contraseña |
-| --- | --- | --- |
-| Administrador master | master@usfq.edu.ec | master123 |
-| Carla Ruiz (admin) | carla.ruiz@usfq.edu.ec | admin123 |
-| Ana Torres (staff) | ana.torres@estud.usfq.edu.ec | staff123 |
-| Luis Vega (staff) | luis.vega@estud.usfq.edu.ec | staff123 |
-| Mía Salazar (staff, solo tardes) | mia.salazar@estud.usfq.edu.ec | staff123 |
-| Pablo Mena (staff, viernes a domingo) | pablo.mena@estud.usfq.edu.ec | staff123 |
+| Cuenta | Correo |
+| --- | --- |
+| Administrador master | master@usfq.edu.ec |
+| Carla Ruiz (admin) | carla.ruiz@usfq.edu.ec |
+| Ana Torres (staff) | ana.torres@estud.usfq.edu.ec |
+| Luis Vega (staff) | luis.vega@estud.usfq.edu.ec |
+| Mía Salazar (staff, solo tardes) | mia.salazar@estud.usfq.edu.ec |
+| Pablo Mena (staff, viernes a domingo) | pablo.mena@estud.usfq.edu.ec |
 
-En la pantalla de inicio de sesión hay botones que llenan estas cuentas. «Reiniciar datos de ejemplo» (en Perfil) vuelve todo al inicio.
+Las contraseñas de ejemplo no están en el repositorio: se entregan aparte. No hay botones que llenen las cuentas. «Reiniciar datos de ejemplo» (en Perfil) solo aparece con `VITE_MODO_DEMO=1`.
 
 ## // Qué incluye
 
@@ -46,8 +46,7 @@ En la pantalla de inicio de sesión hay botones que llenan estas cuentas. «Rein
 
 ## // Qué no incluye
 
-- Servidor y base de datos: los datos viven en el navegador de cada dispositivo (dos pestañas del mismo navegador sí se sincronizan).
-- Envío real de correos (credenciales y recuperar contraseña muestran un mensaje).
+- Envío de correos propios: el correo de recuperar contraseña lo manda Supabase Auth; el de credenciales (R4) todavía no se envía (deuda D-03).
 - Evidencia al completar una tarea (R28).
 - Puntos abiertos con el cliente (S-02, S-03, S-16, S-19, S-24): el prototipo no los decide; se llevan al cliente el 2 de diciembre.
 
@@ -71,9 +70,9 @@ La IA (Claude) escribió el prototipo, el PRD, el DESIGN.md, las specs, los wire
 
 ## // Seguridad
 
-- El frontend todavía no usa Supabase. Cuando lo use, solo irán la URL y la clave pública; la `service_role` nunca.
+- El frontend usa solo la URL y la clave pública de Supabase; la clave secreta vive únicamente en la función de servidor `admin-usuarios`.
 - `.env.local` está en `.gitignore`.
-- Las reglas de quién ve y modifica qué están escritas como RLS en `supabase/schema.sql` y probadas con `supabase/pruebas/rls.sql` (ver `supabase/pruebas/LEEME.md`). Probadas en un PostgreSQL local, no en Supabase real.
+- Las reglas de quién ve y modifica qué están escritas como RLS en `supabase/schema.sql` y probadas en el Supabase real con `supabase/pruebas/rls-supabase.sql` (ver `supabase/pruebas/LEEME.md`).
 
 ## // Fuentes
 

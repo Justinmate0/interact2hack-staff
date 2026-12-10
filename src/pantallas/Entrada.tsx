@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Estado } from '../dominio/tareas'
-import { autenticar, correoValido, type Usuario } from '../dominio/usuarios'
+import { correoValido, validarContrasena } from '../dominio/usuarios'
+import { entrar, pedirRecuperacion, ponerContrasena } from '../datos/servicio'
 import { Insignia } from '../componentes/Basicos'
 import { IconoCirculo } from '../componentes/iconos'
 import { Hoja } from '../componentes/Hoja'
@@ -31,16 +32,7 @@ const EJEMPLOS: { estado: Estado; titulo: string; lugar: string }[] = [
   { estado: 'completada', titulo: 'Probar el proyector', lugar: 'Salón Azul' },
 ]
 
-// Cuentas de ejemplo para la demo: tocar una llena el formulario.
-const CUENTAS = [
-  { etiqueta: 'Master', correo: 'master@usfq.edu.ec', clave: 'master123' },
-  { etiqueta: 'Carla (admin)', correo: 'carla.ruiz@usfq.edu.ec', clave: 'admin123' },
-  { etiqueta: 'Ana (staff)', correo: 'ana.torres@estud.usfq.edu.ec', clave: 'staff123' },
-  { etiqueta: 'Luis (staff)', correo: 'luis.vega@estud.usfq.edu.ec', clave: 'staff123' },
-  { etiqueta: 'Mía (staff)', correo: 'mia.salazar@estud.usfq.edu.ec', clave: 'staff123' },
-]
-
-export function Bienvenida({ usuarios, onEntrar }: { usuarios: Usuario[]; onEntrar: (u: Usuario) => void }) {
+export function Bienvenida({ onEntro }: { onEntro: () => void }) {
   const [hoja, setHoja] = useState<'entrar' | 'recuperar' | null>(null)
   return (
     <div className="bienvenida">
@@ -63,7 +55,7 @@ export function Bienvenida({ usuarios, onEntrar }: { usuarios: Usuario[]; onEntr
       </div>
       {hoja === 'entrar' && (
         <Hoja titulo="Iniciar sesión" onCerrar={() => setHoja(null)}>
-          {(cerrar) => <FormEntrar usuarios={usuarios} onEntrar={(u) => cerrar(() => onEntrar(u))} onOlvide={() => cerrar(() => setHoja('recuperar'))} />}
+          {(cerrar) => <FormEntrar onEntro={() => cerrar(onEntro)} onOlvide={() => cerrar(() => setHoja('recuperar'))} />}
         </Hoja>
       )}
       {hoja === 'recuperar' && (
@@ -75,23 +67,25 @@ export function Bienvenida({ usuarios, onEntrar }: { usuarios: Usuario[]; onEntr
   )
 }
 
-function FormEntrar({ usuarios, onEntrar, onOlvide }: { usuarios: Usuario[]; onEntrar: (u: Usuario) => void; onOlvide: () => void }) {
+function FormEntrar({ onEntro, onOlvide }: { onEntro: () => void; onOlvide: () => void }) {
   const [correo, setCorreo] = useState('')
   const [clave, setClave] = useState('')
   const [error, setError] = useState('')
   const [cargando, setCargando] = useState(false)
   const listo = correoValido(correo) && clave.length > 0
-  const entrar = () => {
+  const acceder = async () => {
     if (!listo || cargando) return
     setError(''); setCargando(true)
-    setTimeout(() => {
-      const u = autenticar(usuarios, correo, clave)
-      if (u) onEntrar(u)
-      else { setCargando(false); setError('Correo o contraseña incorrectos.') }
-    }, 600)
+    try {
+      await entrar(correo, clave)
+      onEntro()
+    } catch (e) {
+      setCargando(false)
+      setError(e instanceof Error ? e.message : 'No se pudo entrar. Intenta de nuevo.')
+    }
   }
   return (
-    <form className="formulario" onSubmit={(e) => { e.preventDefault(); entrar() }}>
+    <form className="formulario" onSubmit={(e) => { e.preventDefault(); void acceder() }}>
       {error && <Aviso tipo="error" icono="error">{error}</Aviso>}
       <Campo id="correo" etiqueta="Correo institucional" tipo="email" valor={correo} onCambiar={setCorreo} autoComplete="username" inputMode="email" />
       <CampoContrasena id="clave" etiqueta="Contraseña" valor={clave} onCambiar={setClave} />
@@ -100,14 +94,6 @@ function FormEntrar({ usuarios, onEntrar, onOlvide }: { usuarios: Usuario[]; onE
       </button>
       {!listo && !cargando && <p className="suave centrado">Escribe tu correo y tu contraseña para entrar.</p>}
       <button type="button" className="enlace" onClick={onOlvide}>¿Olvidaste tu contraseña?</button>
-      <div className="cuentas-ejemplo">
-        <span className="etiqueta">Cuentas de ejemplo del prototipo</span>
-        <div className="resumen envuelve">
-          {CUENTAS.map((c) => (
-            <button key={c.correo} type="button" className="chip presionable" onClick={() => { setCorreo(c.correo); setClave(c.clave); setError('') }}>{c.etiqueta}</button>
-          ))}
-        </div>
-      </div>
     </form>
   )
 }
@@ -115,21 +101,59 @@ function FormEntrar({ usuarios, onEntrar, onOlvide }: { usuarios: Usuario[]; onE
 function FormRecuperar({ onVolver }: { onVolver: () => void }) {
   const [correo, setCorreo] = useState('')
   const [enviado, setEnviado] = useState(false)
+  const [enviando, setEnviando] = useState(false)
+  const [error, setError] = useState('')
+  const enviar = async () => {
+    if (!correoValido(correo) || enviando) return
+    setEnviando(true); setError('')
+    try { await pedirRecuperacion(correo) } catch (e) {
+      // Por seguridad no se dice si el correo existe; solo se avisa si falló el envío en sí.
+      if (e instanceof Error && /Demasiados|conexión/i.test(e.message)) { setError(e.message); setEnviando(false); return }
+    }
+    setEnviando(false); setEnviado(true)
+  }
   if (enviado) {
     return (
       <div className="formulario">
         <Aviso tipo="exito" icono="exito">Si {correo.trim()} está registrado, le llegará un enlace para crear una contraseña nueva.</Aviso>
-        <p className="suave">En el prototipo no se envían correos. Mientras tanto, un administrador te la puede cambiar desde Equipo.</p>
+        <p className="suave">Revisa también la carpeta de spam. Si no te llega, un administrador te la puede cambiar desde Equipo.</p>
         <button className="boton secundario presionable" onClick={onVolver}>Volver a iniciar sesión</button>
       </div>
     )
   }
   return (
-    <form className="formulario" onSubmit={(e) => { e.preventDefault(); if (correoValido(correo)) setEnviado(true) }}>
+    <form className="formulario" onSubmit={(e) => { e.preventDefault(); void enviar() }}>
+      {error && <Aviso tipo="error" icono="error">{error}</Aviso>}
       <p className="suave">Escribe tu correo institucional y te mandamos un enlace para cambiar tu contraseña (R4).</p>
       <Campo id="correo-r" etiqueta="Correo institucional" tipo="email" valor={correo} onCambiar={setCorreo} autoComplete="username" inputMode="email" />
-      <button className="boton primario presionable" type="submit" disabled={!correoValido(correo)}>Enviar enlace</button>
+      <button className="boton primario presionable" type="submit" disabled={!correoValido(correo) || enviando}>{enviando ? 'Enviando…' : 'Enviar enlace'}</button>
       <button type="button" className="enlace" onClick={onVolver}>Volver</button>
     </form>
+  )
+}
+
+// H-18.c: se abre desde el enlace del correo de recuperación.
+export function NuevaContrasena({ onListo }: { onListo: () => void }) {
+  const [nueva, setNueva] = useState('')
+  const [repetida, setRepetida] = useState('')
+  const [error, setError] = useState('')
+  const [guardando, setGuardando] = useState(false)
+  const guardar = async () => {
+    const m = validarContrasena(nueva, repetida)
+    if (m) { setError(m); return }
+    setGuardando(true); setError('')
+    try { await ponerContrasena(nueva); window.history.replaceState(null, '', window.location.pathname); onListo() }
+    catch (e) { setGuardando(false); setError(e instanceof Error ? e.message : 'No se pudo guardar.') }
+  }
+  return (
+    <div className="bienvenida">
+      <div className="bienvenida-arriba"><Logo grande /><p className="bienvenida-frase">Crea tu contraseña nueva.</p></div>
+      <form className="formulario" onSubmit={(e) => { e.preventDefault(); void guardar() }}>
+        {error && <Aviso tipo="error" icono="error">{error}</Aviso>}
+        <CampoContrasena id="n-nueva" etiqueta="Contraseña nueva (mínimo 8 caracteres)" valor={nueva} onCambiar={setNueva} autocompletar="new-password" />
+        <CampoContrasena id="n-repetir" etiqueta="Repite la contraseña nueva" valor={repetida} onCambiar={setRepetida} autocompletar="new-password" />
+        <button className="boton primario presionable" type="submit" disabled={!nueva || !repetida || guardando}>{guardando ? 'Guardando…' : 'Guardar contraseña'}</button>
+      </form>
+    </div>
   )
 }

@@ -1,12 +1,14 @@
 import { useState } from 'react'
-import { cambiarContrasenaPropia, resumenDisponibilidad } from '../dominio/usuarios'
+import { resumenDisponibilidad, validarContrasena } from '../dominio/usuarios'
+import { cambiarMiContrasena } from '../datos/servicio'
 import { Hoja } from '../componentes/Hoja'
 import { escalon, useFueraDeVista } from '../componentes/movimiento'
-import { actualizarUsuario, Avatar, CampoContrasena, EncabezadoCompacto, Titulo, type Comun, type Tema } from './comunes'
+import { Avatar, CampoContrasena, EncabezadoCompacto, Titulo, type Comun, type Tema } from './comunes'
 
 export function Perfil({ c }: { c: Comun }) {
   const [ref, fuera] = useFueraDeVista<HTMLHeadingElement>()
   const [clave, setClave] = useState(false)
+  const [reiniciando, setReiniciando] = useState(false)
   const u = c.usuario
   return (
     <>
@@ -40,8 +42,22 @@ export function Perfil({ c }: { c: Comun }) {
         </div>
       </fieldset>
       <button className="boton secundario presionable entra" style={escalon(3)} onClick={() => setClave(true)}>Cambiar mi contraseña</button>
-      <button className="boton secundario presionable entra" style={escalon(4)} onClick={c.reiniciar}>Reiniciar datos de ejemplo</button>
+      {u.perfil === 'admin' && import.meta.env.VITE_MODO_DEMO === '1' && (
+        <button className="boton secundario presionable entra" style={escalon(4)} onClick={() => setReiniciando(true)}>Reiniciar datos de ejemplo</button>
+      )}
       <button className="boton peligro presionable entra" style={escalon(5)} onClick={c.salir}>Cerrar sesión</button>
+      {reiniciando && (
+        <Hoja titulo="¿Reiniciar los datos de ejemplo?" onCerrar={() => setReiniciando(false)}>
+          {(cerrar) => (
+            <div className="confirmacion">
+              <p>Las tareas que no están completadas se ocultan y se cargan tareas de ejemplo nuevas. Las completadas se conservan.</p>
+              <p className="suave">Es solo para la demostración. No lo uses durante el evento.</p>
+              <button className="boton peligro presionable" disabled={!c.conectado} onClick={() => cerrar(c.reiniciar)}>Sí, reiniciar</button>
+              <button className="boton secundario presionable" onClick={() => cerrar()}>Cancelar</button>
+            </div>
+          )}
+        </Hoja>
+      )}
       {clave && (
         <Hoja titulo="Cambiar mi contraseña" onCerrar={() => setClave(false)}>
           {(cerrar) => <FormContrasenaPropia c={c} onListo={() => cerrar(() => c.avisar('Contraseña cambiada.'))} />}
@@ -56,18 +72,25 @@ function FormContrasenaPropia({ c, onListo }: { c: Comun; onListo: () => void })
   const [nueva, setNueva] = useState('')
   const [repetida, setRepetida] = useState('')
   const [error, setError] = useState('')
-  const guardar = () => {
-    const r = cambiarContrasenaPropia(c.usuario, actual, nueva, repetida)
-    if (!r.ok) { setError(r.motivo); return }
-    actualizarUsuario(c, r.usuario)
-    onListo()
+  const [guardando, setGuardando] = useState(false)
+  const guardar = async () => {
+    const m = validarContrasena(nueva, repetida)
+    if (m) { setError(m); return }
+    setGuardando(true); setError('')
+    try {
+      await cambiarMiContrasena(c.usuario.correo, actual, nueva)
+      onListo()
+    } catch (e) {
+      setGuardando(false)
+      setError(e instanceof Error ? e.message : 'No se pudo cambiar la contraseña.')
+    }
   }
   return (
-    <form className="formulario" onSubmit={(e) => { e.preventDefault(); guardar() }}>
+    <form className="formulario" onSubmit={(e) => { e.preventDefault(); void guardar() }}>
       <CampoContrasena id="c-actual" etiqueta="Contraseña actual" valor={actual} onCambiar={setActual} />
       <CampoContrasena id="c-nueva" etiqueta="Contraseña nueva (mínimo 8 caracteres)" valor={nueva} onCambiar={setNueva} autocompletar="new-password" />
       <CampoContrasena id="c-repetir" etiqueta="Repite la contraseña nueva" valor={repetida} onCambiar={setRepetida} autocompletar="new-password" error={error} />
-      <button className="boton primario presionable" type="submit" disabled={!actual || !nueva || !repetida || !c.conectado}>Guardar contraseña</button>
+      <button className="boton primario presionable" type="submit" disabled={!actual || !nueva || !repetida || !c.conectado || guardando}>Guardar contraseña</button>
       {!c.conectado && <p className="suave">Sin conexión: no se puede guardar.</p>}
     </form>
   )

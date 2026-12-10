@@ -2,23 +2,23 @@
 
 ## // Qué prueban
 
-`rls.sql` carga `supabase/schema.sql` en un PostgreSQL local, simula `auth.uid()` y los roles de Supabase, y comprueba con cuentas distintas quién ve y modifica qué. Cada prueba lleva el id de la regla del PRD que cubre.
+`rls-supabase.sql` corre en el Supabase real con las cuentas de ejemplo y simula a cada persona (Ana, Luis, Pablo, Carla, el master). Comprueba quién ve y modifica qué, y que las reglas R11, R12, R13, R14 y R24 las hace cumplir la base de datos. Cada línea del resultado lleva el id de la regla.
 
-Esto **no** es Supabase real: no prueba Auth, ni PostgREST, ni las claves. Prueba las políticas y las funciones del esquema.
+`rls-real.mjs` hace lo mismo desde Node con la clave pública, igual que lo haría alguien desde el navegador (incluye Auth y PostgREST).
 
 ## // Cómo correrlas
 
-Hace falta PostgreSQL 16. Desde la raíz del repositorio:
+Con `rls-supabase.sql`: pegarlo en el editor SQL de Supabase y ejecutarlo. Termina con un error a propósito, `RESULTADOS: ...`, y ese error deshace todo lo que probó. Las líneas que dicen `FALLO` son problemas.
+
+Con `rls-real.mjs`, desde la raíz del repositorio, con `.env.local` lleno y las variables `PASS_STAFF`, `PASS_ADMIN` y `PASS_MASTER` con las contraseñas de ejemplo (en Git Bash: `export PASS_STAFF=...`):
 
 ```
-pg_ctl -D /tmp/pgprueba initdb
-pg_ctl -D /tmp/pgprueba -o "-p 5544" start
-psql -p 5544 -d postgres -c "create database prueba"
-psql -p 5544 -d prueba -f supabase/pruebas/rls.sql
+node --env-file=.env.local supabase/pruebas/rls-real.mjs
 ```
 
-Al final debe decir `TODAS LAS PRUEBAS DE RLS PASARON`. Si una regla falla, el script se detiene con un error que empieza con `FALLO:` y dice cuál.
+Al final debe decir `TODAS LAS PRUEBAS PASARON`. Solo suelta los candados que toma; no reinicia los datos.
 
-## // Qué se comprobó que las pruebas detectan
+## // Qué se comprobó de verdad
 
-El 2 de diciembre se rompió el esquema a propósito de 10 maneras y se comprobó que las pruebas fallan en cada una (tareas visibles para todos, administrador que edita en ejecución, cualquiera que cambia perfiles, sin límite de una tarea en ejecución, dos personas que marcan la misma tarea, vencida que se puede marcar, finalizar con pasos sin marcar, urgente siempre abierta, teléfonos de todos, sin candado de edición). No se guardaron esos esquemas rotos en el repositorio.
+- El 10 de diciembre de 2026 se corrió `rls-supabase.sql` en el Supabase real: todas las líneas dieron el resultado esperado.
+- `rls-real.mjs` **no se pudo correr** ese día: el contenedor donde trabajó la IA no tiene permiso de red hacia `*.supabase.co`. Hay que correrlo en la computadora de Justin.

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { alCambiarEnOtraPestana, datosIniciales, guardarDatos, guardarSesion, leerDatos, leerSesion, type Datos } from './datos/almacen'
-import type { Usuario } from './dominio/usuarios'
+import type { Session } from '@supabase/supabase-js'
+import { supabase, configurado } from './datos/cliente'
+import * as servicio from './datos/servicio'
+import type { Datos } from './datos/servicio'
 import { AvisoSuperior, type AvisoFlotante } from './componentes/AvisoSuperior'
 import { ms } from './componentes/movimiento'
 import type { Comun, Tema } from './pantallas/comunes'
-import { Arranque, Bienvenida, Cargando } from './pantallas/Entrada'
+import { Arranque, Bienvenida, Cargando, NuevaContrasena } from './pantallas/Entrada'
 import { VistaStaff } from './pantallas/Staff'
 import { VistaAdmin } from './pantallas/Admin'
 
@@ -33,83 +35,133 @@ function useConexion() {
   return en
 }
 
-// R13: suelta las tareas que este administrador dejó «en edición» (pestaña cerrada a medias).
-const soltarEdiciones = (d: Datos, id: string): Datos =>
-  d.tareas.some((t) => t.enEdicionPor === id)
-    ? { ...d, tareas: d.tareas.map((t) => (t.enEdicionPor === id ? { ...t, enEdicionPor: null } : t)) }
-    : d
-
 export function App() {
-  const [datos, setDatos] = useState<Datos>(leerDatos)
-  const [sesion, setSesion] = useState<string | null>(leerSesion)
+  const [sesion, setSesion] = useState<Session | null>(null)
+  const [listoSesion, setListoSesion] = useState(false)
+  const [recuperando, setRecuperando] = useState(false)
+  const [datos, setDatos] = useState<Datos | null>(null)
   const [tema, setTema] = useState<Tema>(leerTema)
-  const [fase, setFase] = useState<Fase>(() => (leerSesion() ? 'app' : 'arranque'))
+  const [fase, setFase] = useState<Fase>('arranque')
   const [aviso, setAviso] = useState<AvisoFlotante | null>(null)
+  const [errorCarga, setErrorCarga] = useState('')
   const ahora = useAhora()
   const conectado = useConexion()
-  const usuario = datos.usuarios.find((u) => u.id === sesion && u.activo) ?? null
+  const idSesion = sesion?.user.id ?? null
+  const usuario = datos?.usuarios.find((u) => u.id === idSesion && u.activo) ?? null
+
+  const avisar = useCallback((texto: string, tipo: AvisoFlotante['tipo'] = 'exito') => setAviso({ id: Date.now(), texto, tipo }), [])
+  const quitarAviso = useCallback(() => setAviso(null), [])
+
+  // Sesión real de Supabase Auth (H-18.a): sigue abierta al volver a entrar a la app.
+  useEffect(() => {
+    if (!configurado) { setListoSesion(true); return }
+    void supabase.auth.getSession().then(({ data }) => { setSesion(data.session); setListoSesion(true) })
+    const { data } = supabase.auth.onAuthStateChange((evento, s) => {
+      setSesion(s)
+      if (evento === 'PASSWORD_RECOVERY') setRecuperando(true)
+    })
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  const recargar = useCallback(async () => {
+    try {
+      setDatos(await servicio.cargarTodo(Date.now()))
+      setErrorCarga('')
+    } catch (e) {
+      setErrorCarga(e instanceof Error ? e.message : 'No se pudieron cargar los datos.')
+    }
+  }, [])
+
+  // Carga inicial al tener sesión, y en vivo después (H-17.a, H-17.b).
+  useEffect(() => {
+    if (!idSesion) { setDatos(null); setErrorCarga(''); return }
+    void recargar()
+    const parar = servicio.escucharCambios(() => void recargar())
+    const volver = () => { if (document.visibilityState === 'visible') void recargar() }
+    document.addEventListener('visibilitychange', volver)
+    window.addEventListener('online', volver)
+    return () => { parar(); document.removeEventListener('visibilitychange', volver); window.removeEventListener('online', volver) }
+  }, [idSesion, recargar])
 
   // Pantalla de arranque con el logo (§7.16). Con movimiento reducido pasa directo.
   useEffect(() => {
-    if (fase !== 'arranque') return
-    const id = setTimeout(() => setFase('bienvenida'), ms('--duracion-hoja') * 3)
+    if (fase !== 'arranque' || !listoSesion) return
+    const id = setTimeout(() => setFase(sesion ? 'cargando' : 'bienvenida'), ms('--duracion-hoja') * 3)
     return () => clearTimeout(id)
-  }, [fase])
-  useEffect(() => alCambiarEnOtraPestana(setDatos), [])
+  }, [fase, listoSesion, sesion])
+  useEffect(() => {
+    if (fase === 'cargando' && usuario) setFase('app')
+  }, [fase, usuario])
   useEffect(() => {
     if (tema === 'auto') document.documentElement.removeAttribute('data-tema')
     else document.documentElement.setAttribute('data-tema', tema)
     try { localStorage.setItem('i2h-tema', tema) } catch { /* ignorar */ }
   }, [tema])
-  // Si eliminan al usuario desde otra pestaña, se cierra su sesión.
+
+  // H-18.b: si la cuenta se desactivó, se cierra la sesión con un mensaje.
   useEffect(() => {
-    if (sesion && !usuario) { guardarSesion(null); setSesion(null); setFase('bienvenida') }
-  }, [sesion, usuario])
-  // Al cerrar la pestaña, suelta lo que estaba editando (R13).
+    if (idSesion && datos && datos.usuarios.length > 0 && !usuario) {
+      void servicio.salir()
+      avisar('Tu cuenta ya no está activa. Habla con un administrador.', 'error')
+      setFase('bienvenida')
+    }
+  }, [idSesion, datos, usuario, avisar])
+  // Sin permiso para ver ningún perfil: la cuenta existe en Auth pero no tiene perfil.
   useEffect(() => {
-    if (!sesion) return
-    const f = () => guardarDatos(soltarEdiciones(leerDatos(), sesion))
+    if (idSesion && datos && datos.usuarios.length === 0 && !errorCarga && fase === 'cargando') {
+      const id = setTimeout(() => { void servicio.salir(); avisar('Tu cuenta no tiene perfil. Habla con un administrador.', 'error'); setFase('bienvenida') }, 4000)
+      return () => clearTimeout(id)
+    }
+  }, [idSesion, datos, errorCarga, fase, avisar])
+
+  // R13: suelta lo que este administrador dejó «en edición» al cerrar la pestaña.
+  useEffect(() => {
+    if (!idSesion || usuario?.perfil !== 'admin') return
+    const f = () => void servicio.soltarMisEdiciones()
     window.addEventListener('pagehide', f)
     return () => window.removeEventListener('pagehide', f)
-  }, [sesion])
+  }, [idSesion, usuario?.perfil])
 
-  const cambiar = useCallback((f: (d: Datos) => Datos) => {
-    setDatos((d) => {
-      const nuevo = f(d)
-      if (nuevo !== d) guardarDatos(nuevo)
-      return nuevo
-    })
-  }, [])
-  const avisar = useCallback((texto: string, tipo: AvisoFlotante['tipo'] = 'exito') => setAviso({ id: Date.now(), texto, tipo }), [])
-  const quitarAviso = useCallback(() => setAviso(null), [])
-  const entrar = (u: Usuario) => {
-    cambiar((d) => soltarEdiciones(d, u.id))
-    guardarSesion(u.id); setSesion(u.id); setFase('cargando')
-    setTimeout(() => setFase('app'), 450)
-  }
-  const salir = useCallback(() => {
-    if (sesion) cambiar((d) => soltarEdiciones(d, sesion))
-    guardarSesion(null); setSesion(null); setFase('bienvenida')
-  }, [cambiar, sesion])
-  const reiniciar = useCallback(() => {
-    const d = datosIniciales(Date.now())
-    guardarDatos(d); setDatos(d)
-    avisar('Datos de ejemplo reiniciados.')
-  }, [avisar])
+  const cambiar = useCallback((f: (d: Datos) => Datos) => setDatos((d) => (d ? f(d) : d)), [])
+  const salir = useCallback(async () => {
+    if (usuario?.perfil === 'admin') await servicio.soltarMisEdiciones()
+    await servicio.salir()
+    setSesion(null); setDatos(null); setErrorCarga(''); setFase('bienvenida')
+  }, [usuario?.perfil])
+  const reiniciar = useCallback(async () => {
+    try { await servicio.reiniciarDemo(); await recargar(); avisar('Datos de ejemplo reiniciados.') }
+    catch (e) { avisar(e instanceof Error ? e.message : 'No se pudo reiniciar.', 'error') }
+  }, [avisar, recargar])
+  const alEntrar = useCallback(() => setFase('cargando'), [])
 
-  const comun = useMemo<Comun | null>(() => usuario && ({
-    datos, ahora, conectado, usuario, tema, setTema, salir, reiniciar, avisar, cambiar,
-  }), [datos, ahora, conectado, usuario, tema, salir, reiniciar, avisar, cambiar])
+  const comun = useMemo<Comun | null>(() => usuario && datos && ({
+    datos, ahora, conectado, usuario, tema, setTema, salir: () => void salir(), reiniciar: () => void reiniciar(), avisar, cambiar, recargar,
+  }), [datos, ahora, conectado, usuario, tema, salir, reiniciar, avisar, cambiar, recargar])
 
   let pantalla: ReactNode
-  if (fase === 'arranque') pantalla = <Arranque />
-  else if (fase === 'bienvenida' || !comun) pantalla = <Bienvenida usuarios={datos.usuarios} onEntrar={entrar} />
-  else if (fase === 'cargando') pantalla = <Cargando nombre={comun.usuario.nombre} />
+  if (!configurado) {
+    pantalla = <div className="arranque"><p>Falta configurar la conexión con el servidor (VITE_SUPABASE_URL y VITE_SUPABASE_PUBLISHABLE_KEY).</p></div>
+  } else if (recuperando && sesion) {
+    pantalla = <NuevaContrasena onListo={() => { setRecuperando(false); avisar('Contraseña cambiada.') }} />
+  } else if (fase === 'arranque' || !listoSesion) pantalla = <Arranque />
+  else if (sesion && errorCarga && !datos) pantalla = <ErrorDeCarga texto={errorCarga} onReintentar={() => void recargar()} onSalir={() => void salir()} />
+  else if (fase === 'bienvenida' || !sesion) pantalla = <Bienvenida onEntro={alEntrar} />
+  else if (fase === 'cargando' || !comun) pantalla = <Cargando nombre={usuario?.nombre ?? ''} />
   else pantalla = comun.usuario.perfil === 'staff' ? <VistaStaff c={comun} /> : <VistaAdmin c={comun} />
   return (
     <>
       {pantalla}
       {aviso && <AvisoSuperior aviso={aviso} onIr={quitarAviso} />}
     </>
+  )
+}
+
+function ErrorDeCarga({ texto, onReintentar, onSalir }: { texto: string; onReintentar: () => void; onSalir: () => void }) {
+  return (
+    <div className="arranque" role="alert">
+      <p>{texto}</p>
+      <button className="boton primario presionable" onClick={onReintentar}>Reintentar</button>
+      <button className="boton secundario presionable" onClick={onSalir}>Cerrar sesión</button>
+    </div>
   )
 }

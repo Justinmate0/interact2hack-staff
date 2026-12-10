@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import {
-  estadoDe, esPorVencer, finalizar, marcarPaso, puedeFinalizar, puedeMarcar, tareasVisiblesAlStaff, textoRestante, type Tarea,
+  estadoDe, esPorVencer, marcarPaso, puedeFinalizar, puedeMarcar, tareasVisiblesAlStaff, textoRestante, type Tarea,
 } from '../dominio/tareas'
 import { Insignia, Marca, TarjetaTarea, formatoHora } from '../componentes/Basicos'
 import { IconoCirculo } from '../componentes/iconos'
 import { Hoja } from '../componentes/Hoja'
 import { escalon, ms, useFueraDeVista } from '../componentes/movimiento'
-import { actualizarTarea, AvisosSuperiores, Avatar, EncabezadoCompacto, EstadoVacio, nombreDe, PorConfirmar, Titulo, type Comun } from './comunes'
+import { accion, reflejarTarea, AvisosSuperiores, Avatar, EncabezadoCompacto, EstadoVacio, nombreDe, PorConfirmar, Titulo, type Comun } from './comunes'
+import * as servicio from '../datos/servicio'
 import { Marco, PantallaPush } from './Marco'
 import { Perfil } from './Perfil'
 
@@ -109,6 +110,7 @@ function Historial({ c, historial, onAbrir }: { c: Comun; historial: Tarea[]; on
 
 function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volver: (finalizada?: string) => void; textoVolver: string }) {
   const [confirmar, setConfirmar] = useState(false)
+  const [obs, setObs] = useState(t.observaciones) // se edita aquí para que un cambio en vivo no pise lo que escribes
   const tareas = c.datos.tareas
   const e = estadoDe(t, c.ahora)
   const permiso = puedeMarcar(t, tareas, c.usuario.id, c.ahora)
@@ -161,7 +163,11 @@ function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volve
             {t.pasos.map((p, i) => (
               <label key={i} className={`paso ${bloqueado || e === 'completada' ? 'off' : ''} ${p.hecho ? 'hecho' : ''}`}>
                 <input type="checkbox" checked={p.hecho} disabled={bloqueado || e === 'completada'}
-                  onChange={() => actualizarTarea(c, marcarPaso(t, i, c.usuario.id))} />
+                  onChange={() => {
+                    const paso = t.pasos[i]
+                    reflejarTarea(c, marcarPaso(t, i, c.usuario.id))
+                    if (paso.id) void accion(c, servicio.marcarPaso(paso.id, !paso.hecho))
+                  }} />
                 <span className="casilla" aria-hidden="true">
                   {p.hecho && <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path className="visto" d="M2.5 7.4l3 3 6-6.4" /></svg>}
                 </span>
@@ -174,9 +180,10 @@ function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volve
         {e !== 'completada' && (
           <div className="entra" style={escalon(2)}>
             <label htmlFor="obs">Observaciones (opcional)</label>
-            <textarea id="obs" rows={3} value={t.observaciones} disabled={e === 'vencida' || !c.conectado}
+            <textarea id="obs" rows={3} value={obs} disabled={e === 'vencida' || !c.conectado || (!!t.ejecutaPor && t.ejecutaPor !== c.usuario.id)} maxLength={2000}
               placeholder="Algo que el administrador deba saber"
-              onChange={(ev) => actualizarTarea(c, { ...t, observaciones: ev.target.value })} />
+              onChange={(ev) => setObs(ev.target.value)}
+              onBlur={() => { if (obs !== t.observaciones) void accion(c, servicio.guardarObservaciones(t.id, obs)) }} />
             <p className="suave ayuda">El administrador la ve en el tablero.</p>
           </div>
         )}
@@ -198,9 +205,9 @@ function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volve
               <p>Una tarea completada ya no se puede reabrir.</p>
               <PorConfirmar id="S-16" />
               <button className="boton primario presionable" onClick={() => cerrar(() => {
-                actualizarTarea(c, finalizar(t, c.usuario.id))
-                c.avisar('Tarea finalizada. ¡Buen trabajo!')
-                setTimeout(() => volver(t.id), 700)
+                void accion(c, servicio.finalizarTarea(t.id, obs), 'Tarea finalizada. ¡Buen trabajo!').then((hecho) => {
+                  if (hecho) setTimeout(() => volver(t.id), 700)
+                })
               })}>Sí, finalizar</button>
               <button className="boton secundario presionable" onClick={() => cerrar()}>Cancelar</button>
             </div>

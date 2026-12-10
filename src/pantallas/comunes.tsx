@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode, type RefObject } from 'react'
 import { esPorVencer, textoRestante, type Tarea } from '../dominio/tareas'
 import type { Usuario } from '../dominio/usuarios'
-import type { Datos } from '../datos/almacen'
+import type { Datos } from '../datos/servicio'
 import type { AvisoFlotante } from '../componentes/AvisoSuperior'
 import { Aviso } from '../componentes/Basicos'
 
@@ -17,13 +17,26 @@ export interface Comun {
   salir: () => void
   reiniciar: () => void
   avisar: (texto: string, tipo?: AvisoFlotante['tipo']) => void
-  cambiar: (f: (d: Datos) => Datos) => void
+  cambiar: (f: (d: Datos) => Datos) => void // solo en pantalla (optimista); lo que vale es lo que guarda el servicio
+  recargar: () => Promise<void>
+}
+
+// Ejecuta una acción del servicio. Si el servidor la rechaza, avisa el motivo y vuelve a mostrar los datos reales (H-17.c).
+export async function accion(c: Comun, trabajo: Promise<unknown>, exito?: string): Promise<boolean> {
+  try {
+    await trabajo
+    await c.recargar()
+    if (exito) c.avisar(exito)
+    return true
+  } catch (e) {
+    c.avisar(e instanceof Error ? e.message : 'No se pudo completar la acción.', 'error')
+    await c.recargar()
+    return false
+  }
 }
 
 export const iniciales = (nombre: string) => nombre.split(' ').filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase()
 export const nombreDe = (c: Comun, id: string | null | undefined) => c.datos.usuarios.find((u) => u.id === id)?.nombre
-export const actualizarTarea = (c: Comun, t: Tarea) => c.cambiar((d) => ({ ...d, tareas: d.tareas.map((x) => (x.id === t.id ? t : x)) }))
-export const actualizarUsuario = (c: Comun, u: Usuario) => c.cambiar((d) => ({ ...d, usuarios: d.usuarios.map((x) => (x.id === u.id ? u : x)) }))
 
 export function Logo({ grande = false }: { grande?: boolean }) {
   return <span className={`logo ${grande ? 'logo-grande' : ''}`}>Interact<b>2</b>Hack</span>
@@ -133,3 +146,6 @@ export function Campo({ id, etiqueta, valor, onCambiar, error, tipo = 'text', ay
     </div>
   )
 }
+
+// Refleja un cambio en pantalla al instante (optimista). Lo que vale lo decide el servidor al recargar.
+export const reflejarTarea = (c: Comun, t: Tarea) => c.cambiar((d) => ({ ...d, tareas: d.tareas.map((x) => (x.id === t.id ? t : x)) }))
