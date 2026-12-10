@@ -47,6 +47,7 @@ create table tareas (
   completada_por uuid references perfiles (id),                       -- R14, R16
   indicaciones text not null default '' check (length(indicaciones) <= 1000), -- R7, N-16: indicación extra del administrador
   reabierta_veces int not null default 0 check (reabierta_veces >= 0),          -- R30, S-28
+  completada_antes_por uuid references perfiles (id),                 -- S-28: quién la había completado antes de reabrirla
   observaciones text not null default '',                             -- R15
   eliminada boolean not null default false,                           -- S-06: se oculta, no se pierde
   en_edicion_por uuid references perfiles (id),                       -- R13
@@ -348,6 +349,7 @@ language plpgsql security definer set search_path = public as $$
 declare
   v_tarea tareas%rowtype;
   v_uid uuid := auth.uid();
+  v_empezada boolean;
 begin
   perform pg_advisory_xact_lock(hashtext(coalesce(v_uid::text, ''))); -- R11: una sola tarea en ejecución por persona
   select t.* into v_tarea from tareas t join pasos p on p.tarea_id = t.id where p.id = p_paso and not p.quitado for update of t;
@@ -357,16 +359,24 @@ begin
   if v_tarea.completada_por is not null then
     raise exception 'La tarea ya está completada.' using errcode = 'P0001';
   end if;
+  v_empezada := v_tarea.ejecuta_por is not null and exists (select 1 from pasos where tarea_id = v_tarea.id and hecho and not quitado);
   -- N-17, S-27: pasada la hora solo sigue quien ya la había empezado (atrasada).
-  if v_tarea.vence <= now() and not (
-       v_tarea.ejecuta_por = v_uid and exists (select 1 from pasos where tarea_id = v_tarea.id and hecho and not quitado)) then
-    if v_tarea.ejecuta_por is not null and exists (select 1 from pasos where tarea_id = v_tarea.id and hecho and not quitado) then
+  if v_tarea.vence <= now() then
+    if not v_empezada then
+      raise exception 'La tarea venció. Un administrador debe cambiarle la fecha.' using errcode = 'P0001';
+    end if;
+    if v_tarea.ejecuta_por <> v_uid then
       raise exception 'Está atrasada: solo la puede terminar quien la empezó.' using errcode = 'P0001';
     end if;
-    raise exception 'La tarea venció. Un administrador debe cambiarle la fecha.' using errcode = 'P0001';
+    if v_tarea.en_edicion_por is not null and v_tarea.en_edicion_desde > now() - interval '10 minutes' then
+      raise exception 'Un administrador le está cambiando la fecha. Espera un momento.' using errcode = 'P0001';
+    end if;
+    if not p_hecho and (select count(*) from pasos where tarea_id = v_tarea.id and hecho and not quitado) <= 1
+       and exists (select 1 from pasos where id = p_paso and hecho) then
+      raise exception 'En una atrasada no puedes desmarcar el último paso: ya no la podrías terminar.' using errcode = 'P0001';
+    end if;
   end if;
-  if v_tarea.ejecuta_por is not null and v_tarea.ejecuta_por <> v_uid
-     and exists (select 1 from pasos where tarea_id = v_tarea.id and hecho and not quitado) then
+  if v_empezada and v_tarea.ejecuta_por <> v_uid then
     raise exception 'Otra persona la está ejecutando.' using errcode = 'P0001';
   end if;
   if exists (
@@ -395,8 +405,10 @@ begin
     raise exception 'No tienes acceso a esta tarea.' using errcode = '42501';
   end if;
   if v_tarea.completada_por is not null then raise exception 'La tarea ya está completada.' using errcode = 'P0001'; end if;
-  if v_tarea.vence <= now() and not (
-       v_tarea.ejecuta_por = auth.uid() and exists (select 1 from pasos where tarea_id = p_tarea and hecho and not quitado)) then
+  if v_tarea.vence <= now() and v_tarea.ejecuta_por is distinct from auth.uid() then
+    if v_tarea.ejecuta_por is not null then
+      raise exception 'Está atrasada: solo la puede terminar quien la empezó.' using errcode = 'P0001';
+    end if;
     raise exception 'La tarea venció. Un administrador debe cambiarle la fecha.' using errcode = 'P0001';
   end if;
   if v_tarea.ejecuta_por is not null and v_tarea.ejecuta_por <> auth.uid() then
@@ -420,6 +432,9 @@ begin
     raise exception 'La tarea ya está completada.' using errcode = 'P0001';
   end if;
   if v_tarea.vence <= now() and v_tarea.ejecuta_por is distinct from v_uid then -- N-17: la atrasada la termina quien la empezó
+    if v_tarea.ejecuta_por is not null then
+      raise exception 'Está atrasada: solo la puede terminar quien la empezó.' using errcode = 'P0001';
+    end if;
     raise exception 'La tarea venció. Un administrador debe cambiarle la fecha.' using errcode = 'P0001';
   end if;
   if v_tarea.ejecuta_por is distinct from v_uid then
@@ -437,7 +452,7 @@ create function reabrir_tarea(p_tarea uuid, p_vence timestamptz, p_aclaracion te
 language plpgsql security definer set search_path = public as $$
 declare
   v_tarea tareas%rowtype;
-  v_a text := trim(coalesce(p_aclaracion, ''));
+  v_a text := btrim(coalesce(p_aclaracion, ''), E' \t\r\n');
   v_ind text;
 begin
   if not es_admin() then raise exception 'Solo un administrador puede reabrir tareas.' using errcode = '42501'; end if;
@@ -448,13 +463,17 @@ begin
   v_ind := case when v_a = '' then v_tarea.indicaciones
                 when v_tarea.indicaciones = '' then 'Aclaración: ' || v_a
                 else v_tarea.indicaciones || E'\n\n' || 'Aclaración: ' || v_a end;
-  if length(v_ind) > 1000 then
+  if char_length(v_ind) > 1000 then
     raise exception 'Las indicaciones con la aclaración pasan de 1000 caracteres.' using errcode = 'P0001';
   end if;
-  update tareas set completada_por = null, ejecuta_por = null, vence = p_vence, indicaciones = v_ind,
-         reabierta_veces = reabierta_veces + 1, en_edicion_por = null, en_edicion_desde = null
+  update tareas set completada_antes_por = completada_por, completada_por = null, ejecuta_por = null, vence = p_vence,
+         indicaciones = v_ind, reabierta_veces = reabierta_veces + 1, en_edicion_por = null, en_edicion_desde = null
    where id = p_tarea;
   update pasos set hecho = false where tarea_id = p_tarea and not quitado;
+  -- C-08, S-24: un responsable desactivado no vuelve a una tarea abierta. Se marca como quitado, no se borra.
+  update tarea_responsables r set quitado = true
+   where r.tarea_id = p_tarea and not r.quitado
+     and exists (select 1 from perfiles u where u.id = r.usuario_id and not u.activo);
 end $$;
 
 -- ---------------------------------------------------------------------------------------------
