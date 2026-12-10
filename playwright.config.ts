@@ -15,6 +15,8 @@ export default defineConfig({
     ...devices['Desktop Chrome'],
     viewport: { width: 390, height: 844 },
     trace: 'off',
+    // Spec 17: el service worker no deja que page.route vea las llamadas; solo lo permiten las pruebas de la app instalada.
+    serviceWorkers: 'block',
   },
   webServer: {
     // Puerto propio y sin reutilizar: nunca se prueba contra un `vite preview` abierto con datos reales.
