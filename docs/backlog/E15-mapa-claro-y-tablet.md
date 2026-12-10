@@ -8,7 +8,7 @@ Como administrador, quiero saber qué significa cada color del mapa y ver de un 
 
 - **H-41.a** DADO el mapa 3D, ENTONCES debajo hay una leyenda «Qué significa cada color» con cada color, su icono y su nombre (Vencida, Por vencer o atrasada, En ejecución, Pendiente, Sin asignar, Todo completado).
 - **H-41.b** DADO el mapa 3D, ENTONCES debajo hay una lista «Lugares», ordenada del más urgente al menos urgente, con el estado más urgente en texto («1 vencida»), el nombre y las tareas activas.
-- **H-41.c** DADO un lugar ubicado en esa lista, CUANDO lo toco, ENTONCES el mapa vuela hasta él, lo resalta y abre sus tareas. Si no está ubicado, la fila ofrece «Ubicar».
+- **H-41.c** DADO un lugar de esa lista, CUANDO toco la fila, ENTONCES se abren sus tareas; CUANDO toco «Ver», ENTONCES el mapa vuela hasta su marcador y lo resalta. Si no está ubicado, en vez de «Ver» la fila ofrece «Ubicar».
 - **H-41.d** Un marcador con el foco o resaltado queda encima de los demás y su nombre largo se lee en dos líneas en vez de cortarse.
 
 ## // H-42 · La vista «Lista» habla con palabras
