@@ -4,7 +4,7 @@ import type { Estado } from '../dominio/tareas'
 const p = { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', 'aria-hidden': true } as const
 
 export type Icono = Estado | 'porVencer' | 'sinConexion' | 'atencion' | 'urgente' | 'sinResponsables' | 'exito' | 'error'
-  | 'misTareas' | 'historial' | 'perfil' | 'tablero' | 'equipo' | 'crear' | 'cerrar' | 'plegar' | 'cargando' | 'mapa' | 'enEdicion' | 'atrasada' | 'reabierta' | 'desactivado'
+  | 'misTareas' | 'historial' | 'perfil' | 'tablero' | 'equipo' | 'crear' | 'cerrar' | 'plegar' | 'cargando' | 'mapa' | 'enEdicion' | 'atrasada' | 'reabierta' | 'desactivado' | 'ayuda'
 
 // Spec 10 (H-34): los destinos de la barra tienen un dibujo propio dentro del aro y una versión
 // rellena para el destino activo: el aro se llena con el color del texto y el dibujo toma `--fondo-icono`.
@@ -47,6 +47,7 @@ export function IconoCirculo({ tipo, clase, relleno = false }: { tipo: Icono; cl
     case 'atrasada': return <svg {...q}>{aro}<path d="M8 4.6V8l2.4 1.6" /><circle cx="8" cy="8" r="0.6" fill="currentColor" stroke="none" /></svg>
     case 'desactivado': return <svg {...q}>{aro}<path d="M6.6 5.6v4.8M9.4 5.6v4.8" /></svg>
     case 'reabierta': return <svg {...q}>{aro}<path d="M5.4 9.6A3 3 0 1 0 5.6 6.2" /><path d="M5.2 4.4v2.1h2.1" /></svg>
+    case 'ayuda': return <svg {...q}>{aro}<path d="M6.3 6.3a1.8 1.8 0 1 1 2.4 1.7c-.4.2-.7.5-.7 1v.4" /><path d="M8 11.2v.1" /></svg>
     case 'enEdicion': return <svg {...q}>{aro}<path d="M5 8h6" /></svg>
     case 'cargando': return <svg {...q} className={`girando ${clase ?? ''}`}><path d="M8 1.4a6.6 6.6 0 1 1-6.6 6.6" /></svg>
   }

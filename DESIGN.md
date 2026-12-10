@@ -1,6 +1,6 @@
 # DESIGN.md · Staff Interact2Hack
 
-Sistema de diseño **«Claro y directo»**, versión 1.7 (10 de diciembre de 2026). Es el de la herramienta de organización del staff del Interact2Hack, con la identidad visual del evento (morado, lima y negro). Viene en dos temas: **claro** (el de siempre, con bloques negros y lima para que se sienta del evento) y **oscuro** (negro de fondo, morado y lima neón).
+Sistema de diseño **«Claro y directo»**, versión 1.8 (10 de diciembre de 2026). Es el de la herramienta de organización del staff del Interact2Hack, con la identidad visual del evento (morado, lima y negro). Viene en dos temas: **claro** (el de siempre, con bloques negros y lima para que se sienta del evento) y **oscuro** (negro de fondo, morado y lima neón).
 
 Este archivo es la fuente de verdad de cómo se **ve** y se **siente** la herramienta. No define funcionalidad (eso lo dice el PRD, `docs/prd/PRD.md`). Cuando una tarea toque la interfaz, el agente lee este archivo antes de escribir código.
 
@@ -413,6 +413,22 @@ Equipo separa «Staff» y «Administradores»; cada persona es una tarjeta tocab
 
 **Avatar con foto (v1.5).** Si la persona tiene foto, el avatar es la imagen recortada al mismo tamaño y forma (`object-fit: cover`); si no tiene o no carga, las iniciales de siempre. La foto es decorativa (`alt=""`): el nombre siempre va escrito al lado.
 
+### 7.22 Orientación: qué me toca y qué falta (v1.8, spec 11)
+
+La app propone la siguiente acción en vez de solo listar (S-32). Todo lleva icono y texto, y entra con la subida de siempre (`--subida`, `--duracion-hoja`, `--curva`).
+
+**Tarjeta «Ahora» (staff).** Primera cosa de Mis tareas, debajo del título. Bloque `--color-franja` con radio `--radio-control`: arriba la etiqueta en mayúsculas lima («Ahora», «Todo listo» o «En espera», con su icono), al medio un anillo de avance de `--tam-anillo` (riel `--color-riel-franja`, arco `--color-acento-franja` de `--grosor-anillo`, «1/4» en el centro) junto al título en `--fuente-titulo` («Sigue con «…»», «Termina «…»», «Lo siguiente: «…»») y el detalle en `--color-sobre-franja-suave` («Te faltan 3 de 4 pasos · Faltan 45 min · Salón Azul»). Abajo un solo botón lima (`.boton.lima`: fondo `--color-acento-franja`, texto `--color-franja`) que abre la tarea. Sin nada que hacer: «Estás al día» con el icono de éxito y sin botón. Si sus tareas dependen de otros: «Nada que puedas hacer ahora» con el icono de atención. El arco crece con `--duracion-hoja` al marcar un paso.
+
+**Botón «Ayuda».** Píldora de 44 px junto al título de Mis tareas y del Tablero, con el icono de interrogación. Abre la Hoja «¿Qué significa cada estado?»: cada estado o marca (Pendiente, En ejecución, Por vencer, Vencida, Atrasada, Completada, Urgente; para el administrador también No asignado) con su insignia y una línea de qué hacer, según el perfil, y al final «Ver la guía otra vez».
+
+**Guía de primera vez.** Hoja «Así funciona tu app» (staff) o «Así funciona el tablero» (administrador) con tres pantallas: un círculo negro de `--tam-icono-guia` con el icono en lima, el título en `--fuente-titulo` y una línea en `--color-texto-suave`. Debajo de los botones, la marca «Por confirmar con el cliente · S-32». Abajo, puntos de avance (`--tam-punto-guia`; el activo se alarga y toma `--color-acento`), «Siguiente» (primario) y «Saltar» (secundario); la última dice «Entendido». Cambia de pantalla deslizando 32 px. Sale sola una vez por perfil y dispositivo, y se reabre desde Perfil, tarjeta «Ayuda».
+
+**Necesita tu atención (administrador).** Primera tarjeta del Tablero, arriba del panel de indicadores. Superficie con borde izquierdo `--borde-estado` de `--color-por-vencer`, título con el icono de atención y la cantidad en una píldora negra con número lima. Cada fila es un botón de 48 px o más: icono del caso (vencida en `--color-vencida`, sin responsables punteado, por vencer, atrasada), el nombre de la tarea en negrita y debajo el motivo y qué hacer en `--color-texto-suave` («Venció sin terminarse. Cámbiale la fecha o reasígnala.»), y una flecha. Se ven tres; «Ver las N» despliega el resto con una animación de altura. Sin nada: «Todo en orden» con el icono de éxito y borde `--color-completada`.
+
+**Aviso resumido de por vencer.** Un solo Aviso amarillo (§7.6) para todas las tareas por vencer: con una, la nombra; con varias, «3 tareas vencen en menos de 1 hora. La primera, en 25 min.». En Mis tareas es un botón con la píldora negra «Ver» que filtra la lista a «Por vencer» y baja a ella (si había un detalle abierto, sale con su animación de siempre); va dentro de una región `role="status"` para que el lector de pantalla lo anuncie. El aviso de sin conexión siempre va primero.
+
+**Detalle del staff.** El primer paso sin marcar se pinta con `--color-superficie-alta` y lleva a la derecha la píldora negra «Sigue» con texto lima; su casilla tiene borde de 2 px `--color-acento`. El botón fijo dice «Faltan N pasos para finalizar» (deshabilitado) hasta que no falte ninguno; entonces dice «Finalizar tarea». Si la tarea no se puede tocar, el motivo va en un recuadro `--color-superficie-alta` con el icono de atención (o de sin conexión), el motivo en negrita y debajo qué hacer; en ese caso no se muestra el botón de finalizar, salvo sin conexión o si igual la puede finalizar (una atrasada propia con todo marcado, N-17): entonces el recuadro dice «Ya marcaste todos los pasos: puedes finalizarla abajo.».
+
 ## 8. Accesibilidad
 
 Todos los valores se calcularon con la fórmula de contraste de WCAG 2.1, para los dos temas.
@@ -579,3 +595,8 @@ Además:
 | D-48 | El inicio animado muestra los avisos que caen y el logo que se enfoca, y se salta con un toque (v1.7). | Abrir la app: a mitad de camino se ven avisos cayendo y el logo borroso; al final, el logo nítido con la pila debajo. Tocar la pantalla lleva a la bienvenida antes de 1,8 s. Con movimiento reducido, solo el logo. |
 | D-49 | El destino activo de la barra lleva su icono relleno (v1.7). | En Mis tareas, el icono de Mis tareas es un círculo negro con el dibujo en lima; Historial y Perfil van solo con trazo. |
 | D-50 | La barra se esconde al bajar y vuelve al subir, y tocar el destino activo sube al inicio (v1.7). | En una lista larga, bajar: la barra sale por abajo; subir un poco: vuelve. Tocar el destino activo: la pantalla sube arriba. |
+| D-51 | Mis tareas abre con una tarjeta «Ahora» que dice qué hacer y cuántos pasos faltan (v1.8). | Con una tarea en ejecución con 1 de 4 pasos: la tarjeta negra dice «Sigue con «…»», el anillo «1/4», «Te faltan 3 de 4 pasos» y el botón lima «Continuar» abre la tarea. Sin tareas dice «Estás al día». |
+| D-52 | El paso que sigue se distingue y el botón dice cuánto falta (v1.8). | En el detalle, el primer paso sin marcar lleva «Sigue»; el botón dice «Faltan 3 pasos para finalizar» y, con todo marcado, «Finalizar tarea». |
+| D-53 | Varias tareas por vencer dan un solo aviso, que filtra al tocarlo (v1.8). | Con 3 por vencer sale un solo aviso amarillo «3 tareas vencen…»; tocar «Ver» deja el chip «Por vencer» activo y la lista a la vista. |
+| D-54 | El tablero abre con «Necesita tu atención», con qué hacer en cada caso (v1.8). | Con una vencida, una sin responsables y una por vencer sin empezar, salen en ese orden con su motivo y acción; tocar una abre su detalle; sin casos dice «Todo en orden». |
+| D-55 | La guía sale una vez y la leyenda explica cada estado (v1.8). | Primera vez en el dispositivo: sale la guía de 3 pasos; tras «Entendido» no vuelve al recargar. «Ayuda» abre la leyenda con cada insignia; desde Perfil se reabre la guía. |

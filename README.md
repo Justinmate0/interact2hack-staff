@@ -47,17 +47,18 @@ Las contraseñas de ejemplo no están en el repositorio: se entregan aparte. No 
   - Tareas atrasadas (las termina quien las empezó) y reabrir una completada con fecha nueva y aclaración (spec 07).
   - Mapa 3D del campus (spec 09, idea nuestra, por confirmar con el cliente): MapLibre con los edificios de OpenStreetMap, un marcador por lugar con el estado más urgente en vivo, y ubicar lugares tocando el mapa. Si no hay WebGL o internet, vuelve a la lista. No muestra a personas ni usa GPS.
 - Perfil: cada persona cambia su nombre y su foto (spec 08).
+- Orientación (spec 11): el staff ve arriba la tarjeta «Ahora» con la tarea que le toca y cuántos pasos faltan; el administrador ve «Necesita tu atención» con qué hacer en cada caso. Los avisos de por vencer se resumen en uno solo, el paso que sigue lleva «Sigue», el botón «Ayuda» explica cada estado y una guía de tres pasos sale la primera vez (se reabre desde Perfil).
 - Barra inferior tipo Instagram (spec 10): icono relleno en el destino activo, se esconde al bajar y vuelve al subir, y tocar el destino activo sube al inicio.
 - Escritorio (1024 px o más): la barra se vuelve menú lateral, las tarjetas van en rejilla, el detalle del staff sale como panel a la derecha y las hojas como ventana centrada.
 - Marcas «Por confirmar con el cliente · S-xx» donde la app aplica un supuesto abierto del PRD.
 - Tema claro y oscuro, y con «reducir movimiento» del sistema nada se desliza ni gira.
-- Reglas en `src/dominio/` con 94 pruebas (Vitest) y 8 pruebas de punta a punta (Playwright).
+- Reglas en `src/dominio/` con 114 pruebas (Vitest) y 8 pruebas de punta a punta (Playwright).
 
 ## // Qué no incluye
 
 - Envío de correos propios: el correo de recuperar contraseña lo manda Supabase Auth; el de credenciales (R4) todavía no se envía (deuda D-03).
 - Evidencia al completar una tarea (R28).
-- Puntos abiertos con el cliente (supuestos S-xx del PRD, entre ellos el mapa S-30 y el inicio animado S-31): la app los marca «Por confirmar con el cliente» y no los decide.
+- Puntos abiertos con el cliente (supuestos S-xx del PRD, entre ellos el mapa S-30, el inicio animado S-31 y la orientación S-32): la app los marca «Por confirmar con el cliente» y no los decide.
 
 ## // Cómo se construyó y dónde está cada cosa
 

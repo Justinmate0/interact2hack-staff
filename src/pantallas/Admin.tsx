@@ -16,6 +16,8 @@ import { Perfil } from './Perfil'
 import { Equipo } from './Equipo'
 import { Mapa } from './Mapa'
 import { MarcaEdicion, TarjetaAdmin } from './TarjetaAdmin'
+import { atencionAdmin } from '../dominio/guia'
+import { Atencion, BotonAyuda, useAyuda } from './Orientacion'
 
 const TITULOS: Record<Grupo, string> = {
   vencidas: 'Vencidas', atrasadas: 'Atrasadas', porVencer: 'Próximas a vencer', enEjecucion: 'En ejecución',
@@ -33,6 +35,7 @@ export function VistaAdmin({ c }: { c: Comun }) {
   const [detalle, setDetalle] = useState<string | null>(null)
   const [editando, setEditando] = useState<string | null>(null)
   const [recien, setRecien] = useState<string | null>(null)
+  const ayuda = useAyuda('admin')
   const vivas = c.datos.tareas.filter((t) => !t.eliminada)
   const vencidas = vivas.filter((t) => estadoDe(t, c.ahora) === 'vencida').length
   const tareaDetalle = vivas.find((t) => t.id === detalle)
@@ -47,6 +50,7 @@ export function VistaAdmin({ c }: { c: Comun }) {
         { id: 'perfil', nombre: 'Perfil', icono: 'perfil' },
       ]}
       encima={<>
+        {ayuda.hojas}
         {crear && (
           <Hoja titulo="Nueva tarea" onCerrar={() => setCrear(false)}>
             {(cerrar) => (
@@ -76,10 +80,10 @@ export function VistaAdmin({ c }: { c: Comun }) {
           </Hoja>
         )}
       </>}>
-      {pestana === 'tablero' ? <Tablero c={c} recien={recien} onCrear={() => setCrear(true)} onAbrir={setDetalle} onEquipo={() => setPestana('equipo')} />
+      {pestana === 'tablero' ? <Tablero c={c} recien={recien} onCrear={() => setCrear(true)} onAbrir={setDetalle} onEquipo={() => setPestana('equipo')} onAyuda={ayuda.verEstados} />
         : pestana === 'mapa' ? <Mapa c={c} onAbrir={setDetalle} />
         : pestana === 'equipo' ? <Equipo c={c} />
-        : <Perfil c={c} />}
+        : <Perfil c={c} onGuia={ayuda.verGuia} onEstados={ayuda.verEstados} />}
     </Marco>
   )
 }
@@ -109,7 +113,9 @@ function Indicador({ estado, n, onIr }: { estado: Estado; n: number; onIr: () =>
   )
 }
 
-function Tablero({ c, recien, onCrear, onAbrir, onEquipo }: { c: Comun; recien: string | null; onCrear: () => void; onAbrir: (id: string) => void; onEquipo: () => void }) {
+function Tablero({ c, recien, onCrear, onAbrir, onEquipo, onAyuda }: {
+  c: Comun; recien: string | null; onCrear: () => void; onAbrir: (id: string) => void; onEquipo: () => void; onAyuda: () => void
+}) {
   const vivas = c.datos.tareas.filter((t) => !t.eliminada)
   const grupos = gruposTablero(vivas, c.ahora)
   const [abiertos, setAbiertos] = useState<Record<Grupo, boolean>>({
@@ -131,7 +137,8 @@ function Tablero({ c, recien, onCrear, onAbrir, onEquipo }: { c: Comun; recien: 
   return (
     <>
       <EncabezadoCompacto titulo="Tablero" fuera={fuera} />
-      <Titulo texto="Tablero" refTitulo={ref} />
+      <Titulo texto="Tablero" refTitulo={ref} accion={<BotonAyuda onClick={onAyuda} />} />
+      {total > 0 && <Atencion items={atencionAdmin(vivas, c.ahora)} onAbrir={onAbrir} />}
       <section className="panel entra" aria-label="Indicadores">
         <div className="indicadores">
           {INDICADORES.map(({ estado, grupo }) => <Indicador key={estado} estado={estado} n={cuenta(estado)} onIr={() => ir(grupo === 'vencidas' && grupos.vencidas.length === 0 ? 'atrasadas' : grupo)} />)}

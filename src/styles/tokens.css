@@ -112,6 +112,13 @@
   --escalonado-inicio: 110ms;
   --desenfoque-inicio: 14px;
   --interlineado-compacto: 1.3;
+  --tam-anillo: 56px; /* spec 11: anillo de avance de la tarjeta «Ahora» */
+  --tam-icono-guia: 64px;
+  --tam-punto-guia: 8px;
+  --grosor-anillo: 5px;
+  --alto-escena-guia: 204px;
+  --espaciado-mayusculas: .08em;
+  --borde-enfasis: 2px;
 }
 
 [data-tema="oscuro"] {

@@ -119,6 +119,9 @@ export interface Permiso {
 
 export const MOTIVO_VENCIDA = 'La tarea venció. Un administrador debe cambiarle la fecha.'
 export const MOTIVO_ATRASADA_AJENA = 'Está atrasada: solo la puede terminar quien la empezó.'
+export const MOTIVO_EN_EDICION = 'Un administrador le está cambiando la fecha. Espera un momento.'
+export const MOTIVO_OTRA_PERSONA = 'Otra persona la está ejecutando.'
+export const PREFIJO_TERMINA_PRIMERO = 'Termina primero'
 
 // R10, R16, R20, N-17: permiso sobre la tarea misma, sin mirar las otras tareas (R11).
 function permisoPropio(t: Tarea, usuarioId: string, ahora: number): Permiso {
@@ -128,10 +131,10 @@ function permisoPropio(t: Tarea, usuarioId: string, ahora: number): Permiso {
     if (!esAtrasada(t, ahora)) return { ok: false, motivo: MOTIVO_VENCIDA }
     if (t.ejecutaPor !== usuarioId) return { ok: false, motivo: MOTIVO_ATRASADA_AJENA }
     // Mientras un administrador le cambia la fecha, no se marca: si no, al guardar se perderían los pasos nuevos (S-22).
-    if (t.enEdicionPor) return { ok: false, motivo: 'Un administrador le está cambiando la fecha. Espera un momento.' }
+    if (t.enEdicionPor) return { ok: false, motivo: MOTIVO_EN_EDICION }
   }
   if (t.ejecutaPor && t.ejecutaPor !== usuarioId && e === 'enEjecucion') {
-    return { ok: false, motivo: 'Otra persona la está ejecutando.' }
+    return { ok: false, motivo: MOTIVO_OTRA_PERSONA }
   }
   return { ok: true, motivo: '' }
 }
@@ -142,7 +145,7 @@ export function puedeMarcar(t: Tarea, tareas: Tarea[], usuarioId: string, ahora:
   if (!propio.ok) return propio
   const otra = tareaEnEjecucionDe(tareas, usuarioId, ahora)
   if (otra && otra.id !== t.id) {
-    return { ok: false, motivo: `Termina primero «${otra.titulo}».` }
+    return { ok: false, motivo: `${PREFIJO_TERMINA_PRIMERO} «${otra.titulo}».` }
   }
   return { ok: true, motivo: '' }
 }
