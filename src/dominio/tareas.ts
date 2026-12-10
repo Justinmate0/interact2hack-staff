@@ -17,6 +17,7 @@ export interface Tarea {
   pasos: Paso[]
   responsables: string[] // ids de usuario
   urgente: boolean
+  prioridad?: 'alta' | 'normal' | 'baja' // spec 16 (H-54): se muestra y se filtra; no cambia el orden (R22)
   ejecutaPor: string | null // quien marcó el primer paso (R10, R16)
   completadaPor: string | null
   indicaciones: string // R7, N-16: indicación extra del administrador; no es un paso (las observaciones son del staff, R15)
@@ -235,6 +236,7 @@ export function eliminarTarea(t: Tarea): Tarea {
 }
 
 export interface CambiosTarea {
+  prioridad?: 'alta' | 'normal' | 'baja'
   titulo: string
   lugar: string
   vence: string
