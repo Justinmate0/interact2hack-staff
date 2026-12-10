@@ -39,5 +39,12 @@ test('icono y manifiesto para la pantalla de inicio (H-47)', async ({ page, requ
     expect(i.status(), src!).toBe(200)
     expect(i.headers()['content-type'], src!).toBe('image/png')
   }
+  // H-46.c: las fuentes precargadas existen.
+  for (const href of await page.locator('link[rel="preload"][as="font"]').evaluateAll((l) => l.map((e) => e.getAttribute('href')))) {
+    expect((await request.get(href!)).status(), href!).toBe(200)
+  }
+  // El color del manifiesto es el de --color-franja (no puede leer variables CSS).
+  const franja = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-franja').trim())
+  expect((m as unknown as { theme_color: string }).theme_color.toLowerCase()).toBe(franja.toLowerCase())
   await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute('content', 'Staff I2H')
 })

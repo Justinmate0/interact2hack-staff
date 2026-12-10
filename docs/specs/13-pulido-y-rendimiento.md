@@ -51,6 +51,8 @@ Verificado el 10-dic-2026 en la nube (Chromium de Playwright).
 | `npm run build` | Compila sin errores de tipos. |
 | `npm run e2e` | 17 pruebas pasan: las 14 de antes y 3 nuevas en `e2e/pulido.spec.ts`. Antes del código las nuevas fallaban. |
 | Carga (H-46.a) | Descartado con medición: separar pantallas subía lo que baja el staff de 541 kB a 608 kB. |
+| Medición H-46.a | `vite build` de las dos variantes: antes, `index` 541 442 bytes; separado, `index` 563 445 + `Perfil` 34 765 + `Staff` 9 699 = 607 909 bytes para el staff. |
+| Revisión adversarial | Hecha: se agregó la prueba de los `preload` y que el color del manifiesto sea `--color-franja`. |
 | Icono | Revisado a ojo en 512 px: monograma completo, centrado y con margen. |
 
 No verificado: el acceso en la pantalla de inicio de un iPhone o Android real, y axe con el mapa real de OpenFreeMap (la prueba usa un mapa vacío).
