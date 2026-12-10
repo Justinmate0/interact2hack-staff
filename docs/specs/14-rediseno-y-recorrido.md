@@ -32,4 +32,13 @@ Fuentes: feedback.clickup.com/new-mobile-app (varias entradas), appcues.com/blog
 
 ## // Resultados
 
-Pendiente.
+Verificado el 10-dic-2026 en la nube (Chromium de Playwright, 390 px y 1024 px).
+
+| Prueba | Resultado |
+| --- | --- |
+| `npm test` | 125 pasan. |
+| `npm run build` | Compila sin errores. |
+| `npm run e2e` | 22 pasan (5 nuevas en `e2e/rediseno.spec.ts`; antes del código fallaban). |
+| Capturas | En `14-rediseno-y-recorrido/capturas/`: recorrido del staff (pasos 1 y 2), del admin (paso 2), tablero filtrado por «Vencidas» y chips del staff. |
+
+No verificado: celular o iPad real; recorrido con lector de pantalla real.

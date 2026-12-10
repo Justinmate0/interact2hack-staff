@@ -593,3 +593,19 @@ img.avatar.con-foto { object-fit: cover; background: var(--color-superficie-alta
 .chip[class*=" g-"] { border-left: var(--espacio-1) solid var(--c); }
 .chip[aria-pressed="true"][class*=" g-"] { background: var(--c); border-color: var(--c); color: var(--sobre); }
 .chip[aria-pressed="true"][class*=" g-"] svg { color: var(--sobre); }
+
+/* Spec 14 (H-51): recorrido guiado (DESIGN §7.24). */
+.recorrido { position: fixed; inset: 0; z-index: 90; }
+.recorrido-bloqueo { position: absolute; inset: 0; }
+.recorrido-foco { position: fixed; border-radius: var(--radio-control); box-shadow: 0 0 0 200vmax var(--color-velo-recorrido); outline: 2px solid var(--color-acento-franja); pointer-events: none; animation: aparece var(--duracion-hoja) var(--curva) backwards; }
+.recorrido-tarjeta { position: fixed; left: 50%; transform: translateX(-50%); width: min(var(--ancho-recorrido), calc(100vw - var(--espacio-4) * 2)); padding: var(--espacio-4); border-radius: var(--radio-control); background: var(--color-superficie); color: var(--color-texto); display: flex; flex-direction: column; gap: var(--espacio-2); animation: entra-subida var(--duracion-hoja) var(--curva) backwards; }
+.recorrido-tarjeta:focus { outline: none; }
+.recorrido-tarjeta:focus-visible { outline: 3px solid var(--color-acento); }
+.recorrido-cuenta { margin: 0; font: 600 var(--texto-navegacion)/16px var(--fuente-texto); color: var(--color-texto-suave); text-transform: uppercase; letter-spacing: 0.04em; }
+.recorrido-titulo { margin: 0; font: 900 var(--texto-filtro-cifra)/1 var(--fuente-titulo); text-transform: uppercase; animation: entra-subida var(--duracion-media) var(--curva) backwards; }
+.recorrido-texto { margin: 0; animation: aparece var(--duracion-media) var(--curva) backwards; }
+.recorrido-puntos { display: flex; gap: var(--espacio-1); }
+.recorrido-puntos span { width: var(--tam-punto-guia); height: var(--tam-punto-guia); border-radius: var(--radio-pildora); background: var(--color-borde-control); }
+.recorrido-puntos span.activo { width: calc(var(--tam-punto-guia) * 3); background: var(--color-acento); }
+.recorrido-botones { display: flex; gap: var(--espacio-2); margin-top: var(--espacio-1); }
+.recorrido-botones .boton { width: auto; flex: 1; }

@@ -24,7 +24,7 @@ export function BarraInferior({ destinos, actual, onElegir, onCrear }: {
   const oculta = useBarraOculta(ref)
   return (
     <div ref={ref} className={`barra-inferior ${oculta ? 'oculta' : ''}`}>
-      <nav aria-label="Principal" className="barra-pildora" style={{ '--n': destinos.length, '--pos': i } as CSSProperties}>
+      <nav aria-label="Principal" className="barra-pildora" data-recorrido="barra" style={{ '--n': destinos.length, '--pos': i } as CSSProperties}>
         <span className="barra-activo" aria-hidden="true" />
         {destinos.map((d) => (
           <button key={d.id} className="barra-destino" aria-current={actual === d.id ? 'page' : undefined} onClick={() => onElegir(d.id)}>
@@ -38,7 +38,7 @@ export function BarraInferior({ destinos, actual, onElegir, onCrear }: {
         ))}
       </nav>
       {onCrear && (
-        <button className="boton-crear" onClick={onCrear}>
+        <button className="boton-crear" onClick={onCrear} data-recorrido="crear">
           <IconoCirculo tipo="crear" />
           <span className="texto-crear">Crear tarea</span>
         </button>

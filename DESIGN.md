@@ -1,6 +1,6 @@
 # DESIGN.md · Staff Interact2Hack
 
-Sistema de diseño **«Claro y directo»**, versión 1.10 (10 de diciembre de 2026). Es el de la herramienta de organización del staff del Interact2Hack, con la identidad visual del evento (morado, lima y negro). Viene en dos temas: **claro** (el de siempre, con bloques negros y lima para que se sienta del evento) y **oscuro** (negro de fondo, morado y lima neón).
+Sistema de diseño **«Claro y directo»**, versión 1.11 (10 de diciembre de 2026). Es el de la herramienta de organización del staff del Interact2Hack, con la identidad visual del evento (morado, lima y negro). Viene en dos temas: **claro** (el de siempre, con bloques negros y lima para que se sienta del evento) y **oscuro** (negro de fondo, morado y lima neón).
 
 Este archivo es la fuente de verdad de cómo se **ve** y se **siente** la herramienta. No define funcionalidad (eso lo dice el PRD, `docs/prd/PRD.md`). Cuando una tarea toque la interfaz, el agente lee este archivo antes de escribir código.
 
@@ -444,6 +444,12 @@ La app propone la siguiente acción en vez de solo listar (S-32). Todo lleva ico
 
 **Tablet vertical (641 a 1023 px).** El detalle del staff ocupa toda la pantalla; su contenido mide como máximo `--ancho-detalle` y va centrado. **Tablet horizontal y escritorio (1024 px o más).** Detrás del panel del detalle, un fondo `--color-fondo-ventana` que entra con un fundido y cierra el panel al tocarlo. El panel se comporta como ventana: al abrir, el foco va a «Volver»; Escape lo cierra, Tab no se sale y al cerrar el foco vuelve a la tarjeta. El botón de la tarjeta «Ahora» deja de ocupar todo el ancho desde 641 px.
 
+### 7.24 Filtros por estado y recorrido guiado (v1.11, spec 14)
+
+**Tarjetas de estado del tablero.** Rejilla de tarjetas de `--ancho-filtro-estado` mínimo y `--alto-filtro-estado` de alto, una por estado con tareas más «Mostrar todas». Cada una: barra izquierda, icono y cifra (Big Shoulders, `--texto-filtro-cifra`) del color del estado, y el nombre en `--color-texto-suave`. La elegida se rellena con el color del estado y su texto «sobre». Debajo, las tareas del estado elegido o todas agrupadas, cada grupo con un punto de su color. Reemplaza a los grupos plegables. Los chips del staff llevan el mismo icono y un borde izquierdo de color.
+
+**Recorrido guiado.** Velo `--color-velo-recorrido` sobre toda la pantalla con un recorte del tamaño de la parte explicada (margen `--margen-foco-recorrido`, contorno lima). Tarjeta blanca de `--ancho-recorrido` debajo de la parte si cabe, si no encima: «Paso N de M», título en Big Shoulders, texto, puntos de avance y botones Saltar, Atrás y Siguiente/Listo. Cinco pasos por perfil. No hay más marcas «Por confirmar con el cliente» (§7.18 queda retirado).
+
 ## 8. Accesibilidad
 
 Todos los valores se calcularon con la fórmula de contraste de WCAG 2.1, para los dos temas.
@@ -621,4 +627,7 @@ Además:
 | D-58 | La vista «Lista» habla con palabras (v1.9). | Cada lugar dice «1 vencida», «2 por vencer», etc., y su borde toma el color del estado más urgente. |
 | D-59 | En tablet el detalle se ve completo y en horizontal oscurece lo de atrás (v1.9). | A 768 px el detalle ocupa toda la pantalla, centrado; a 1024 px sale a la derecha sobre un fondo oscuro que lo cierra al tocarlo. |
 | D-60 | Ningún ancho entre 360 y 1366 px tiene desplazamiento horizontal ni controles menores a 44 px (v1.9). | Barrido con Playwright en 12 tamaños, vertical y horizontal, por Mis tareas, detalle, Perfil, leyenda, tablero, mapa, Equipo y nueva tarea. |
+| D-62 | Ninguna pantalla muestra «Por confirmar» ni códigos internos (v1.11). | `e2e/rediseno.spec.ts`. |
+| D-63 | Un toque en una tarjeta de estado deja solo esas tareas (v1.11). | Tocar «Pendientes»: queda una tarjeta; «Mostrar todas» vuelve a tres. |
+| D-64 | El recorrido alumbra cada parte y se salta (v1.11). | Primera vez: velo con recorte, «Paso 1 de 5», Escape lo cierra y no vuelve a salir. |
 | D-61 | La app tiene su icono «I2H» en la pestaña y al agregarla a la pantalla de inicio (v1.10). | `index.html` enlaza `favicon-32.png`, `apple-touch-icon.png` y `manifest.webmanifest`; el manifiesto se llama «Staff I2H» y trae los iconos de 192 y 512 px. |

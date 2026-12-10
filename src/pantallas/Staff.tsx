@@ -101,7 +101,7 @@ function MisTareas({ c, mias, despedida, onAbrir, filtro, setFiltro, onAyuda }: 
           ))}
         </div>
       )}
-      <div key={actual.id} className="lista rejilla">
+      <div key={actual.id} className="lista rejilla" data-recorrido={lista.length ? 'tareas' : undefined}>
         {lista.map((t, i) => (
           <TarjetaTarea key={t.id} t={t} ahora={c.ahora} onAbrir={() => onAbrir(t.id)} estilo={escalon(i)}
             clase={t.id === despedida ? 'sale' : ''}
