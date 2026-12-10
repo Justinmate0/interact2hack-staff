@@ -15,10 +15,11 @@ export interface Usuario {
   telefono: string
   perfil: Perfil // R1: uno u otro, nunca los dos
   contrasena?: string // solo en pruebas; la contraseña real la guarda y cifra Supabase Auth, nunca llega aquí
-  activo: boolean // S-06: eliminar lo oculta
+  activo: boolean // N-19, C-08: no se borra, se desactiva
   master?: boolean // R3
   disponibilidad?: (Rango | null)[] // R5, S-25: un rango por día, índice 0 = domingo
   entrega?: 'correo' | 'persona' // R4, S-01
+  foto?: string | null // R2, N-21: URL firmada de su foto, o null para usar las iniciales
 }
 
 // Lunes primero, como se lee en Ecuador. El número es el de Date.getDay().
@@ -49,8 +50,14 @@ export interface DatosUsuario {
 export function validarUsuario(d: DatosUsuario, usuarios: Usuario[], editandoId?: string): Partial<Record<keyof DatosUsuario, string>> {
   const e: Partial<Record<keyof DatosUsuario, string>> = {}
   if (!d.nombre.trim()) e.nombre = 'Escribe el nombre completo.'
+  else if ([...d.nombre.trim()].length > 80) e.nombre = 'El nombre tiene como máximo 80 caracteres.'
   if (!correoValido(d.correo)) e.correo = 'Escribe un correo válido, por ejemplo nombre@usfq.edu.ec.'
-  else if (usuarios.some((u) => u.activo && u.id !== editandoId && normal(u.correo) === normal(d.correo))) e.correo = 'Ya existe un usuario con ese correo.'
+  else if (usuarios.some((u) => u.id !== editandoId && normal(u.correo) === normal(d.correo))) {
+    // N-19: un desactivado sigue teniendo su correo; se reactiva en vez de crearlo otra vez.
+    e.correo = usuarios.some((u) => !u.activo && normal(u.correo) === normal(d.correo))
+      ? 'Ese correo es de un usuario desactivado. Reactívalo desde «Desactivados».'
+      : 'Ya existe un usuario con ese correo.'
+  }
   if (!/^\d{10}$/.test(d.telefono.replace(/\s/g, ''))) e.telefono = 'Escribe un celular de 10 dígitos.'
   return e
 }
@@ -77,10 +84,10 @@ export function generarContrasena(azar: () => number = Math.random): string {
   return `${p(4, letras)}-${p(4, '23456789')}`
 }
 
-// R3, S-17: nadie elimina al master y nadie se elimina a sí mismo.
-export function puedeEliminarUsuario(u: Usuario, actualId: string): Permiso {
-  if (u.master) return { ok: false, motivo: 'El administrador master no se puede eliminar.' }
-  if (u.id === actualId) return { ok: false, motivo: 'No puedes eliminarte a ti mismo.' }
+// R3, S-17: nadie desactiva al master y nadie se desactiva a sí mismo.
+export function puedeDesactivarUsuario(u: Usuario, actualId: string): Permiso {
+  if (u.master) return { ok: false, motivo: 'El administrador master no se puede desactivar.' }
+  if (u.id === actualId) return { ok: false, motivo: 'No puedes desactivarte a ti mismo.' }
   return { ok: true, motivo: '' }
 }
 
@@ -129,4 +136,44 @@ export function resumenDisponibilidad(u: Usuario): string {
   const iguales = dias.every((d) => u.disponibilidad![d.n]!.desde === r.desde && u.disponibilidad![d.n]!.hasta === r.hasta)
   const nombres = dias.length === 7 ? 'Todos los días' : dias.map((d) => d.nombre.slice(0, 3)).join(', ')
   return iguales ? `${nombres}, ${r.desde} a ${r.hasta}` : `${nombres}, horarios distintos`
+}
+
+// R31, N-20, S-29: quiénes del staff están disponibles un día, según su rango semanal.
+export interface DisponibleDia {
+  usuario: Usuario
+  rango: string // '08:00 a 14:00' o 'Todo el día'
+}
+export function disponiblesEnDia(usuarios: Usuario[], fecha: Date): DisponibleDia[] {
+  const dia = fecha.getDay()
+  return usuarios
+    .filter((u) => u.perfil === 'staff' && u.activo && (!u.disponibilidad || !!u.disponibilidad[dia]))
+    .map((u) => {
+      const r = u.disponibilidad?.[dia]
+      return { usuario: u, rango: r ? `${r.desde} a ${r.hasta}` : 'Todo el día', inicio: r ? minutosDelDia(r.desde) : -1 }
+    })
+    .sort((a, b) => a.inicio - b.inicio || a.usuario.nombre.localeCompare(b.usuario.nombre, 'es'))
+    .map(({ usuario, rango }) => ({ usuario, rango }))
+}
+
+// H-27.a: hoy y los 6 días siguientes, a medianoche local.
+export function proximosDias(ahora: number, cuantos = 7): Date[] {
+  const hoy = new Date(ahora)
+  return Array.from({ length: cuantos }, (_, i) => new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + i))
+}
+
+// R2, N-21: el nombre propio, de 1 a 80 caracteres sin contar espacios de los bordes.
+export const MAX_NOMBRE = 80
+export function validarNombre(nombre: string): string {
+  const n = nombre.trim()
+  if (!n) return 'Escribe tu nombre.'
+  if ([...n].length > MAX_NOMBRE) return `El nombre tiene como máximo ${MAX_NOMBRE} caracteres.`
+  return ''
+}
+
+// H-28.c: solo imágenes de hasta 8 MB (después se reducen a 256 px en el navegador).
+export const MAX_FOTO_BYTES = 8 * 1024 * 1024
+export function validarArchivoFoto(tipo: string, bytes: number): string {
+  if (!/^image\/(jpeg|png|webp|gif|heic|heif|avif)$/.test(tipo)) return 'Elige una foto (JPG, PNG o WebP).'
+  if (bytes > MAX_FOTO_BYTES) return 'La foto pesa más de 8 MB. Elige otra.'
+  return ''
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   autenticar, cambiarContrasenaPropia, disponiblesPara, estaDisponible, generarContrasena,
-  puedeEliminarUsuario, quitarDeTareas, resumenDisponibilidad, validarContrasena, validarUsuario,
+  puedeDesactivarUsuario, quitarDeTareas, resumenDisponibilidad, validarContrasena, validarUsuario,
   disponibilidadCompleta, type Usuario,
 } from './usuarios'
 import {
@@ -55,9 +55,9 @@ describe('usuarios (R2, R3, S-24)', () => {
     expect(validarUsuario({ nombre: 'X', correo: 'ana@usfq.edu.ec', telefono: '0990000000' }, lista, 'u1').correo).toBeUndefined()
   })
   it('nadie elimina al master ni se elimina a sí mismo', () => {
-    expect(puedeEliminarUsuario(usuario({ id: 'm', master: true, perfil: 'admin' }), 'a').ok).toBe(false)
-    expect(puedeEliminarUsuario(usuario({ id: 'a', perfil: 'admin' }), 'a').ok).toBe(false)
-    expect(puedeEliminarUsuario(usuario(), 'a').ok).toBe(true)
+    expect(puedeDesactivarUsuario(usuario({ id: 'm', master: true, perfil: 'admin' }), 'a').ok).toBe(false)
+    expect(puedeDesactivarUsuario(usuario({ id: 'a', perfil: 'admin' }), 'a').ok).toBe(false)
+    expect(puedeDesactivarUsuario(usuario(), 'a').ok).toBe(true)
   })
   it('al eliminar: conserva completadas y deja sin asignar si era el único', () => {
     const hecha = tarea({ id: 'h', completadaPor: 'u1' })
