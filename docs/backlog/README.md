@@ -17,5 +17,6 @@ Una historia por necesidad, con criterios DADO / CUANDO / ENTONCES. Cada histori
 | E9 Ajustes del cliente (borde, «Otro», buscador, indicaciones) | `E9-ajustes-de-formulario-del-cliente.md` | Must | `06-ajustes-de-formulario` |
 | E10 Atrasadas y reabrir | `E10-atrasadas-y-reabrir.md` | Must | `07-atrasadas-y-reabrir` |
 | E11 Desactivar usuarios, disponibles por día y perfil | `E11-usuarios-disponibilidad-y-perfil.md` | Must | `08-usuarios-disponibilidad-y-perfil` |
+| E12 Mapa 3D del campus (idea nuestra) | `E12-mapa-3d-del-campus.md` | Could | `09-mapa-3d-del-campus` |
 
 Lo que pidió el cliente en la demo del 2 de diciembre (`docs/cliente/demo-2-dic.md`) no está aquí todavía: pasa primero al PRD y después a historias nuevas.
