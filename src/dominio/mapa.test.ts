@@ -74,4 +74,14 @@ describe('mapa más claro (spec 12)', () => {
     const por: Record<string, Tarea[]> = { A: [tarea({ vence: en(-5) })], B: [tarea({ vence: en(-5) }), tarea({ vence: en(-6) })] }
     expect(lugaresPorUrgencia(['A', 'B'], (l) => por[l], AHORA)[0].lugar).toBe('B')
   })
+  it('R22: a igual urgencia, primero el lugar cuya tarea vence antes', () => {
+    const por: Record<string, Tarea[]> = {
+      A: [tarea({ vence: en(-5) }), tarea({ vence: en(-6) })],
+      B: [tarea({ vence: en(-30) })],
+      C: [tarea({ vence: en(50) })],
+      D: [tarea({ vence: en(40) }), tarea({ vence: en(45) })],
+    }
+    expect(lugaresPorUrgencia(['A', 'B', 'C', 'D'], (l) => por[l], AHORA).map((x) => x.lugar)).toEqual(['B', 'A', 'D', 'C'])
+    expect(resumenLugar(por.A, AHORA).primerVence).toBe(en(-6))
+  })
 })

@@ -37,6 +37,7 @@ export interface ResumenLugar {
   urgencia: Urgencia
   cuantasUrgentes: number
   texto: string // «1 vencida», «2 en ejecución», «Todo completado», «Sin tareas»
+  primerVence: string | null // ISO de la que vence antes dentro del estado más urgente (R22)
 }
 
 function urgenciaDe(t: Tarea, ahora: number): Urgencia | null {
@@ -53,12 +54,13 @@ export function resumenLugar(tareas: Tarea[], ahora: number): ResumenLugar {
   const urg = vivas.map((t) => urgenciaDe(t, ahora)).filter((u): u is Urgencia => u !== null)
   if (urg.length === 0) {
     return vivas.length > 0
-      ? { activas: 0, urgencia: 'completadas', cuantasUrgentes: 0, texto: 'Todo completado' }
-      : { activas: 0, urgencia: 'sinTareas', cuantasUrgentes: 0, texto: 'Sin tareas' }
+      ? { activas: 0, urgencia: 'completadas', cuantasUrgentes: 0, texto: 'Todo completado', primerVence: null }
+      : { activas: 0, urgencia: 'sinTareas', cuantasUrgentes: 0, texto: 'Sin tareas', primerVence: null }
   }
   const urgencia = ORDEN.find((u) => urg.includes(u))!
   const n = urg.filter((u) => u === urgencia).length
-  return { activas: urg.length, urgencia, cuantasUrgentes: n, texto: `${n} ${NOMBRES[urgencia][n === 1 ? 0 : 1]}` }
+  const primerVence = vivas.filter((t) => urgenciaDe(t, ahora) === urgencia).map((t) => t.vence).sort()[0] ?? null
+  return { activas: urg.length, urgencia, cuantasUrgentes: n, texto: `${n} ${NOMBRES[urgencia][n === 1 ? 0 : 1]}`, primerVence }
 }
 
 export interface ParteLugar { urgencia: Urgencia; n: number; texto: string }
@@ -74,12 +76,15 @@ export function desgloseLugar(tareas: Tarea[], ahora: number): ParteLugar[] {
 
 const RANGO: Urgencia[] = [...ORDEN, 'completadas', 'sinTareas']
 
-// H-41.b, H-42.b: lugares del más urgente al menos urgente (R22); a igual urgencia, más tareas urgentes, luego más activas, luego por nombre.
+// H-41.b, H-42.b: lugares del más urgente al menos urgente (R22). A igual urgencia, primero el lugar
+// cuya tarea más urgente vence antes (como el tablero, R22); luego más tareas urgentes, más activas y el nombre.
+const msDe = (iso: string | null) => (iso === null ? Infinity : new Date(iso).getTime())
 export function lugaresPorUrgencia(lugares: string[], tareasDe: (l: string) => Tarea[], ahora: number): { lugar: string; resumen: ResumenLugar }[] {
   return lugares
     .map((lugar) => ({ lugar, resumen: resumenLugar(tareasDe(lugar), ahora) }))
     .sort((a, b) =>
       RANGO.indexOf(a.resumen.urgencia) - RANGO.indexOf(b.resumen.urgencia) ||
+      msDe(a.resumen.primerVence) - msDe(b.resumen.primerVence) ||
       b.resumen.cuantasUrgentes - a.resumen.cuantasUrgentes ||
       b.resumen.activas - a.resumen.activas ||
       a.lugar.localeCompare(b.lugar, 'es'))
