@@ -20,7 +20,7 @@ function tarea(p: Partial<Tarea> = {}): Tarea {
   return {
     id: 't', titulo: 'Tarea', lugar: 'Casa Blanca', vence: en(180),
     pasos: [{ texto: 'a', hecho: false }, { texto: 'b', hecho: false }],
-    responsables: ['u1'], urgente: false, ejecutaPor: null, completadaPor: null, observaciones: '', ...p,
+    responsables: ['u1'], urgente: false, ejecutaPor: null, completadaPor: null, indicaciones: '', observaciones: '', ...p,
   }
 }
 

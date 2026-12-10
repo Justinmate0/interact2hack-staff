@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import {
-  aplicarEdicion, choqueDeHora, estadoDe, gruposTablero, ORDEN_GRUPOS, puedeEditar, puedeEliminar, textoRestante,
+  aplicarEdicion, choqueDeHora, estadoDe, gruposTablero, ORDEN_GRUPOS, puedeEditar, puedeEliminar, resolverLugar, textoRestante, validarIndicaciones,
   type Estado, type Grupo, type Paso, type Tarea,
 } from '../dominio/tareas'
-import { disponiblesPara } from '../dominio/usuarios'
+import { buscarPorNombre, disponiblesPara } from '../dominio/usuarios'
 import * as servicio from '../datos/servicio'
 import { Aviso, Insignia, Marca, formatoHora, nombreEstado } from '../componentes/Basicos'
 import { IconoCirculo } from '../componentes/iconos'
@@ -177,6 +177,12 @@ function DetalleAdmin({ c, t, onEditar, onEliminada }: { c: Comun; t: Tarea; onE
         <h2 className="titulo-detalle">{t.titulo}</h2>
         <p className="suave">{t.lugar} · {formatoHora(t.vence)} · {textoRestante(t, c.ahora)}</p>
       </div>
+      {t.indicaciones && (
+        <div>
+          <span className="etiqueta">Indicaciones adicionales</span>
+          <p className="indicaciones">{t.indicaciones}</p>
+        </div>
+      )}
       <div className="lista-personas">
         <span className="etiqueta">Responsables</span>
         {responsables.length === 0 && <p className="suave">{t.urgente ? 'Ninguno: está abierta a todo el staff disponible.' : 'Ninguno todavía.'}</p>}
@@ -218,6 +224,8 @@ function DetalleAdmin({ c, t, onEditar, onEliminada }: { c: Comun; t: Tarea; onE
   )
 }
 
+const OTRO = '__otro__' // valor interno de la opción «Otro» del selector de lugar
+
 function aLocal(d: Date) {
   const p = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
@@ -229,6 +237,9 @@ function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuarda
   const [idNueva] = useState(() => crypto.randomUUID()) // el mismo id en cada intento: reintentar no duplica la tarea
   const [titulo, setTitulo] = useState(tarea?.titulo ?? '')
   const [lugar, setLugar] = useState(tarea?.lugar ?? c.datos.lugares[0] ?? '')
+  const [otroLugar, setOtroLugar] = useState('') // N-14: nombre escrito cuando se elige «Otro»
+  const [indicaciones, setIndicaciones] = useState(tarea?.indicaciones ?? '')
+  const [busqueda, setBusqueda] = useState('') // N-15
   const [vence, setVence] = useState(() => {
     const base = tarea ? new Date(tarea.vence) : new Date(c.ahora + 3 * 3600000)
     return aLocal(base.getTime() > c.ahora ? base : new Date(c.ahora + 3600000))
@@ -261,6 +272,12 @@ function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuarda
   const disponibles = fechaValida ? disponiblesPara(c.datos.usuarios, venceIso) : []
   const noDisponibles = resp.filter((id) => !disponibles.some((u) => u.id === id))
   const candidatos = [...disponibles, ...c.datos.usuarios.filter((u) => noDisponibles.includes(u.id))]
+  const esOtro = lugar === OTRO
+  const lugarResuelto = esOtro ? resolverLugar(c.datos.lugares, otroLugar) : null
+  const errLugar = intento && lugarResuelto && !lugarResuelto.ok ? lugarResuelto.motivo : ''
+  const indicacionesOk = validarIndicaciones(indicaciones)
+  const errIndicaciones = intento && !indicacionesOk.ok ? indicacionesOk.motivo : ''
+  const visibles = buscarPorNombre(candidatos, busqueda)
   const errTitulo = intento && !titulo.trim() ? 'Escribe un título.' : ''
   const errPasos = intento && pasosValidos.length === 0 ? 'Agrega al menos un paso.' : ''
   const errFecha = intento && (!fechaValida || fecha.getTime() <= c.ahora) ? 'Elige una fecha y hora futuras.' : ''
@@ -270,7 +287,9 @@ function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuarda
   const guardar = async () => {
     setIntento(true); setError('')
     if (!titulo.trim() || pasosValidos.length === 0 || !fechaValida || fecha.getTime() <= c.ahora || noDisponibles.length) return
-    const cambios = { titulo: titulo.trim(), lugar, vence: venceIso, pasos: pasosValidos, responsables: resp, urgente }
+    if ((lugarResuelto && !lugarResuelto.ok) || !indicacionesOk.ok) return
+    const lugarFinal = lugarResuelto ? lugarResuelto.lugar : lugar
+    const cambios = { titulo: titulo.trim(), lugar: lugarFinal, vence: venceIso, pasos: pasosValidos, responsables: resp, urgente, indicaciones: indicacionesOk.texto }
     let guardada: Tarea
     if (tarea) {
       // R12: si mientras editaba alguien empezó a ejecutarla, ya no se puede guardar.
@@ -279,7 +298,7 @@ function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuarda
       if (!actual || !p.ok) { setError(p.motivo); return }
       guardada = aplicarEdicion(actual, cambios, c.ahora)
     } else {
-      guardada = { id: idNueva, ...cambios, ejecutaPor: null, completadaPor: null, observaciones: '', eliminada: false, enEdicionPor: null }
+      guardada = { id: idNueva, ...cambios, ejecutaPor: null, completadaPor: null, indicaciones: indicacionesOk.texto, observaciones: '', eliminada: false, enEdicionPor: null }
     }
     setGuardando(true)
     const hecho = await accion(c, servicio.guardarTarea(guardada))
@@ -295,10 +314,15 @@ function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuarda
       <div className="campo">
         <label htmlFor="lugar">Lugar</label>
         <select id="lugar" value={lugar} onChange={(e) => setLugar(e.target.value)}>
-          {(c.datos.lugares.includes(lugar) ? c.datos.lugares : [lugar, ...c.datos.lugares]).map((l) => <option key={l}>{l}</option>)}
+          {(c.datos.lugares.includes(lugar) || esOtro ? c.datos.lugares : [lugar, ...c.datos.lugares]).map((l) => <option key={l}>{l}</option>)}
+          <option value={OTRO}>Otro…</option>
         </select>
-        <p className="suave ayuda">Para agregar un lugar, ve a Mapa.</p>
+        {!esOtro && <p className="suave ayuda">Si no está en la lista, elige «Otro».</p>}
       </div>
+      {esOtro && (
+        <Campo id="otro-lugar" etiqueta="Nombre del lugar" valor={otroLugar} onCambiar={setOtroLugar} error={errLugar} autoFocus maxLength={60} />
+      )}
+      {esOtro && lugarResuelto?.ok && lugarResuelto.nuevo && <p className="suave ayuda">Queda guardado en la lista de lugares (S-26).</p>}
       <Campo id="vence" etiqueta="Vence" tipo="datetime-local" valor={vence} onCambiar={setVence} error={errFecha} />
       <div>
         <span className="etiqueta">Pasos del checklist</span>
@@ -319,12 +343,28 @@ function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuarda
         {errPasos && <p id="e-pasos" className="error-campo">{errPasos}</p>}
         <button type="button" className="boton secundario presionable" onClick={() => setPasos([...pasos, { texto: '', hecho: false }])}>Agregar paso</button>
       </div>
+      <div className="campo">
+        <label htmlFor="indicaciones">Indicaciones adicionales (opcional)</label>
+        <textarea id="indicaciones" rows={3} maxLength={1000} value={indicaciones} onChange={(e) => setIndicaciones(e.target.value)}
+          aria-describedby={errIndicaciones ? 'e-indicaciones' : undefined} aria-invalid={!!errIndicaciones} />
+        <p className="suave ayuda">Para algo que no es un paso. El staff lo ve arriba de los pasos.</p>
+        {errIndicaciones && <p id="e-indicaciones" className="error-campo">{errIndicaciones}</p>}
+      </div>
       <fieldset className="grupo-campos">
         <legend className="etiqueta">Responsables (opcional)</legend>
         <p className="suave">Solo aparece el staff disponible el día y la hora en que vence (R5).</p>
         {candidatos.length === 0 && <Aviso tipo="atencion" icono="atencion">Nadie está disponible a esa hora. Puedes guardarla sin asignar o cambiar la hora.</Aviso>}
+        {candidatos.length > 0 && (
+          <div className="campo">
+            <label htmlFor="buscar-resp">Buscar por nombre</label>
+            <input id="buscar-resp" type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} autoComplete="off"
+              onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }} /> {/* Enter no debe guardar la tarea */}
+            <p className="suave ayuda" role="status">{resp.length} {resp.length === 1 ? 'elegido' : 'elegidos'}</p>
+          </div>
+        )}
+        {candidatos.length > 0 && visibles.length === 0 && <Aviso tipo="atencion" icono="atencion">Nadie coincide con la búsqueda.</Aviso>}
         <div className="resumen envuelve">
-          {candidatos.map((u) => (
+          {visibles.map((u) => (
             <label key={u.id} className={`chip seleccionable presionable ${noDisponibles.includes(u.id) ? 'no-disponible' : ''}`}>
               <input type="checkbox" checked={resp.includes(u.id)}
                 onChange={() => setResp(resp.includes(u.id) ? resp.filter((x) => x !== u.id) : [...resp, u.id])} />

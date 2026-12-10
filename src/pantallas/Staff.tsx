@@ -147,6 +147,12 @@ function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volve
           ))}
         </div>
 
+        {t.indicaciones && (
+          <div className="tarjeta entra" style={escalon(1)}>
+            <h2>Indicaciones</h2>
+            <p className="indicaciones">{t.indicaciones}</p>
+          </div>
+        )}
         <div className="tarjeta entra" style={escalon(1)}>
           <div className="fila separada"><h2>Pasos</h2><span className="suave">{hechos} de {t.pasos.length} pasos</span></div>
           <div className="progreso" role="progressbar" aria-label="Avance de pasos" aria-valuemin={0} aria-valuemax={t.pasos.length} aria-valuenow={hechos}>

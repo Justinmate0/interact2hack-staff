@@ -10,6 +10,8 @@ Una spec por funcionalidad, con la historia y las reglas del PRD que cubre, sus 
 | `02-crear-y-asignar-tarea.md` | H-05 a H-09 | E2, E3 |
 | `03-ejecutar-tarea-en-el-celular.md` | H-10 a H-12, H-15, H-16 | E4, E6 |
 | `04-tablero-de-cumplimiento.md` | H-13, H-14 | E5 |
+| `05-conectar-supabase.md` | H-17 a H-19 | E8 |
+| `06-ajustes-de-formulario.md` | H-20 a H-23 | E9 |
 
 ## // Nota sobre el orden
 

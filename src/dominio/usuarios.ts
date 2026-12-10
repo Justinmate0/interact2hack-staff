@@ -113,6 +113,13 @@ export function disponiblesPara(usuarios: Usuario[], venceIso: string): Usuario[
   return usuarios.filter((u) => estaDisponible(u, venceIso))
 }
 
+// R5, N-15: buscador de responsables. Ignora mayúsculas y tildes.
+const sinTildes = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+export function buscarPorNombre(usuarios: Usuario[], texto: string): Usuario[] {
+  const q = sinTildes(texto.trim())
+  return q ? usuarios.filter((u) => sinTildes(u.nombre).includes(q)) : usuarios
+}
+
 // Texto corto de la disponibilidad, para la lista de usuarios.
 export function resumenDisponibilidad(u: Usuario): string {
   if (!u.disponibilidad) return 'Siempre disponible'
