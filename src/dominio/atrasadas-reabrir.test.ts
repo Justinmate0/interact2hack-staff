@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { esAtrasada, grupoDe, puedeMarcar, puedeReabrir, reabrir, textoRestante, type Tarea } from './tareas'
+import {
+  esAtrasada, grupoDe, indicacionesConAclaracion, puedeDesmarcar, puedeFinalizarComo, puedeMarcar, puedeReabrir, reabrir, textoRestante, type Tarea,
+} from './tareas'
 
 const AHORA = new Date('2026-12-14T10:00:00').getTime()
 const en = (min: number) => new Date(AHORA + min * 60000).toISOString()
@@ -87,5 +89,42 @@ describe('reabrir una completada (R30, N-18, S-28)', () => {
   })
   it('rechaza si las indicaciones pasarían de 1000 caracteres', () => {
     expect(reabrir(completada(), en(120), 'a'.repeat(1000), AHORA).ok).toBe(false)
+  })
+})
+
+describe('correcciones de la revisión adversarial (spec 07)', () => {
+  it('en una atrasada no se desmarca el último paso marcado, pero sí uno de varios', () => {
+    const una = empezadaYVencida()
+    expect(puedeDesmarcar(una, 0, AHORA)).toBe(false)
+    expect(puedeDesmarcar(una, 1, AHORA)).toBe(true) // marcar uno sin marcar siempre se puede
+    const dos = tarea({ vence: en(-10), ejecutaPor: 'ana', pasos: [{ texto: 'a', hecho: true }, { texto: 'b', hecho: true }] })
+    expect(puedeDesmarcar(dos, 0, AHORA)).toBe(true)
+    const viva = tarea({ ejecutaPor: 'ana', pasos: [{ texto: 'a', hecho: true }] })
+    expect(puedeDesmarcar(viva, 0, AHORA)).toBe(true) // antes de vencer sí se puede volver a pendiente
+  })
+  it('no se marca una atrasada mientras un administrador le cambia la fecha (S-22)', () => {
+    const t = { ...empezadaYVencida(), enEdicionPor: 'admin' }
+    expect(puedeMarcar(t, [t], 'ana', AHORA).motivo).toMatch(/cambiando la fecha/)
+  })
+  it('se finaliza una atrasada completa aunque la persona ya tenga otra en ejecución', () => {
+    const a = tarea({ id: 'a', vence: en(-10), ejecutaPor: 'ana', pasos: [{ texto: 'a', hecho: true }] })
+    const b = tarea({ id: 'b', ejecutaPor: 'ana', pasos: [{ texto: 'x', hecho: true }, { texto: 'y', hecho: false }] })
+    expect(puedeMarcar(a, [a, b], 'ana', AHORA).ok).toBe(false) // R11 sigue para marcar
+    expect(puedeFinalizarComo(a, 'ana', AHORA).ok).toBe(true)
+    expect(puedeFinalizarComo(a, 'luis', AHORA).ok).toBe(false)
+  })
+  it('el último minuto antes de vencer no dice «Venció»', () => {
+    expect(textoRestante(tarea({ vence: new Date(AHORA + 30000).toISOString() }), AHORA)).toBe('Falta menos de 1 min')
+  })
+  it('la aclaración se recorta igual que en la base de datos (solo espacios, tabuladores y saltos)', () => {
+    expect(indicacionesConAclaracion('', '\n\n')).toBe('')
+    expect(indicacionesConAclaracion('', '  ok \n')).toBe('Aclaración: ok')
+    expect(indicacionesConAclaracion('', '\u00a0')).toBe('Aclaración: \u00a0')
+  })
+  it('al reabrir salen los responsables desactivados y queda quién la había completado', () => {
+    const t = tarea({ responsables: ['ana', 'luis'], completadaPor: 'ana', pasos: [{ texto: 'a', hecho: true }] })
+    const r = reabrir(t, en(120), '', AHORA, (id) => id !== 'ana')
+    expect(r.tarea.responsables).toEqual(['luis'])
+    expect(r.tarea.completadaAntesPor).toBe('ana')
   })
 })
