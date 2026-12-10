@@ -1,16 +1,66 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { m, useReducedMotion } from 'motion/react'
 import type { Estado } from '../dominio/tareas'
 import { correoValido, validarContrasena } from '../dominio/usuarios'
 import { entrar, pedirRecuperacion, ponerContrasena } from '../datos/servicio'
 import { Insignia } from '../componentes/Basicos'
 import { IconoCirculo } from '../componentes/iconos'
 import { Hoja } from '../componentes/Hoja'
-import { escalon } from '../componentes/movimiento'
+import { escalon, ms } from '../componentes/movimiento'
 import { Aviso } from '../componentes/Basicos'
 import { Campo, CampoContrasena, Franja, Logo } from './comunes'
 
-export function Arranque() {
-  return <div className="arranque" aria-label="Cargando Staff Interact2Hack"><Logo grande /></div>
+// Spec 10 (H-32, S-31): avisos de tareas que caen y se apilan detrás del logo, que pasa de borroso a nítido.
+const AVISOS_INICIO: { estado: 'noAsignado' | 'pendiente' | 'porVencer' | 'enEjecucion' | 'completada'; titulo: string; detalle: string }[] = [
+  { estado: 'noAsignado', titulo: 'Decorar el patio', detalle: 'Patio del Da Vinci · sin asignar' },
+  { estado: 'pendiente', titulo: 'Armar el registro', detalle: 'Casa Blanca · pendiente' },
+  { estado: 'porVencer', titulo: 'Entregar camisetas', detalle: 'Salón Azul · vence en 20 min' },
+  { estado: 'completada', titulo: 'Probar el proyector', detalle: 'Salón Azul · completada' },
+  { estado: 'enEjecucion', titulo: 'Revisar luces y sonido', detalle: 'Teatro Calderón · en ejecución' },
+]
+const CURVA: [number, number, number, number] = [0.16, 1, 0.3, 1] // --curva
+
+export function Arranque({ onSaltar }: { onSaltar?: () => void }) {
+  const reducido = useReducedMotion() || ms('--duracion-hoja') === 0
+  useEffect(() => {
+    if (!onSaltar) return
+    const tecla = () => onSaltar()
+    window.addEventListener('keydown', tecla)
+    return () => window.removeEventListener('keydown', tecla)
+  }, [onSaltar])
+  const n = AVISOS_INICIO.length
+  return (
+    <div className="arranque" role="status" aria-label="Cargando Staff Interact2Hack" onPointerDown={onSaltar}>
+      <div className="arranque-escena">
+        <m.div className="arranque-logo"
+          initial={reducido ? false : { opacity: 0, filter: 'blur(14px)', scale: 1.12 }}
+          animate={{ opacity: 1, filter: 'blur(0px)', scale: 1 }}
+          transition={{ delay: 0.5, duration: 0.8, ease: CURVA }}>
+          <Logo grande />
+        </m.div>
+        {!reducido && (
+          <div className="arranque-pila" aria-hidden="true">
+            {AVISOS_INICIO.map((a, i) => {
+              const desdeArriba = n - 1 - i // el último en caer queda adelante; los demás asoman debajo, más chicos
+              return (
+                <m.div key={a.titulo} className={`aviso-inicio e-${a.estado}`} style={{ zIndex: i }}
+                  initial={{ y: -480, opacity: 0, rotate: i % 2 ? 6 : -6 }}
+                  animate={{ y: desdeArriba * 8, opacity: 1 - desdeArriba * 0.16, rotate: 0, scale: 1 - desdeArriba * 0.05 }}
+                  transition={{ type: 'spring', stiffness: 320, damping: 26, mass: 0.8, delay: i * 0.11 }}>
+                  {/* Al quedar atrás, su texto se apaga: solo asoma el borde, como una pila de avisos. */}
+                  <m.span className="aviso-inicio-contenido" animate={{ opacity: desdeArriba > 0 ? 0 : 1 }}
+                    transition={{ delay: (i + 1) * 0.11 + 0.2, duration: 0.2 }}>
+                    <IconoCirculo tipo={a.estado} />
+                    <span className="aviso-inicio-texto"><span>{a.titulo}</span><span>{a.detalle}</span></span>
+                  </m.span>
+                </m.div>
+              )
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  )
 }
 
 export function Cargando({ nombre }: { nombre: string }) {

@@ -107,6 +107,8 @@
   --ancho-marcador: 180px;
   --punta-marcador: 12px;
   --opacidad-edificios: 0.9;
+  --duracion-inicio: 1800ms; /* spec 10, H-32.b: tope del inicio animado */
+  --alto-pila-inicio: 140px;
 }
 
 [data-tema="oscuro"] {
@@ -162,5 +164,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root { --duracion-rapida: 0ms; --duracion-media: 0ms; --pulso: 0ms; --duracion-hoja: 0ms; --duracion-salida: 0ms; --escalonado: 0ms; --giro: 0ms; --subida: 0px; }
+  :root { --duracion-rapida: 0ms; --duracion-media: 0ms; --pulso: 0ms; --duracion-hoja: 0ms; --duracion-salida: 0ms; --escalonado: 0ms; --giro: 0ms; --subida: 0px; --duracion-inicio: 600ms; }
 }
