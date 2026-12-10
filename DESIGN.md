@@ -1,6 +1,6 @@
 # DESIGN.md · Staff Interact2Hack
 
-Sistema de diseño **«Claro y directo»**, versión 1.8 (10 de diciembre de 2026). Es el de la herramienta de organización del staff del Interact2Hack, con la identidad visual del evento (morado, lima y negro). Viene en dos temas: **claro** (el de siempre, con bloques negros y lima para que se sienta del evento) y **oscuro** (negro de fondo, morado y lima neón).
+Sistema de diseño **«Claro y directo»**, versión 1.9 (10 de diciembre de 2026). Es el de la herramienta de organización del staff del Interact2Hack, con la identidad visual del evento (morado, lima y negro). Viene en dos temas: **claro** (el de siempre, con bloques negros y lima para que se sienta del evento) y **oscuro** (negro de fondo, morado y lima neón).
 
 Este archivo es la fuente de verdad de cómo se **ve** y se **siente** la herramienta. No define funcionalidad (eso lo dice el PRD, `docs/prd/PRD.md`). Cuando una tarea toque la interfaz, el agente lee este archivo antes de escribir código.
 
@@ -89,6 +89,7 @@ Los valores de esta sección son del **tema claro**. Los del tema oscuro están 
 | `--color-sobre-franja-suave` | `#B8AFC8` | Texto secundario sobre negro |
 | `--color-acento-franja` | `#5CF000` | Lima de acento sobre negro (cifras, opción activa) |
 | `--color-riel-franja` | `#2A2236` | Riel de barras de progreso sobre negro |
+| `--color-resaltado` | `#050307` (oscuro: `#5CF000`) | Contorno del lugar que se busca en el mapa (v1.9) |
 
 **Estados de una tarea (PRD R9)**
 
@@ -429,6 +430,20 @@ La app propone la siguiente acción en vez de solo listar (S-32). Todo lleva ico
 
 **Detalle del staff.** El primer paso sin marcar se pinta con `--color-superficie-alta` y lleva a la derecha la píldora negra «Sigue» con texto lima; su casilla tiene borde de 2 px `--color-acento`. El botón fijo dice «Faltan N pasos para finalizar» (deshabilitado) hasta que no falte ninguno; entonces dice «Finalizar tarea». Si la tarea no se puede tocar, el motivo va en un recuadro `--color-superficie-alta` con el icono de atención (o de sin conexión), el motivo en negrita y debajo qué hacer; en ese caso no se muestra el botón de finalizar, salvo sin conexión o si igual la puede finalizar (una atrasada propia con todo marcado, N-17): entonces el recuadro dice «Ya marcaste todos los pasos: puedes finalizarla abajo.».
 
+### 7.23 Mapa más claro y tablet (v1.9, spec 12)
+
+**Leyenda de colores.** Debajo del mapa 3D, «Qué significa cada color» con una píldora por urgencia (`.pildora-lugar`, mismos colores que el marcador, icono y nombre): Vencida, Atrasada, Por vencer, En ejecución, Pendiente, Sin asignar, Todo completado y Sin tareas (borde punteado y aro punteado). Debajo: «Cada marcador muestra el estado más urgente de ese lugar.».
+
+**Lugares.** Debajo de la leyenda, la lista «Lugares» ordenada del más urgente al menos urgente (R22; a igual estado, primero el lugar cuya tarea vence antes), con la línea suave «Del más urgente al menos urgente. Toca un lugar para ver sus tareas.». Sin lugares, el estado vacío «Todavía no hay lugares.». Cada fila de 48 px o más: el nombre en negrita y debajo la píldora del estado más urgente («1 vencida») con las activas en `--color-texto-suave` («4 activas», «· sin ubicar»). Tocar la fila abre la Hoja del lugar. A la derecha, el botón secundario chico «Ver» con el icono del mapa (vuela al marcador en `--duracion-hoja` × 2, o salta con movimiento reducido, lo resalta con un contorno `--borde-enfasis` de `--color-resaltado`, queda encima de los demás y recibe el foco; el resaltado se quita al arrastrar el mapa) o «Ubicar» si todavía no está en el mapa. Un lugar escrito a mano en una tarea dice «Escrito en la tarea: no se ubica». El anillo de foco gana sobre el resaltado. En tablet vertical, la lista va en dos columnas. Reemplaza la sección «Sin ubicar en el mapa».
+
+**Marcadores.** El nombre largo se lee en hasta dos líneas; las activas van en la línea del estado («1 vencida · 4 activas»). «Sin asignar» usa `--color-no-asignado-fondo` y «Sin tareas» fondo de superficie con borde punteado. El marcador con foco o resaltado queda encima.
+
+**Vista «Lista».** Los lugares van del más urgente al menos urgente; el primero ocupa dos columnas. El borde izquierdo `--borde-estado` toma el color del estado más urgente. Los estados se leen con texto («1 vencida · 2 por vencer»), en píldoras del mismo color. La leyenda va en una fila: el punto que late (alguien ejecutando) y el borde (muestra de tres colores). «Sin asignar» lleva borde `--color-no-asignado` y «Sin tareas» borde punteado.
+
+**Encabezado del mapa.** Una sola línea en `--color-texto-suave` («Muestra dónde están las tareas, no dónde está cada persona.») y la marca «Por confirmar con el cliente · S-30»; ya no lleva el recuadro de idea nuestra.
+
+**Tablet vertical (641 a 1023 px).** El detalle del staff ocupa toda la pantalla; su contenido mide como máximo `--ancho-detalle` y va centrado. **Tablet horizontal y escritorio (1024 px o más).** Detrás del panel del detalle, un fondo `--color-fondo-ventana` que entra con un fundido y cierra el panel al tocarlo. El panel se comporta como ventana: al abrir, el foco va a «Volver»; Escape lo cierra, Tab no se sale y al cerrar el foco vuelve a la tarjeta. El botón de la tarjeta «Ahora» deja de ocupar todo el ancho desde 641 px.
+
 ## 8. Accesibilidad
 
 Todos los valores se calcularon con la fórmula de contraste de WCAG 2.1, para los dos temas.
@@ -600,3 +615,8 @@ Además:
 | D-53 | Varias tareas por vencer dan un solo aviso, que filtra al tocarlo (v1.8). | Con 3 por vencer sale un solo aviso amarillo «3 tareas vencen…»; tocar «Ver» deja el chip «Por vencer» activo y la lista a la vista. |
 | D-54 | El tablero abre con «Necesita tu atención», con qué hacer en cada caso (v1.8). | Con una vencida, una sin responsables y una por vencer sin empezar, salen en ese orden con su motivo y acción; tocar una abre su detalle; sin casos dice «Todo en orden». |
 | D-55 | La guía sale una vez y la leyenda explica cada estado (v1.8). | Primera vez en el dispositivo: sale la guía de 3 pasos; tras «Entendido» no vuelve al recargar. «Ayuda» abre la leyenda con cada insignia; desde Perfil se reabre la guía. |
+| D-56 | El mapa explica sus colores y lista los lugares por urgencia (v1.9). | Debajo del mapa 3D se lee «Qué significa cada color» con seis píldoras y «Lugares» empieza por el lugar con vencidas, con «1 vencida» en texto. |
+| D-57 | «Ver» lleva al lugar en el mapa (v1.9). | Tocar «Ver» en Casa Blanca: el mapa se mueve hasta su marcador, que queda resaltado y encima de los demás. |
+| D-58 | La vista «Lista» habla con palabras (v1.9). | Cada lugar dice «1 vencida», «2 por vencer», etc., y su borde toma el color del estado más urgente. |
+| D-59 | En tablet el detalle se ve completo y en horizontal oscurece lo de atrás (v1.9). | A 768 px el detalle ocupa toda la pantalla, centrado; a 1024 px sale a la derecha sobre un fondo oscuro que lo cierra al tocarlo. |
+| D-60 | Ningún ancho entre 360 y 1366 px tiene desplazamiento horizontal ni controles menores a 44 px (v1.9). | Barrido con Playwright en 12 tamaños, vertical y horizontal, por Mis tareas, detalle, Perfil, leyenda, tablero, mapa, Equipo y nueva tarea. |

@@ -135,7 +135,7 @@ const LEYENDA: Record<Perfil, Fila[]> = {
 
 function Leyenda({ perfil, onGuia }: { perfil: Perfil; onGuia: () => void }) {
   return (
-    <div className="leyenda">
+    <div className="leyenda-estados">
       <ul>
         {LEYENDA[perfil].map((f) => (
           <li key={f.estado ?? f.marca}>
