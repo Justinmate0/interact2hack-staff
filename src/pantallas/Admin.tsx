@@ -89,7 +89,7 @@ function HoyEnElEvento({ c, onEquipo }: { c: Comun; onEquipo: () => void }) {
   const hoy = disponiblesEnDia(c.datos.usuarios, new Date(c.ahora))
   const primeros = hoy.slice(0, 6).map((d) => d.usuario.nombre.split(' ')[0])
   return (
-    <button className="tarjeta presionable hoy-evento entra" onClick={onEquipo} aria-label={`Hoy en el evento: ${hoy.length} del staff disponibles. Ver en Equipo`}>
+    <button className="tarjeta presionable hoy-evento entra" onClick={onEquipo}>
       <span className="fila separada"><strong>Hoy en el evento</strong><span className="suave">{hoy.length} del staff</span></span>
       <span className="nombres">
         {hoy.length === 0 ? 'Nadie del staff está disponible hoy.' : primeros.join(', ') + (hoy.length > primeros.length ? ` y ${hoy.length - primeros.length} más` : '')}
@@ -209,7 +209,7 @@ function DetalleAdmin({ c, t, onEditar, onEliminada, onReabierta }: { c: Comun; 
         {responsables.map((u) => (
           <p key={u.id} className="companero">
             <Avatar nombre={u.nombre} foto={u.foto} tam="chico" />
-            <span>{u.nombre}{!u.activo && ' (eliminado)'}{t.ejecutaPor === u.id && e === 'enEjecucion' ? ' · la está ejecutando' : t.ejecutaPor === u.id && esAtrasada(t, c.ahora) ? ' · la está terminando (atrasada)' : ''}</span>
+            <span>{u.nombre}{!u.activo && ' (desactivado)'}{t.ejecutaPor === u.id && e === 'enEjecucion' ? ' · la está ejecutando' : t.ejecutaPor === u.id && esAtrasada(t, c.ahora) ? ' · la está terminando (atrasada)' : ''}</span>
             <a className="enlace-tel" href={`tel:${u.telefono}`}>{u.telefono}</a>
           </p>
         ))}

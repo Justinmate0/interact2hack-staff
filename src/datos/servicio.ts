@@ -169,4 +169,5 @@ export async function subirMiFoto(uid: string, imagen: Blob) {
   if (error) throw fallo(error, 'No se pudo subir la foto. Intenta de nuevo.')
   ok((await supabase.rpc('poner_mi_foto', { p_ruta: ruta })).error)
 }
+export async function quitarFotoDe(id: string) { ok((await supabase.rpc('quitar_foto_de', { p_usuario: id })).error) }
 export async function quitarMiFoto() { ok((await supabase.rpc('poner_mi_foto', { p_ruta: null })).error) }

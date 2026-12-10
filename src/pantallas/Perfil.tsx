@@ -23,11 +23,19 @@ export function Perfil({ c }: { c: Comun }) {
     setErrorFoto(m)
     if (m) return
     setSubiendo(true)
+    let imagen: Blob
     try {
-      const imagen = await prepararFoto(f)
-      await accion(c, subirMiFoto(u.id, imagen), 'Foto guardada.')
-    } catch {
-      setErrorFoto('No se pudo leer esa imagen. Prueba con otra.')
+      imagen = await prepararFoto(f)
+    } catch (e) {
+      setErrorFoto(e instanceof Error && e.message.startsWith('Este navegador') ? e.message : 'No se pudo leer esa imagen. Prueba con otra.')
+      setSubiendo(false)
+      return
+    }
+    try {
+      await subirMiFoto(u.id, imagen)
+      c.avisar('Foto guardada.')
+    } catch (e) {
+      setErrorFoto(e instanceof Error ? e.message : 'No se pudo subir la foto. Intenta de nuevo.') // H-28.c: el motivo debajo
     } finally {
       setSubiendo(false)
       if (archivo.current) archivo.current.value = ''
@@ -59,6 +67,7 @@ export function Perfil({ c }: { c: Comun }) {
           <button className="boton secundario presionable" disabled={!c.conectado || subiendo} onClick={() => void accion(c, quitarMiFoto(), 'Foto quitada.')}>Quitar foto</button>
         )}
         {errorFoto && <Aviso tipo="error" icono="error">{errorFoto}</Aviso>}
+        {!c.conectado && <p className="suave">Sin conexión: no se puede guardar.</p>}
       </div>
       {u.perfil === 'staff' && (
         <div className="tarjeta entra" style={escalon(1)}>

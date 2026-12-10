@@ -28,7 +28,7 @@ describe('acceso (PRD §2, R4)', () => {
   it('entra con correo y contraseña, sin importar mayúsculas en el correo', () => {
     expect(autenticar([usuario()], 'ANA@usfq.edu.ec ', 'clave1234')?.id).toBe('u1')
   })
-  it('no entra con contraseña equivocada ni si el usuario fue eliminado', () => {
+  it('no entra con contraseña equivocada ni si el usuario fue desactivado', () => {
     expect(autenticar([usuario()], 'ana@usfq.edu.ec', 'otra')).toBeNull()
     expect(autenticar([usuario({ activo: false })], 'ana@usfq.edu.ec', 'clave1234')).toBeNull()
   })
@@ -54,12 +54,12 @@ describe('usuarios (R2, R3, S-24)', () => {
     expect(validarUsuario({ nombre: 'X', correo: 'ana@usfq.edu.ec', telefono: '0990000000' }, lista).correo).toBeTruthy()
     expect(validarUsuario({ nombre: 'X', correo: 'ana@usfq.edu.ec', telefono: '0990000000' }, lista, 'u1').correo).toBeUndefined()
   })
-  it('nadie elimina al master ni se elimina a sí mismo', () => {
+  it('nadie desactiva al master ni se desactiva a sí mismo', () => {
     expect(puedeDesactivarUsuario(usuario({ id: 'm', master: true, perfil: 'admin' }), 'a').ok).toBe(false)
     expect(puedeDesactivarUsuario(usuario({ id: 'a', perfil: 'admin' }), 'a').ok).toBe(false)
     expect(puedeDesactivarUsuario(usuario(), 'a').ok).toBe(true)
   })
-  it('al eliminar: conserva completadas y deja sin asignar si era el único', () => {
+  it('al desactivar: conserva completadas y deja sin asignar si era el único', () => {
     const hecha = tarea({ id: 'h', completadaPor: 'u1' })
     const sola = tarea({ id: 's' })
     const compartida = tarea({ id: 'c', responsables: ['u1', 'u2'] })

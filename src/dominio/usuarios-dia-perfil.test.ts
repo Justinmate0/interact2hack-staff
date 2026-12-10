@@ -40,12 +40,17 @@ describe('nombre propio (R2, N-21)', () => {
     expect(validarNombre('   ')).toMatch(/Escribe/)
     expect(validarNombre('a'.repeat(81))).toMatch(/80/)
     expect(validarNombre('  Ana Torres  ')).toBe('')
+    expect(validarNombre('\u00a0')).toMatch(/Escribe/)
+    expect(validarNombre('\u200b')).toMatch(/Escribe/)
+    expect(validarNombre('Ana\u202eTorres')).toMatch(/caracteres/)
+    expect(validarNombre('Ana\nTorres')).toMatch(/caracteres/)
+    expect(validarNombre('José Ñúñez')).toBe('')
   })
 })
 
 describe('foto de perfil (N-21)', () => {
   it('H-28.c rechaza lo que no es imagen y lo que pasa de 8 MB', () => {
-    expect(validarArchivoFoto('application/pdf', 1000)).toMatch(/foto/)
+    expect(validarArchivoFoto('application/pdf', 1000)).toMatch(/imagen/)
     expect(validarArchivoFoto('image/jpeg', 9 * 1024 * 1024)).toMatch(/8 MB/)
     expect(validarArchivoFoto('image/png', 500000)).toBe('')
   })

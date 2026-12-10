@@ -163,9 +163,12 @@ export function proximosDias(ahora: number, cuantos = 7): Date[] {
 
 // R2, N-21: el nombre propio, de 1 a 80 caracteres sin contar espacios de los bordes.
 export const MAX_NOMBRE = 80
+// Igual que `cambiar_mi_nombre`: sin caracteres invisibles, de control ni de dirección de texto.
+const RARO = /[\u0001-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/
 export function validarNombre(nombre: string): string {
-  const n = nombre.trim()
-  if (!n) return 'Escribe tu nombre.'
+  const n = nombre.replace(/^[ \t\r\n\u00a0]+|[ \t\r\n\u00a0]+$/g, '')
+  if (!/[\p{L}\p{N}]/u.test(n)) return 'Escribe tu nombre.'
+  if (RARO.test(n)) return 'El nombre tiene caracteres que no se pueden usar.'
   if ([...n].length > MAX_NOMBRE) return `El nombre tiene como máximo ${MAX_NOMBRE} caracteres.`
   return ''
 }
@@ -173,7 +176,7 @@ export function validarNombre(nombre: string): string {
 // H-28.c: solo imágenes de hasta 8 MB (después se reducen a 256 px en el navegador).
 export const MAX_FOTO_BYTES = 8 * 1024 * 1024
 export function validarArchivoFoto(tipo: string, bytes: number): string {
-  if (!/^image\/(jpeg|png|webp|gif|heic|heif|avif)$/.test(tipo)) return 'Elige una foto (JPG, PNG o WebP).'
+  if (!/^image\/(jpeg|png|webp|gif|heic|heif|avif)$/.test(tipo)) return 'Elige una imagen (JPG, PNG, WebP, HEIC, AVIF o GIF).'
   if (bytes > MAX_FOTO_BYTES) return 'La foto pesa más de 8 MB. Elige otra.'
   return ''
 }

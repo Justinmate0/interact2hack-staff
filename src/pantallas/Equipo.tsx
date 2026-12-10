@@ -329,8 +329,9 @@ function FichaUsuario({ c, u, onCerrar }: { c: Comun; u: Usuario; onCerrar: (des
             <span className="etiqueta">Disponibilidad</span>
             <ul className="horario">
               {DIAS.map((d) => {
-                const r = u.disponibilidad ? u.disponibilidad[d.n] : { desde: '00:00', hasta: '23:59' }
-                return <li key={d.n} className={r ? '' : 'apagado'}><span>{d.nombre}</span><span>{r ? `${r.desde} a ${r.hasta}` : 'No disponible'}</span></li>
+                const r = u.disponibilidad ? u.disponibilidad[d.n] : undefined
+                const texto = !u.disponibilidad ? 'Todo el día' : r ? `${r.desde} a ${r.hasta}` : 'No disponible'
+                return <li key={d.n} className={!u.disponibilidad || r ? '' : 'apagado'}><span>{d.nombre}</span><span>{texto}</span></li>
               })}
             </ul>
           </div>
@@ -345,6 +346,9 @@ function FichaUsuario({ c, u, onCerrar }: { c: Comun; u: Usuario; onCerrar: (des
         <div className="acciones-detalle">
           <button className="boton primario presionable" onClick={() => setModo('editar')}>Editar datos</button>
           {u.id !== c.usuario.id && <button className="boton secundario presionable" onClick={() => setModo('clave')}>Cambiar contraseña</button>}
+          {u.foto && u.id !== c.usuario.id && (
+            <button className="boton secundario presionable" disabled={!c.conectado} onClick={() => void accion(c, servicio.quitarFotoDe(u.id), `Se quitó la foto de ${u.nombre}.`)}>Quitar su foto</button>
+          )}
           <button className="boton peligro presionable" disabled={!borrar.ok} onClick={() => setModo('desactivar')}>Desactivar usuario</button>
           {!borrar.ok && <p className="suave centrado">{borrar.motivo}</p>}
         </div>
@@ -354,6 +358,7 @@ function FichaUsuario({ c, u, onCerrar }: { c: Comun; u: Usuario; onCerrar: (des
           <button className="boton primario presionable" disabled={!c.conectado} onClick={() => onCerrar(() => {
             void accion(c, servicio.ponerActivo(u.id, true), `${u.nombre} está activo otra vez.`)
           })}>Reactivar</button>
+          {!c.conectado && <p className="suave centrado">Sin conexión: no se puede guardar.</p>}
         </div>
       )}
     </div>
@@ -366,8 +371,10 @@ const nombreDia = (d: Date, i: number) =>
 
 function DisponiblesPorDia({ c, onAbrir }: { c: Comun; onAbrir: (id: string) => void }) {
   const dias = proximosDias(c.ahora)
-  const [i, setI] = useState(0)
-  const dia = dias[Math.min(i, dias.length - 1)]
+  // Se guarda la fecha elegida, no la posición: a medianoche «Mañana» pasa a ser «Hoy» sin cambiar de día.
+  const [elegido, setElegido] = useState(() => dias[0].toDateString())
+  const i = Math.max(0, dias.findIndex((d) => d.toDateString() === elegido))
+  const dia = dias[i]
   const lista = disponiblesEnDia(c.datos.usuarios, dia)
   return (
     <section className="tarjeta disponibles-dia" aria-labelledby="titulo-dia">
@@ -377,7 +384,7 @@ function DisponiblesPorDia({ c, onAbrir }: { c: Comun; onAbrir: (id: string) => 
       </div>
       <div className="resumen" role="group" aria-label="Elegir día">
         {dias.map((d, k) => (
-          <button key={d.toISOString()} className="chip presionable" aria-pressed={k === i} onClick={() => setI(k)}>{nombreDia(d, k)}</button>
+          <button key={d.toISOString()} className="chip presionable" aria-pressed={k === i} onClick={() => setElegido(d.toDateString())}>{nombreDia(d, k)}</button>
         ))}
       </div>
       {lista.length === 0
