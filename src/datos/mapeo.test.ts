@@ -18,6 +18,11 @@ const base = (): FilasTodas => ({
 })
 
 describe('aTareas (R7, R16, R20)', () => {
+  it('trae la prioridad y por defecto es normal (H-54.d)', () => {
+    expect(aTareas(base(), Date.now())[0].prioridad).toBe('normal')
+    const f = base(); f.tareas[0].prioridad = 'alta'
+    expect(aTareas(f, Date.now())[0].prioridad).toBe('alta')
+  })
   it('pone el nombre del lugar y ordena los pasos', () => {
     const [t] = aTareas(base(), Date.now())
     expect(t.lugar).toBe('Casa Blanca')
