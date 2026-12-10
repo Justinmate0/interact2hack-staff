@@ -8,7 +8,7 @@ import { Hoja } from '../componentes/Hoja'
 import { escalon, useFueraDeVista } from '../componentes/movimiento'
 import { accion, Avatar, Campo, CampoContrasena, EncabezadoCompacto, PorConfirmar, Titulo, type Comun, type Tema } from './comunes'
 
-export function Perfil({ c }: { c: Comun }) {
+export function Perfil({ c, onGuia, onEstados }: { c: Comun; onGuia: () => void; onEstados: () => void }) {
   const [ref, fuera] = useFueraDeVista<HTMLHeadingElement>()
   const [clave, setClave] = useState(false)
   const [reiniciando, setReiniciando] = useState(false)
@@ -87,6 +87,12 @@ export function Perfil({ c }: { c: Comun }) {
           ))}
         </div>
       </fieldset>
+      <div className="tarjeta entra" style={escalon(3)}>
+        <h2>Ayuda</h2>
+        <p className="suave">Repasa cómo funciona la app o qué significa cada estado.</p>
+        <button className="boton secundario presionable" onClick={onGuia}>Ver la guía otra vez</button>
+        <button className="boton secundario presionable" onClick={onEstados}>¿Qué significa cada estado?</button>
+      </div>
       <button className="boton secundario presionable entra" style={escalon(3)} onClick={() => setClave(true)}>Cambiar mi contraseña</button>
       {u.perfil === 'admin' && import.meta.env.VITE_MODO_DEMO === '1' && (
         <button className="boton secundario presionable entra" style={escalon(4)} onClick={() => setReiniciando(true)}>Reiniciar datos de ejemplo</button>
