@@ -655,3 +655,6 @@ img.avatar.con-foto { object-fit: cover; background: var(--color-superficie-alta
 .como-llegar-enlaces .boton.chico { padding: 0 var(--espacio-2); font-size: var(--texto-pequeno); text-decoration: none; white-space: nowrap; }
 .como-llegar-nota { display: inline-flex; align-items: center; gap: var(--espacio-1); margin-left: var(--espacio-2); font-weight: 400; }
 .g-prioridad { --c: var(--color-vencida); --sobre: var(--color-sobre-vencida); }
+
+/* Spec 17: el aviso «atencion» chocaba con el panel .atencion («Necesita tu atención») y salía en columna con borde. */
+.aviso.atencion { flex-direction: row; gap: var(--espacio-2); padding: var(--espacio-3) var(--espacio-4); border: 0; background: var(--color-por-vencer); color: var(--color-sobre-aviso); }

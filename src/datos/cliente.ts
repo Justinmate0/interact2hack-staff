@@ -10,3 +10,14 @@ export const supabase = createClient(url ?? 'http://localhost', clave ?? 'sin-cl
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
   realtime: { params: { eventsPerSecond: 10 } },
 })
+
+// Spec 17 (H-59): sin red, una sesión vencida no se puede renovar y supabase-js responde «sin sesión».
+// La cuenta que dejó la sesión guardada en este celular sirve para mostrar su copia y su cola mientras vuelve la red.
+export function usuarioGuardado(): string | null {
+  try {
+    const claveAuth = (supabase.auth as unknown as { storageKey?: string }).storageKey
+    if (!claveAuth) return null
+    const v = JSON.parse(localStorage.getItem(claveAuth) ?? 'null') as { user?: { id?: unknown } } | null
+    return typeof v?.user?.id === 'string' ? v.user.id : null
+  } catch { return null }
+}

@@ -3,6 +3,7 @@ import type { Tarea } from '../dominio/tareas'
 import { resumenPorVencer } from '../dominio/guia'
 import type { Usuario } from '../dominio/usuarios'
 import type { Datos } from '../datos/servicio'
+import { textoPendientes, type CambioNuevo } from '../dominio/cola'
 import type { AvisoFlotante } from '../componentes/AvisoSuperior'
 import { Aviso } from '../componentes/Basicos'
 import { IconoCirculo } from '../componentes/iconos'
@@ -21,6 +22,12 @@ export interface Comun {
   avisar: (texto: string, tipo?: AvisoFlotante['tipo']) => void
   cambiar: (f: (d: Datos) => Datos) => void // solo en pantalla (optimista); lo que vale es lo que guarda el servicio
   recargar: () => Promise<void>
+  // Spec 17 (H-58): cambios del staff que esperan en este celular. encolar los guarda y los envía si hay red;
+  // enviar devuelve cuántos quedan sin enviar.
+  pendientes: number
+  enviando: boolean
+  encolar: (c: CambioNuevo) => void
+  enviar: () => Promise<number>
 }
 
 // Ejecuta una acción del servicio. Si el servidor la rechaza, avisa el motivo y vuelve a mostrar los datos reales (H-17.c).
@@ -109,9 +116,29 @@ export function AvisoPorVencer({ texto, onVer }: { texto: string; onVer?: () => 
 // H-38: sin conexión primero (prioridad alta) y un solo aviso que resume las tareas por vencer.
 export function AvisosSuperiores({ c, tareasStaff, onPorVencer }: { c: Comun; tareasStaff?: Tarea[]; onPorVencer?: () => void }) {
   const resumen = resumenPorVencer(tareasStaff ?? [], c.ahora)
+  // H-58.c: sin conexión la cuenta sale enseguida; con conexión, solo si tarda (así no salta con cada toque).
+  const [demora, setDemora] = useState(false)
+  useEffect(() => {
+    if (!c.pendientes || !c.conectado) { setDemora(false); return }
+    const id = setTimeout(() => setDemora(true), 1500)
+    return () => clearTimeout(id)
+  }, [c.pendientes, c.conectado])
+  const verPendientes = c.pendientes > 0 && (!c.conectado || demora)
   return (
     <>
-      {!c.conectado && <Aviso tipo="sin-conexion" icono="sinConexion">Sin conexión a internet. No puedes marcar pasos, guardar ni finalizar hasta que vuelva.</Aviso>}
+      {!c.conectado && (
+        <Aviso tipo="sin-conexion" icono="sinConexion">
+          {c.usuario.perfil === 'staff'
+            ? 'Sin conexión. Puedes seguir marcando pasos: se guardan en este celular.'
+            : 'Sin conexión a internet. No puedes guardar cambios hasta que vuelva.'}
+        </Aviso>
+      )}
+      {verPendientes && (
+        <Aviso tipo="atencion" icono={c.enviando ? 'cargando' : 'atencion'}>
+          {!c.conectado ? `${textoPendientes(c.pendientes)}. Se envían solos cuando vuelva la conexión.`
+            : c.enviando ? `${textoPendientes(c.pendientes)}. Enviando…` : `${textoPendientes(c.pendientes)}. Se vuelve a intentar solo.`}
+        </Aviso>
+      )}
       {resumen.cantidad > 0 && <AvisoPorVencer texto={resumen.texto} onVer={onPorVencer} />}
     </>
   )

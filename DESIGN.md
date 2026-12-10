@@ -1,6 +1,6 @@
 # DESIGN.md · Staff Interact2Hack
 
-Sistema de diseño **«Claro y directo»**, versión 1.13 (10 de diciembre de 2026). Es el de la herramienta de organización del staff del Interact2Hack, con la identidad visual del evento (morado, lima y negro). Viene en dos temas: **claro** (el de siempre, con bloques negros y lima para que se sienta del evento) y **oscuro** (negro de fondo, morado y lima neón).
+Sistema de diseño **«Claro y directo»**, versión 1.14 (10 de diciembre de 2026). Es el de la herramienta de organización del staff del Interact2Hack, con la identidad visual del evento (morado, lima y negro). Viene en dos temas: **claro** (el de siempre, con bloques negros y lima para que se sienta del evento) y **oscuro** (negro de fondo, morado y lima neón).
 
 Este archivo es la fuente de verdad de cómo se **ve** y se **siente** la herramienta. No define funcionalidad (eso lo dice el PRD, `docs/prd/PRD.md`). Cuando una tarea toque la interfaz, el agente lee este archivo antes de escribir código.
 
@@ -466,6 +466,12 @@ La app propone la siguiente acción en vez de solo listar (S-32). Todo lleva ico
 
 **Cómo llegar.** Etiqueta «Cómo llegar» con la nota «se abre en otra app» y tres botones secundarios iguales en una fila (Google Maps, Apple Maps, Waze), a pie. Sale solo si el lugar está ubicado: en la ficha del lugar y en el detalle de la tarea.
 
+### 7.27 Sin conexión (v1.14, spec 17)
+
+**Aviso arriba.** Sin conexión, el staff ve el aviso `sin-conexion` de siempre (icono y texto, fijo para que el lector no lo repita con cada toque): «Sin conexión. Puedes seguir marcando pasos: se guardan en este celular». Debajo, si hay cambios sin enviar, un aviso `atencion` (rol status): «N cambios por enviar. Se envían solos cuando vuelva la conexión». Con conexión, ese aviso sale solo si el envío tarda más de 1,5 s: «Enviando…» con el icono de carga, o «Se vuelve a intentar solo». El administrador ve «No puedes guardar cambios hasta que vuelva».
+
+**Detalle de la tarea.** Sin conexión los pasos y las observaciones siguen activos y responden al instante. El botón fijo dice «Para finalizar necesitas conexión» y queda desactivado. Si el servidor no acepta un cambio al enviarlo, aviso flotante de error «No se guardó un cambio: motivo». En Perfil, con cambios pendientes, un aviso `atencion` dice cuántos son y «Cerrar sesión» pide confirmar («Cerrar sesión igual» / «Cancelar»).
+
 ## 8. Accesibilidad
 
 Todos los valores se calcularon con la fórmula de contraste de WCAG 2.1, para los dos temas.
@@ -652,4 +658,7 @@ Además:
 | D-68 | Buscar da respuesta en cada caso (v1.13). | Escribir «SONIDO» dice «1 resultado»; «zzz» dice «Nada coincide con «zzz»»; «Borrar búsqueda» mide 44 px. |
 | D-69 | «Mi día» agrupa por tiempo (v1.13). | Como staff con «Mostrar todas», salen los títulos «Vencidas y atrasadas» y «Hoy» con su cuenta. |
 | D-70 | Cómo llegar abre la app de mapas (v1.13). | En la ficha de Casa Blanca hay tres enlaces con `target="_blank"` y `rel="noopener noreferrer"`; caben en una fila a 390 px. |
+| D-71 | Sin conexión se sigue marcando y se ve cuánto falta enviar (v1.14). | Con el modo avión, marcar un paso: queda marcado y arriba dice «1 cambio por enviar», con icono, en una sola fila. |
+| D-72 | Finalizar dice por qué no se puede sin conexión (v1.14). | Sin conexión y con todos los pasos marcados, el botón dice «Para finalizar necesitas conexión» y está desactivado. |
+| D-73 | La app abre sin conexión (v1.14). | Abrir la app una vez con internet, activar el modo avión y volver a abrirla: carga y muestra las tareas de la última vez. |
 | D-61 | La app tiene su icono «I2H» en la pestaña y al agregarla a la pantalla de inicio (v1.10). | `index.html` enlaza `favicon-32.png`, `apple-touch-icon.png` y `manifest.webmanifest`; el manifiesto se llama «Staff I2H» y trae los iconos de 192 y 512 px. |
