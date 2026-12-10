@@ -19,6 +19,8 @@ describe('ubicar lugares (H-30.c, S-30)', () => {
   it('rechaza puntos a más de 1,5 km y valores que no son números', () => {
     expect(dentroDelCampus({ lat: -0.18, lng: -78.43592 })).toBe(false) // unos 1,9 km al norte
     expect(dentroDelCampus({ lat: Number.NaN, lng: -78.4 })).toBe(false)
+    expect(dentroDelCampus({ lat: CENTRO_CAMPUS.lat + 360, lng: CENTRO_CAMPUS.lng })).toBe(false) // misma posición en Haversine, fuera de rango
+    expect(dentroDelCampus({ lat: CENTRO_CAMPUS.lat, lng: CENTRO_CAMPUS.lng - 360 })).toBe(false)
   })
   it('la distancia de Haversine da 0 en el mismo punto y unos 111 m por milésima de grado', () => {
     expect(distanciaKm(CENTRO_CAMPUS, CENTRO_CAMPUS)).toBe(0)

@@ -18,7 +18,9 @@ export function distanciaKm(a: Punto, b: Punto): number {
 
 // H-30.c: igual que `ubicar_lugar` en la base de datos.
 export function dentroDelCampus(p: Punto): boolean {
-  return Number.isFinite(p.lat) && Number.isFinite(p.lng) && distanciaKm(CENTRO_CAMPUS, p) <= RADIO_CAMPUS_KM
+  if (!Number.isFinite(p.lat) || !Number.isFinite(p.lng)) return false
+  if (Math.abs(p.lat) > 90 || Math.abs(p.lng) > 180) return false // Haversine es periódica: lat + 360 daría 0 km
+  return distanciaKm(CENTRO_CAMPUS, p) <= RADIO_CAMPUS_KM
 }
 
 // Del más urgente al menos urgente (R22). «sinTareas» y «completadas» cuando no hay nada activo.
