@@ -5,7 +5,7 @@ import {
 } from '../dominio/tareas'
 import { buscarPorNombre, disponiblesPara } from '../dominio/usuarios'
 import * as servicio from '../datos/servicio'
-import { Aviso, Insignia, Marca, formatoHora, nombreEstado } from '../componentes/Basicos'
+import { Aviso, Insignia, Marca, formatoHora, nombreEstado, textoReabierta } from '../componentes/Basicos'
 import { IconoCirculo } from '../componentes/iconos'
 import { Hoja } from '../componentes/Hoja'
 import { Plegable } from '../componentes/Plegable'
@@ -120,7 +120,7 @@ function Tablero({ c, recien, onCrear, onAbrir }: { c: Comun; recien: string | n
       <Titulo texto="Tablero" refTitulo={ref} />
       <section className="panel entra" aria-label="Indicadores">
         <div className="indicadores">
-          {INDICADORES.map(({ estado, grupo }) => <Indicador key={estado} estado={estado} n={cuenta(estado)} onIr={() => ir(grupo)} />)}
+          {INDICADORES.map(({ estado, grupo }) => <Indicador key={estado} estado={estado} n={cuenta(estado)} onIr={() => ir(grupo === 'vencidas' && grupos.vencidas.length === 0 ? 'atrasadas' : grupo)} />)}
         </div>
         <p>{hechas} de {total} completadas</p>
         <div className="riel"><div style={{ transform: `scaleX(${total ? hechas / total : 0})` }} /></div>
@@ -175,7 +175,7 @@ function DetalleAdmin({ c, t, onEditar, onEliminada, onReabierta }: { c: Comun; 
         <Insignia estado={e} />
         {t.urgente && <Marca tipo="urgente" />}
         {esAtrasada(t, c.ahora) && <Marca tipo="atrasada" />}
-        {!!t.reabiertaVeces && e !== 'completada' && <Marca tipo="reabierta" texto={t.reabiertaVeces > 1 ? `Reabierta ${t.reabiertaVeces} veces` : 'Reabierta'} />}
+        {!!t.reabiertaVeces && <Marca tipo="reabierta" texto={textoReabierta(t.reabiertaVeces)} />}
         <MarcaEdicion c={c} t={t} />
       </div>
       <div>
@@ -194,7 +194,7 @@ function DetalleAdmin({ c, t, onEditar, onEliminada, onReabierta }: { c: Comun; 
         {responsables.map((u) => (
           <p key={u.id} className="companero">
             <Avatar nombre={u.nombre} tam="chico" />
-            <span>{u.nombre}{!u.activo && ' (eliminado)'}{t.ejecutaPor === u.id && e === 'enEjecucion' ? ' · la está ejecutando' : ''}</span>
+            <span>{u.nombre}{!u.activo && ' (eliminado)'}{t.ejecutaPor === u.id && e === 'enEjecucion' ? ' · la está ejecutando' : t.ejecutaPor === u.id && esAtrasada(t, c.ahora) ? ' · la está terminando (atrasada)' : ''}</span>
             <a className="enlace-tel" href={`tel:${u.telefono}`}>{u.telefono}</a>
           </p>
         ))}
@@ -214,6 +214,7 @@ function DetalleAdmin({ c, t, onEditar, onEliminada, onReabierta }: { c: Comun; 
         </div>
       )}
       {t.completadaPor && <p className="suave">Completada por {nombreDe(c, t.completadaPor)}.</p>}
+      {t.completadaAntesPor && <p className="suave">Antes de reabrirla la había completado {nombreDe(c, t.completadaAntesPor)}.</p>}
       {e !== 'completada' && (
         <div className="acciones-detalle">
           <button className="boton primario presionable" disabled={!edicion.ok || !c.conectado} onClick={onEditar}>
@@ -243,7 +244,16 @@ function FormReabrir({ c, t, onCancelar, onReabierta }: { c: Comun; t: Tarea; on
   const [guardando, setGuardando] = useState(false)
   const fecha = new Date(vence)
   const iso = Number.isNaN(fecha.getTime()) ? '' : fecha.toISOString()
-  const r = reabrir(t, iso, aclaracion, c.ahora)
+  const activo = (id: string) => c.datos.usuarios.some((u) => u.id === id && u.activo)
+  const r = reabrir(t, iso, aclaracion, c.ahora, activo)
+  // R5 y R29 como en el formulario: avisan, no bloquean.
+  const responsables = c.datos.usuarios.filter((u) => r.tarea.responsables.includes(u.id))
+  const noDisponibles = iso ? responsables.filter((u) => !disponiblesPara([u], iso).length) : []
+  const choques = iso ? responsables.flatMap((u) => {
+    const otra = choqueDeHora(c.datos.tareas, u.id, iso, c.ahora, t.id)
+    return otra ? [`${u.nombre} ya tiene «${otra.titulo}» a esa hora.`] : []
+  }) : []
+  const salen = t.responsables.filter((id) => !activo(id)).map((id) => nombreDe(c, id))
   const enviar = async () => {
     setIntento(true)
     if (!r.ok) return
@@ -256,6 +266,8 @@ function FormReabrir({ c, t, onCancelar, onReabierta }: { c: Comun; t: Tarea; on
     <form className="formulario" onSubmit={(e) => { e.preventDefault(); void enviar() }}>
       <p><strong>«{t.titulo}»</strong> vuelve a pendiente con los mismos responsables y todos los pasos desmarcados.</p>
       <p className="suave">Las observaciones del staff se conservan y la tarjeta lleva la marca «Reabierta».</p>
+      {salen.length > 0 && <Aviso tipo="atencion" icono="atencion">Salen de la tarea porque están desactivados: {salen.join(', ')}.</Aviso>}
+      {responsables.length === 0 && !t.urgente && <Aviso tipo="atencion" icono="atencion">Queda sin responsables. Asígnala después con «Editar».</Aviso>}
       <Campo id="reabrir-vence" etiqueta="Nueva fecha y hora límite" tipo="datetime-local" valor={vence} onCambiar={setVence}
         error={intento && !r.ok && /fecha/.test(r.motivo) ? r.motivo : ''} />
       <div className="campo">
@@ -263,6 +275,8 @@ function FormReabrir({ c, t, onCancelar, onReabierta }: { c: Comun; t: Tarea; on
         <textarea id="aclaracion" rows={3} maxLength={1000} value={aclaracion} onChange={(e) => setAclaracion(e.target.value)} />
         <p className="suave ayuda">Se agrega a las indicaciones de la tarea.</p>
       </div>
+      {noDisponibles.length > 0 && <Aviso tipo="atencion" icono="atencion">No están disponibles a esa hora: {noDisponibles.map((u) => u.nombre).join(', ')}.</Aviso>}
+      {choques.map((txt) => <Aviso key={txt} tipo="atencion" icono="atencion">{txt}</Aviso>)}
       {intento && !r.ok && !/fecha/.test(r.motivo) && <Aviso tipo="error" icono="error">{r.motivo}</Aviso>}
       <button className="boton primario presionable" type="submit" disabled={guardando || !c.conectado}>
         {guardando ? <><IconoCirculo tipo="cargando" /> Reabriendo…</> : 'Reabrir tarea'}

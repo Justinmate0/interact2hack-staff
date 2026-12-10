@@ -28,6 +28,9 @@ const MARCAS = {
   reabierta: { clase: 'marca-reabierta', texto: 'Reabierta' }, // R30
 } as const
 
+// R30: «Reabierta» o «Reabierta N veces» (DESIGN §7.3).
+export const textoReabierta = (veces: number) => (veces > 1 ? `Reabierta ${veces} veces` : 'Reabierta')
+
 export function Marca({ tipo, texto }: { tipo: keyof typeof MARCAS; texto?: string }) {
   return (
     <span className={`insignia ${MARCAS[tipo].clase}`}>
@@ -60,7 +63,7 @@ export function TarjetaTarea({ t, ahora, onAbrir, extra, clase = '', estilo }: {
         {t.urgente && <Marca tipo="urgente" />}
         {e === 'vencida' && t.responsables.length === 0 && <Marca tipo="sinResponsables" />}
         {esAtrasada(t, ahora) && <Marca tipo="atrasada" />}
-        {!!t.reabiertaVeces && e !== 'completada' && <Marca tipo="reabierta" />}
+        {!!t.reabiertaVeces && <Marca tipo="reabierta" texto={textoReabierta(t.reabiertaVeces)} />}
       </div>
       <h2>{t.titulo}</h2>
       <p className="suave">{t.lugar} · {formatoHora(t.vence)}</p>

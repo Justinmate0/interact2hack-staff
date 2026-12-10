@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import {
-  esAtrasada, estadoDe, esPorVencer, marcarPaso, puedeFinalizar, puedeMarcar, tareasVisiblesAlStaff, textoRestante, type Tarea,
+  esAtrasada, estadoDe, esPorVencer, marcarPaso, puedeDesmarcar, puedeFinalizar, puedeFinalizarComo, puedeMarcar, tareasVisiblesAlStaff, textoRestante, type Tarea,
 } from '../dominio/tareas'
 import { Insignia, Marca, TarjetaTarea, formatoHora } from '../componentes/Basicos'
 import { IconoCirculo } from '../componentes/iconos'
@@ -121,7 +121,8 @@ function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volve
   const motivo = !c.conectado ? 'Sin conexión: no se puede guardar.' : permiso.motivo
   // Marca qué supuesto del PRD explica el bloqueo, para preguntarlo al cliente.
   const atrasada = esAtrasada(t, c.ahora)
-  const supuesto = !c.conectado ? '' : atrasada ? 'S-27' : e === 'vencida' ? 'S-02' : permiso.motivo.startsWith('Termina primero') ? 'S-19' : permiso.motivo.startsWith('Otra persona') ? 'S-12' : ''
+  const supuesto = !c.conectado ? '' : permiso.motivo.startsWith('Termina primero') ? 'S-19' : atrasada ? 'S-27' : e === 'vencida' ? 'S-02' : permiso.motivo.startsWith('Otra persona') ? 'S-12' : ''
+  const finalizarOk = c.conectado && puedeFinalizarComo(t, c.usuario.id, c.ahora).ok // N-17: R11 no impide cerrar una atrasada completa
   const companeros = c.datos.usuarios.filter((u) => u.activo && t.responsables.includes(u.id) && u.id !== c.usuario.id) // R26
   const activas = tareasVisiblesAlStaff(tareas, c.usuario.id).filter((x) => x.id === t.id)
 
@@ -167,10 +168,11 @@ function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volve
               {supuesto && <PorConfirmar id={supuesto} />}
             </div>
           )}
+          {!bloqueado && atrasada && hechos === 1 && <p className="suave">Está atrasada: el paso marcado no se puede desmarcar, porque ya no la podrías terminar.</p>}
           <div>
             {t.pasos.map((p, i) => (
-              <label key={i} className={`paso ${bloqueado || e === 'completada' ? 'off' : ''} ${p.hecho ? 'hecho' : ''}`}>
-                <input type="checkbox" checked={p.hecho} disabled={bloqueado || e === 'completada'}
+              <label key={i} className={`paso ${bloqueado || e === 'completada' || !puedeDesmarcar(t, i, c.ahora) ? 'off' : ''} ${p.hecho ? 'hecho' : ''}`}>
+                <input type="checkbox" checked={p.hecho} disabled={bloqueado || e === 'completada' || !puedeDesmarcar(t, i, c.ahora)}
                   onChange={() => {
                     const paso = t.pasos[i]
                     reflejarTarea(c, marcarPaso(t, i, c.usuario.id))
@@ -192,12 +194,12 @@ function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volve
               placeholder="Algo que el administrador deba saber"
               onChange={(ev) => setObs(ev.target.value)}
               onBlur={() => { if (obs !== t.observaciones) void accion(c, servicio.guardarObservaciones(t.id, obs)) }} />
-            <p className="suave ayuda">El administrador la ve en el tablero.</p>
+            <p className="suave ayuda">{t.reabiertaVeces && t.observaciones ? 'Trae lo que se anotó antes de reabrirla: agrega lo tuyo sin borrarlo.' : 'El administrador la ve en el tablero.'}</p>
           </div>
         )}
         {e !== 'completada' && (
           <div className="accion-fija">
-            <button className="boton primario presionable" disabled={!puedeFinalizar(t) || bloqueado} onClick={() => setConfirmar(true)}>
+            <button className="boton primario presionable" disabled={!finalizarOk} onClick={() => setConfirmar(true)}>
               Finalizar tarea
             </button>
             {!puedeFinalizar(t) && <p className="suave centrado">Faltan {faltan} {faltan === 1 ? 'paso' : 'pasos'} para poder finalizar.</p>}

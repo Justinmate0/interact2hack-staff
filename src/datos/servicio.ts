@@ -36,7 +36,7 @@ export async function cargarTodo(ahora = Date.now()): Promise<Datos> {
   const [p, l, t, s, r] = await Promise.all([
     supabase.from('perfiles').select('id,nombre,correo,telefono,perfil,master,activo,disponibilidad,entrega'),
     supabase.from('lugares').select('id,nombre').order('nombre'),
-    supabase.from('tareas').select('id,titulo,lugar_id,vence,urgente,ejecuta_por,completada_por,indicaciones,reabierta_veces,observaciones,eliminada,en_edicion_por,en_edicion_desde'),
+    supabase.from('tareas').select('id,titulo,lugar_id,vence,urgente,ejecuta_por,completada_por,indicaciones,reabierta_veces,completada_antes_por,observaciones,eliminada,en_edicion_por,en_edicion_desde'),
     supabase.from('pasos').select('id,tarea_id,orden,texto,hecho,quitado'),
     supabase.from('tarea_responsables').select('tarea_id,usuario_id,quitado'),
   ])

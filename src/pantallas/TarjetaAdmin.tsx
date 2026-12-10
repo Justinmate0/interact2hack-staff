@@ -1,6 +1,6 @@
 import type { Tarea } from '../dominio/tareas'
 import { esAtrasada, estadoDe } from '../dominio/tareas'
-import { Insignia, Marca, formatoHora } from '../componentes/Basicos'
+import { Insignia, Marca, formatoHora, textoReabierta } from '../componentes/Basicos'
 import { escalon } from '../componentes/movimiento'
 import { nombreDe, type Comun } from './comunes'
 
@@ -22,7 +22,7 @@ export function TarjetaAdmin({ c, t, onAbrir, recien, i }: { c: Comun; t: Tarea;
         {t.urgente && <Marca tipo="urgente" />}
         {e === 'vencida' && t.responsables.length === 0 && <Marca tipo="sinResponsables" />}
         {esAtrasada(t, c.ahora) && <Marca tipo="atrasada" />}
-        {!!t.reabiertaVeces && e !== 'completada' && <Marca tipo="reabierta" />}
+        {!!t.reabiertaVeces && <Marca tipo="reabierta" texto={textoReabierta(t.reabiertaVeces)} />}
         <MarcaEdicion c={c} t={t} />
       </div>
       <h2>{t.titulo}</h2>
