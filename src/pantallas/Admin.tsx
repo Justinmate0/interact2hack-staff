@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
 import {
-  aplicarEdicion, choqueDeHora, eliminarTarea, estadoDe, gruposTablero, ORDEN_GRUPOS, puedeEditar, puedeEliminar, textoRestante,
+  aplicarEdicion, choqueDeHora, estadoDe, gruposTablero, ORDEN_GRUPOS, puedeEditar, puedeEliminar, textoRestante,
   type Estado, type Grupo, type Paso, type Tarea,
 } from '../dominio/tareas'
 import { disponiblesPara } from '../dominio/usuarios'
+import * as servicio from '../datos/servicio'
 import { Aviso, Insignia, Marca, formatoHora, nombreEstado } from '../componentes/Basicos'
 import { IconoCirculo } from '../componentes/iconos'
 import { Hoja } from '../componentes/Hoja'
 import { Plegable } from '../componentes/Plegable'
 import { ms, useCuenta, useFueraDeVista } from '../componentes/movimiento'
-import { actualizarTarea, Avatar, Campo, EncabezadoCompacto, EstadoVacio, nombreDe, Titulo, type Comun } from './comunes'
+import { accion, Avatar, Campo, EncabezadoCompacto, EstadoVacio, nombreDe, Titulo, type Comun } from './comunes'
 import { Marco } from './Marco'
 import { Perfil } from './Perfil'
 import { Equipo } from './Equipo'
@@ -50,7 +51,6 @@ export function VistaAdmin({ c }: { c: Comun }) {
           <Hoja titulo="Nueva tarea" onCerrar={() => setCrear(false)}>
             {(cerrar) => (
               <FormTarea c={c} onGuardada={(t) => cerrar(() => {
-                c.cambiar((d) => ({ ...d, tareas: [...d.tareas, t] }))
                 setRecien(t.id); setPestana('tablero'); c.avisar('Tarea creada.')
               })} />
             )}
@@ -69,7 +69,7 @@ export function VistaAdmin({ c }: { c: Comun }) {
           <Hoja titulo="Editar tarea" onCerrar={() => setEditando(null)}>
             {(cerrar) => (
               <FormTarea c={c} tarea={tareaEditada} onGuardada={(t) => cerrar(() => {
-                actualizarTarea(c, t); setRecien(t.id); c.avisar('Cambios guardados.')
+                setRecien(t.id); c.avisar('Cambios guardados.')
               })} />
             )}
           </Hoja>
@@ -159,7 +159,7 @@ function DetalleAdmin({ c, t, onEditar, onEliminada }: { c: Comun; t: Tarea; onE
         <button className="boton peligro presionable" disabled={!borrado.ok || !c.conectado} onClick={() => {
           const actual = c.datos.tareas.find((x) => x.id === t.id)
           if (!actual || !puedeEliminar(actual, c.ahora, c.usuario.id).ok) return
-          actualizarTarea(c, eliminarTarea(actual)); onEliminada()
+          void accion(c, servicio.eliminarTarea(actual.id)).then((hecho) => { if (hecho) onEliminada() })
         }}>Sí, eliminar</button>
         <button className="boton secundario presionable" onClick={() => setModo('ver')}>Cancelar</button>
       </div>
@@ -238,18 +238,20 @@ function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuarda
   const [intento, setIntento] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
-  const { cambiar } = c
   const yo = c.usuario.id
   const idTarea = tarea?.id
+  const [sinCandado, setSinCandado] = useState(false)
+  const { recargar } = c
 
+  // R13: al abrir, la base de datos entrega el candado de edición o dice quién lo tiene. Al cerrar, lo suelta.
   useEffect(() => {
     if (!idTarea) return
-    const marcar = (valor: string | null) => cambiar((d) => ({
-      ...d, tareas: d.tareas.map((x) => (x.id === idTarea && (valor || x.enEdicionPor === yo) ? { ...x, enEdicionPor: valor } : x)),
-    }))
-    marcar(yo)
-    return () => marcar(null)
-  }, [idTarea, yo, cambiar])
+    let vivo = true
+    servicio.tomarEdicion(idTarea)
+      .then(() => { if (vivo) void recargar() })
+      .catch((e: unknown) => { if (vivo) { setSinCandado(true); setError(e instanceof Error ? e.message : 'No se pudo abrir para editar.') } })
+    return () => { vivo = false; void servicio.soltarEdicion(idTarea).then(() => recargar()) }
+  }, [idTarea, recargar])
 
   const fecha = new Date(vence)
   const fechaValida = !!vence && !Number.isNaN(fecha.getTime())
@@ -264,27 +266,28 @@ function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuarda
   const errResp = intento && noDisponibles.length ? 'Quita a quien no está disponible a esa hora, o cambia la hora.' : ''
   const choques = fechaValida ? resp.map((id) => ({ id, otra: choqueDeHora(c.datos.tareas, id, venceIso, c.ahora, tarea?.id) })).filter((x) => x.otra) : []
 
-  const guardar = () => {
+  const guardar = async () => {
     setIntento(true); setError('')
     if (!titulo.trim() || pasosValidos.length === 0 || !fechaValida || fecha.getTime() <= c.ahora || noDisponibles.length) return
     const cambios = { titulo: titulo.trim(), lugar, vence: venceIso, pasos: pasosValidos, responsables: resp, urgente }
+    let guardada: Tarea
     if (tarea) {
       // R12: si mientras editaba alguien empezó a ejecutarla, ya no se puede guardar.
       const actual = c.datos.tareas.find((x) => x.id === tarea.id)
       const p = actual ? puedeEditar(actual, c.ahora, yo) : { ok: false, motivo: 'La tarea ya no existe.' }
       if (!actual || !p.ok) { setError(p.motivo); return }
-      setGuardando(true)
-      setTimeout(() => onGuardada(aplicarEdicion(actual, cambios, c.ahora)), 400)
-      return
+      guardada = aplicarEdicion(actual, cambios, c.ahora)
+    } else {
+      guardada = { id: crypto.randomUUID(), ...cambios, ejecutaPor: null, completadaPor: null, observaciones: '', eliminada: false, enEdicionPor: null }
     }
     setGuardando(true)
-    setTimeout(() => onGuardada({
-      id: `t${Date.now()}`, ...cambios, ejecutaPor: null, completadaPor: null, observaciones: '', eliminada: false, enEdicionPor: null,
-    }), 400)
+    const hecho = await accion(c, servicio.guardarTarea(guardada))
+    if (!hecho) { setGuardando(false); return }
+    onGuardada(guardada)
   }
 
   return (
-    <form className="formulario" onSubmit={(e) => { e.preventDefault(); guardar() }}>
+    <form className="formulario" onSubmit={(e) => { e.preventDefault(); void guardar() }}>
       {editando && <p className="suave">Mientras editas, los demás administradores la ven «en edición» y no la pueden cambiar (R13).</p>}
       {error && <Aviso tipo="error" icono="error">{error}</Aviso>}
       <Campo id="titulo" etiqueta="Título" valor={titulo} onCambiar={setTitulo} error={errTitulo} />
@@ -343,7 +346,7 @@ function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuarda
         <input type="checkbox" checked={urgente} onChange={(e) => setUrgente(e.target.checked)} />
         Urgente (sin responsables queda abierta a todo el staff)
       </label>
-      <button className="boton primario presionable" type="submit" disabled={!c.conectado || guardando}>
+      <button className="boton primario presionable" type="submit" disabled={!c.conectado || guardando || sinCandado}>
         {guardando ? <><IconoCirculo tipo="cargando" /> Guardando…</> : editando ? 'Guardar cambios' : 'Guardar tarea'}
       </button>
       {!c.conectado && <p className="suave">Sin conexión: no se puede guardar.</p>}

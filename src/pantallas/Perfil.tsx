@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { cambiarContrasenaPropia, resumenDisponibilidad } from '../dominio/usuarios'
+import { resumenDisponibilidad, validarContrasena } from '../dominio/usuarios'
+import { cambiarMiContrasena } from '../datos/servicio'
 import { Hoja } from '../componentes/Hoja'
 import { escalon, useFueraDeVista } from '../componentes/movimiento'
-import { actualizarUsuario, Avatar, CampoContrasena, EncabezadoCompacto, Titulo, type Comun, type Tema } from './comunes'
+import { Avatar, CampoContrasena, EncabezadoCompacto, Titulo, type Comun, type Tema } from './comunes'
 
 export function Perfil({ c }: { c: Comun }) {
   const [ref, fuera] = useFueraDeVista<HTMLHeadingElement>()
@@ -40,7 +41,7 @@ export function Perfil({ c }: { c: Comun }) {
         </div>
       </fieldset>
       <button className="boton secundario presionable entra" style={escalon(3)} onClick={() => setClave(true)}>Cambiar mi contraseña</button>
-      <button className="boton secundario presionable entra" style={escalon(4)} onClick={c.reiniciar}>Reiniciar datos de ejemplo</button>
+      {u.perfil === 'admin' && <button className="boton secundario presionable entra" style={escalon(4)} onClick={c.reiniciar}>Reiniciar datos de ejemplo</button>}
       <button className="boton peligro presionable entra" style={escalon(5)} onClick={c.salir}>Cerrar sesión</button>
       {clave && (
         <Hoja titulo="Cambiar mi contraseña" onCerrar={() => setClave(false)}>
@@ -56,18 +57,25 @@ function FormContrasenaPropia({ c, onListo }: { c: Comun; onListo: () => void })
   const [nueva, setNueva] = useState('')
   const [repetida, setRepetida] = useState('')
   const [error, setError] = useState('')
-  const guardar = () => {
-    const r = cambiarContrasenaPropia(c.usuario, actual, nueva, repetida)
-    if (!r.ok) { setError(r.motivo); return }
-    actualizarUsuario(c, r.usuario)
-    onListo()
+  const [guardando, setGuardando] = useState(false)
+  const guardar = async () => {
+    const m = validarContrasena(nueva, repetida)
+    if (m) { setError(m); return }
+    setGuardando(true); setError('')
+    try {
+      await cambiarMiContrasena(c.usuario.correo, actual, nueva)
+      onListo()
+    } catch (e) {
+      setGuardando(false)
+      setError(e instanceof Error ? e.message : 'No se pudo cambiar la contraseña.')
+    }
   }
   return (
-    <form className="formulario" onSubmit={(e) => { e.preventDefault(); guardar() }}>
+    <form className="formulario" onSubmit={(e) => { e.preventDefault(); void guardar() }}>
       <CampoContrasena id="c-actual" etiqueta="Contraseña actual" valor={actual} onCambiar={setActual} />
       <CampoContrasena id="c-nueva" etiqueta="Contraseña nueva (mínimo 8 caracteres)" valor={nueva} onCambiar={setNueva} autocompletar="new-password" />
       <CampoContrasena id="c-repetir" etiqueta="Repite la contraseña nueva" valor={repetida} onCambiar={setRepetida} autocompletar="new-password" error={error} />
-      <button className="boton primario presionable" type="submit" disabled={!actual || !nueva || !repetida || !c.conectado}>Guardar contraseña</button>
+      <button className="boton primario presionable" type="submit" disabled={!actual || !nueva || !repetida || !c.conectado || guardando}>Guardar contraseña</button>
       {!c.conectado && <p className="suave">Sin conexión: no se puede guardar.</p>}
     </form>
   )

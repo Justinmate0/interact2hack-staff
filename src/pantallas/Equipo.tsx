@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { estadoDe } from '../dominio/tareas'
 import {
-  DIAS, disponibilidadCompleta, generarContrasena, puedeEliminarUsuario, quitarDeTareas, resumenDisponibilidad, validarContrasena, validarUsuario,
+  DIAS, disponibilidadCompleta, generarContrasena, puedeEliminarUsuario, resumenDisponibilidad, validarContrasena, validarUsuario,
   type Perfil, type Rango, type Usuario,
 } from '../dominio/usuarios'
+import * as servicio from '../datos/servicio'
 import { Aviso, Insignia } from '../componentes/Basicos'
 import { IconoCirculo } from '../componentes/iconos'
 import { Hoja } from '../componentes/Hoja'
 import { escalon, useFueraDeVista } from '../componentes/movimiento'
-import { actualizarUsuario, Avatar, Campo, EncabezadoCompacto, PorConfirmar, Titulo, type Comun } from './comunes'
+import { accion, Avatar, Campo, EncabezadoCompacto, PorConfirmar, Titulo, type Comun } from './comunes'
 
 type Hojas = { tipo: 'nuevo' } | { tipo: 'ficha'; id: string } | null
 
@@ -109,38 +110,42 @@ function NuevoUsuario({ c, onListo }: { c: Comun; onListo: () => void }) {
     )
   }
   return (
-    <FormUsuario c={c} onGuardar={(b) => {
+    <FormUsuario c={c} onGuardar={async (b) => {
       const u: Usuario = {
-        id: `u${Date.now()}`, nombre: b.nombre.trim(), correo: b.correo.trim().toLowerCase(), telefono: b.telefono.replace(/\s/g, ''),
+        id: '', nombre: b.nombre.trim(), correo: b.correo.trim().toLowerCase(), telefono: b.telefono.replace(/\s/g, ''),
         perfil: b.perfil, contrasena: b.contrasena, activo: true, entrega: b.entrega,
         disponibilidad: b.perfil === 'staff' ? b.disponibilidad : undefined,
       }
-      c.cambiar((d) => ({ ...d, usuarios: [...d.usuarios, u] }))
-      c.avisar('Usuario creado.')
-      setCreado(u)
+      const hecho = await accion(c, servicio.crearUsuario({
+        nombre: u.nombre, correo: u.correo, telefono: u.telefono, perfil: u.perfil, contrasena: b.contrasena,
+        entrega: b.entrega, disponibilidad: u.disponibilidad,
+      }), 'Usuario creado.')
+      if (hecho) setCreado(u)
     }} />
   )
 }
 
-function FormUsuario({ c, u, onGuardar, onCancelar }: { c: Comun; u?: Usuario; onGuardar: (b: Borrador) => void; onCancelar?: () => void }) {
+function FormUsuario({ c, u, onGuardar, onCancelar }: { c: Comun; u?: Usuario; onGuardar: (b: Borrador) => void | Promise<void>; onCancelar?: () => void }) {
   const [b, setB] = useState<Borrador>({
     nombre: u?.nombre ?? '', correo: u?.correo ?? '', telefono: u?.telefono ?? '', perfil: u?.perfil ?? 'staff',
     contrasena: u ? '' : generarContrasena(), entrega: u?.entrega ?? 'correo',
     disponibilidad: u?.disponibilidad ?? disponibilidadCompleta(),
   })
   const [intento, setIntento] = useState(false)
+  const [guardando, setGuardando] = useState(false)
   const set = <K extends keyof Borrador>(k: K, v: Borrador[K]) => setB((x) => ({ ...x, [k]: v }))
   const errores = validarUsuario(b, c.datos.usuarios, u?.id)
   const errClave = !u ? validarContrasena(b.contrasena) : ''
   const errDispo = b.perfil === 'staff' && b.disponibilidad.some((r) => r && r.desde >= r.hasta) ? 'En cada día, la hora de inicio debe ser antes que la de fin.' : ''
   const ver = (e?: string) => (intento ? e : undefined)
-  const guardar = () => {
+  const guardar = async () => {
     setIntento(true)
-    if (Object.keys(errores).length || errClave || errDispo) return
-    onGuardar(b)
+    if (Object.keys(errores).length || errClave || errDispo || guardando) return
+    setGuardando(true)
+    try { await onGuardar(b) } finally { setGuardando(false) }
   }
   return (
-    <form className="formulario" onSubmit={(e) => { e.preventDefault(); guardar() }}>
+    <form className="formulario" onSubmit={(e) => { e.preventDefault(); void guardar() }}>
       {!u && (
         <fieldset className="grupo-campos">
           <legend className="etiqueta">Perfil</legend>
@@ -184,7 +189,7 @@ function FormUsuario({ c, u, onGuardar, onCancelar }: { c: Comun; u?: Usuario; o
       {b.perfil === 'staff' && (
         <EditorDisponibilidad valor={b.disponibilidad} onCambiar={(v) => set('disponibilidad', v)} error={ver(errDispo)} />
       )}
-      <button className="boton primario presionable" type="submit" disabled={!c.conectado}>{u ? 'Guardar cambios' : 'Crear usuario'}</button>
+      <button className="boton primario presionable" type="submit" disabled={!c.conectado || guardando}>{guardando ? 'Guardando…' : u ? 'Guardar cambios' : 'Crear usuario'}</button>
       {onCancelar && <button type="button" className="boton secundario presionable" onClick={onCancelar}>Cancelar</button>}
       {!c.conectado && <p className="suave">Sin conexión: no se puede guardar.</p>}
     </form>
@@ -234,10 +239,12 @@ function FichaUsuario({ c, u, onCerrar }: { c: Comun; u: Usuario; onCerrar: (des
 
   if (modo === 'editar') {
     return (
-      <FormUsuario c={c} u={u} onCancelar={() => setModo('ver')} onGuardar={(b) => {
-        actualizarUsuario(c, { ...u, nombre: b.nombre.trim(), correo: b.correo.trim().toLowerCase(), telefono: b.telefono.replace(/\s/g, ''),
-          disponibilidad: u.perfil === 'staff' ? b.disponibilidad : u.disponibilidad })
-        c.avisar('Cambios guardados.'); setModo('ver')
+      <FormUsuario c={c} u={u} onCancelar={() => setModo('ver')} onGuardar={async (b) => {
+        const hecho = await accion(c, servicio.editarUsuario({
+          id: u.id, nombre: b.nombre.trim(), correo: b.correo.trim().toLowerCase(), telefono: b.telefono.replace(/\s/g, ''),
+          disponibilidad: u.perfil === 'staff' ? b.disponibilidad : u.disponibilidad,
+        }), 'Cambios guardados.')
+        if (hecho) setModo('ver')
       }} />
     )
   }
@@ -247,8 +254,9 @@ function FichaUsuario({ c, u, onCerrar }: { c: Comun; u: Usuario; onCerrar: (des
         e.preventDefault()
         const m = validarContrasena(clave)
         if (m) { setErrClave(m); return }
-        actualizarUsuario(c, { ...u, contrasena: clave })
-        c.avisar(`Contraseña de ${u.nombre} cambiada.`); setModo('ver'); setClave('')
+        void accion(c, servicio.cambiarContrasenaAjena(u.id, clave), `Contraseña de ${u.nombre} cambiada.`).then((hecho) => {
+          if (hecho) { setModo('ver'); setClave('') }
+        })
       }}>
         <p className="suave">Úsalo cuando alguien olvidó su contraseña (R4). Dísela en persona.</p>
         <div className="campo">
@@ -274,12 +282,7 @@ function FichaUsuario({ c, u, onCerrar }: { c: Comun; u: Usuario; onCerrar: (des
         </ul>
         <PorConfirmar id="S-24" />
         <button className="boton peligro presionable" disabled={!borrar.ok || !c.conectado} onClick={() => onCerrar(() => {
-          c.cambiar((d) => ({
-            ...d,
-            usuarios: d.usuarios.map((x) => (x.id === u.id ? { ...x, activo: false } : x)),
-            tareas: quitarDeTareas(d.tareas, u.id, c.ahora),
-          }))
-          c.avisar(`${u.nombre} fue eliminado.`)
+          void accion(c, servicio.ponerActivo(u.id, false), `${u.nombre} fue eliminado.`)
         })}>Sí, eliminar</button>
         <button className="boton secundario presionable" onClick={() => setModo('ver')}>Cancelar</button>
       </div>

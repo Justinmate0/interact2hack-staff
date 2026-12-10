@@ -4,8 +4,9 @@ import { nombreEstado } from '../componentes/Basicos'
 import { IconoCirculo } from '../componentes/iconos'
 import { Hoja } from '../componentes/Hoja'
 import { escalon, useFueraDeVista } from '../componentes/movimiento'
-import { Avatar, Campo, EncabezadoCompacto, EstadoVacio, nombreDe, Titulo, type Comun } from './comunes'
+import { accion, Avatar, Campo, EncabezadoCompacto, EstadoVacio, nombreDe, Titulo, type Comun } from './comunes'
 import { TarjetaAdmin } from './TarjetaAdmin'
+import * as servicio from '../datos/servicio'
 
 const ORDEN: Estado[] = ['vencida', 'enEjecucion', 'pendiente', 'noAsignado', 'completada']
 
@@ -107,8 +108,8 @@ function NuevoLugar({ c, onListo }: { c: Comun; onListo: (l: string) => void }) 
       e.preventDefault()
       const r = agregarLugar(c.datos.lugares, nombre)
       if (!r.ok) { setError(r.motivo); return }
-      c.cambiar((d) => ({ ...d, lugares: r.lugares }))
-      onListo(r.lugares[r.lugares.length - 1])
+      const nuevoNombre = r.lugares[r.lugares.length - 1]
+      void accion(c, servicio.agregarLugar(nuevoNombre)).then((hecho) => { if (hecho) onListo(nuevoNombre) })
     }}>
       <p className="suave">Queda disponible al crear o editar tareas (R8).</p>
       <Campo id="lugar-nuevo" etiqueta="Nombre del lugar" valor={nombre} onCambiar={(v) => { setNombre(v); setError('') }} error={error} autoComplete="off" />
