@@ -74,9 +74,13 @@ export function PantallaPush({ saliendo, onVolver, children }: { saliendo: boole
     else el.style.transform = ''
   }
   return (
-    <div ref={ref} className={`pantalla-push ${saliendo ? 'saliendo' : ''}`}
-      onPointerDown={bajar} onPointerMove={mover} onPointerUp={soltar} onPointerCancel={soltar}>
-      {children}
-    </div>
+    <>
+      {/* H-43.b: en escritorio y tablet horizontal oscurece la lista; tocarlo cierra el panel. */}
+      <div className={`fondo-push ${saliendo ? 'saliendo' : ''}`} onClick={onVolver} aria-hidden="true" />
+      <div ref={ref} className={`pantalla-push ${saliendo ? 'saliendo' : ''}`}
+        onPointerDown={bajar} onPointerMove={mover} onPointerUp={soltar} onPointerCancel={soltar}>
+        {children}
+      </div>
+    </>
   )
 }
