@@ -7,7 +7,7 @@ Spec: `docs/specs/10-inicio-animado-y-navegacion.md` · Prioridad: Should (calid
 Como persona del staff, quiero que al abrir la app se vea claramente que es la herramienta del Interact2Hack, sin que me haga esperar.
 
 - **H-32.a** DADO que abro la app, ENTONCES sobre el fondo negro caen tarjetas de aviso de tareas (cinco, con su icono y texto de estado) que se apilan detrás del logo, y el logo pasa de borroso a nítido.
-- **H-32.b** El inicio dura 1,8 s o menos, y si la sesión ya cargó antes, no se alarga para terminar la animación.
+- **H-32.b** La animación dura 1,8 s como máximo; el inicio espera lo que tarde más entre la animación y la sesión, nunca la suma de las dos.
 - **H-32.c** DADO el inicio, CUANDO toco la pantalla o presiono una tecla, ENTONCES se salta.
 - **H-32.d** DADO «reducir movimiento», ENTONCES el inicio muestra el logo quieto, sin tarjetas que caen ni desenfoque.
 - **H-32.e** El inicio se anuncia a lectores de pantalla como «Cargando Staff Interact2Hack»; las tarjetas son decorativas.
