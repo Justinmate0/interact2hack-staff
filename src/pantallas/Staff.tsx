@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import {
   esAtrasada, estadoDe, esPorVencer, marcarPaso, puedeDesmarcar, puedeFinalizar, puedeFinalizarComo, puedeMarcar, tareasVisiblesAlStaff, textoRestante, type Tarea,
 } from '../dominio/tareas'
-import { ComoLlegar, Insignia, Marca, TarjetaTarea, formatoHora } from '../componentes/Basicos'
+import { ComoLlegar, Insignia, Marca, MarcaPrioridad, TarjetaTarea, formatoHora } from '../componentes/Basicos'
 import { Buscador, SinResultados } from '../componentes/Buscador'
 import { agruparPorTiempo, buscarTareas, enlacesComoLlegar, TITULO_TIEMPO } from '../dominio/organizar'
 import { IconoCirculo, type Icono } from '../componentes/iconos'
@@ -119,9 +119,9 @@ function MisTareas({ c, mias, despedida, onAbrir, filtro, setFiltro, onAyuda }: 
       <div key={actual.id} className="lista" data-recorrido={lista.length ? 'tareas' : undefined}>
         {bloques.map(({ grupo, tareas }) => grupo ? (
           <section key={grupo} className={`grupo-tiempo t-${grupo}`} aria-labelledby={`tiempo-${grupo}`}>
-            <h2 className="grupo-tiempo-titulo" id={`tiempo-${grupo}`}>
+            <h3 className="grupo-tiempo-titulo" id={`tiempo-${grupo}`}>
               <span className="punto-grupo" aria-hidden="true" />{TITULO_TIEMPO[grupo]} <span className="cuenta">{tareas.length}</span>
-            </h2>
+            </h3>
             <div className="rejilla">{tareas.map(tarjeta)}</div>
           </section>
         ) : (
@@ -175,7 +175,7 @@ function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volve
       <div className="contenido">
         <AvisosSuperiores c={c} tareasStaff={activas} />
         <div className="tarjeta entra" style={escalon(0)}>
-          <div className="fila"><Insignia estado={e} />{atrasada && <Marca tipo="atrasada" />}{!!t.reabiertaVeces && e !== 'completada' && <Marca tipo="reabierta" />}{t.urgente && <Marca tipo="urgente" />}{t.prioridad === 'alta' && e !== 'completada' && <Marca tipo="prioridadAlta" />}</div>
+          <div className="fila"><Insignia estado={e} />{atrasada && <Marca tipo="atrasada" />}{!!t.reabiertaVeces && e !== 'completada' && <Marca tipo="reabierta" />}{t.urgente && <Marca tipo="urgente" />}<MarcaPrioridad t={t} ahora={c.ahora} conBaja /></div>
           <h1 className="titulo-detalle">{t.titulo}</h1>
           <p className="suave">{t.lugar} · {formatoHora(t.vence)}</p>
           {c.datos.referencias?.[t.lugar] && <p className="referencia-lugar"><IconoCirculo tipo="mapa" /> {c.datos.referencias[t.lugar]}</p>}

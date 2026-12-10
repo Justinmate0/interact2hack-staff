@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { entrarComo } from './sesion-simulada'
+import { entrarComo, SUPABASE } from './sesion-simulada'
 
 // Spec 16 (H-54 a H-57): prioridad, búsqueda, «Mi día» y cómo llegar. Sesión y datos simulados.
 
@@ -43,4 +43,35 @@ test('la ficha de un lugar ubicado ofrece cómo llegar (H-57)', async ({ page })
     await expect(enlace).toHaveAttribute('rel', /noopener/)
   }
   await expect(ficha.getByRole('link', { name: /Google Maps/ })).toHaveAttribute('href', /destination=-0\.19677%2C-78\.43511/)
+})
+
+test('el formulario guarda la prioridad elegida (H-54.a, H-54.d)', async ({ page }) => {
+  await entrarComo(page, 'admin')
+  await page.locator('main [id^="tarjeta-"]').filter({ hasText: 'Probar el sonido' }).click()
+  await page.getByRole('button', { name: 'Editar' }).click()
+  const editar = page.getByRole('dialog', { name: 'Editar tarea' })
+  await expect(editar.getByRole('radio', { name: 'Alta' })).toBeChecked()
+  await editar.getByText('Baja', { exact: true }).click()
+  const pedido = page.waitForRequest((r) => r.url() === `${SUPABASE}/rest/v1/rpc/guardar_tarea_v3`)
+  await editar.getByRole('button', { name: 'Guardar cambios' }).click()
+  expect((await pedido).postDataJSON()).toMatchObject({ p_titulo: 'Probar el sonido', p_prioridad: 'baja' })
+})
+
+test('el filtro elegido se mantiene al buscar y avisa si nada coincide (H-55.c)', async ({ page }) => {
+  await entrarComo(page, 'admin')
+  const vencidas = page.getByRole('group', { name: 'Filtrar por estado' }).getByRole('button', { name: /Vencidas/ })
+  await vencidas.click()
+  await page.getByRole('searchbox', { name: 'Buscar tareas' }).fill('sonido')
+  await expect(page.getByText('Nada coincide con «sonido»')).toBeVisible()
+  await expect(vencidas).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByText('0 resultados')).toBeVisible()
+  await page.getByRole('searchbox', { name: 'Buscar tareas' }).fill('sillas')
+  await expect(page.locator('main [id^="tarjeta-"]')).toHaveCount(1)
+})
+
+test('el detalle de una tarea en un lugar ubicado ofrece cómo llegar (H-57.a)', async ({ page }) => {
+  await entrarComo(page, 'staff')
+  await page.locator('main .lista .tarjeta').filter({ hasText: 'Revisar sillas' }).click()
+  const grupo = page.getByRole('group', { name: 'Cómo llegar a Casa Blanca' })
+  await expect(grupo.getByRole('link', { name: /Waze/ })).toHaveAttribute('href', /ll=-0\.19677%2C-78\.43511/)
 })

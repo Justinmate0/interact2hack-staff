@@ -4,7 +4,7 @@ Spec: `docs/specs/16-prioridad-busqueda-mi-dia.md` · Prioridad: Must (pedido de
 
 ## // H-54 · Prioridad alta
 
-Como administrador, quiero marcar una tarea como de prioridad alta para que el staff sepa qué va primero.
+Como administrador, quiero marcar una tarea como de prioridad alta para que el staff note cuál importa más, sin obligarlo a un orden (R18 con S-33).
 
 - **H-54.a** DADO el formulario de tarea, ENTONCES hay un selector «Prioridad» con Alta, Normal (por defecto) y Baja.
 - **H-54.b** DADO una tarea de prioridad alta, ENTONCES su tarjeta y su detalle llevan la marca «Prioridad alta» con icono y texto. Normal no lleva marca; Baja lleva «Prioridad baja» en el detalle.
@@ -15,7 +15,7 @@ Como administrador, quiero marcar una tarea como de prioridad alta para que el s
 
 - **H-55.a** DADO el tablero o «Mis tareas», ENTONCES hay un buscador que filtra por título, lugar o nombre de un responsable, sin importar mayúsculas ni tildes.
 - **H-55.b** Con texto en el buscador, la lista muestra «N resultados» y un botón para borrar la búsqueda; sin resultados dice «Nada coincide con "…"».
-- **H-55.c** El buscador se combina con los filtros de estado.
+- **H-55.c** El buscador se combina con los filtros de estado: si el filtro elegido no tiene resultados, se mantiene y dice «Nada coincide con "…"».
 
 ## // H-56 · «Mi día» del staff
 

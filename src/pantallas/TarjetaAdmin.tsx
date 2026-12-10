@@ -1,6 +1,6 @@
 import type { Tarea } from '../dominio/tareas'
 import { esAtrasada, estadoDe } from '../dominio/tareas'
-import { Insignia, Marca, formatoHora, textoReabierta } from '../componentes/Basicos'
+import { Insignia, Marca, MarcaPrioridad, formatoHora, textoReabierta } from '../componentes/Basicos'
 import { escalon } from '../componentes/movimiento'
 import { nombreDe, type Comun } from './comunes'
 
@@ -19,7 +19,7 @@ export function TarjetaAdmin({ c, t, onAbrir, recien, i }: { c: Comun; t: Tarea;
     <button id={`tarjeta-${t.id}`} className={`tarjeta presionable entra ${e === 'vencida' ? 'vencida' : ''} ${recien ? 'recien' : ''}`} style={escalon(i)} onClick={onAbrir}>
       <div className="fila">
         <Insignia estado={e} />
-        {t.prioridad === 'alta' && e !== 'completada' && <Marca tipo="prioridadAlta" />}
+        <MarcaPrioridad t={t} ahora={c.ahora} />
         {t.urgente && <Marca tipo="urgente" />}
         {e === 'vencida' && t.responsables.length === 0 && <Marca tipo="sinResponsables" />}
         {esAtrasada(t, c.ahora) && <Marca tipo="atrasada" />}

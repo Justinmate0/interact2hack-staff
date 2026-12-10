@@ -5,7 +5,7 @@ import {
 } from '../dominio/tareas'
 import { buscarPorNombre, disponiblesEnDia, disponiblesPara } from '../dominio/usuarios'
 import * as servicio from '../datos/servicio'
-import { Aviso, ComoLlegar, Insignia, Marca, formatoHora, nombreEstado, textoReabierta } from '../componentes/Basicos'
+import { Aviso, ComoLlegar, Insignia, Marca, MarcaPrioridad, formatoHora, nombreEstado, textoReabierta } from '../componentes/Basicos'
 import { IconoCirculo, type Icono } from '../componentes/iconos'
 import { Hoja } from '../componentes/Hoja'
 import { ms, useCuenta, useFueraDeVista } from '../componentes/movimiento'
@@ -17,7 +17,7 @@ import { Mapa } from './Mapa'
 import { MarcaEdicion, TarjetaAdmin } from './TarjetaAdmin'
 import { atencionAdmin } from '../dominio/guia'
 import { Atencion, BotonAyuda, useAyuda } from './Orientacion'
-import { buscarTareas, enlacesComoLlegar, PRIORIDADES, type Prioridad } from '../dominio/organizar'
+import { buscarTareas, enlacesComoLlegar, PRIORIDADES, prioridadAltaActiva, type Prioridad } from '../dominio/organizar'
 import { Buscador, SinResultados } from '../componentes/Buscador'
 
 const TITULOS: Record<Grupo, string> = {
@@ -133,17 +133,23 @@ function Tablero({ c, recien, onCrear, onAbrir, onEquipo, onAyuda }: {
   const total = vivas.length
   const hechas = gruposTablero(vivas, c.ahora).completadas.length
   const cuenta = (e: Estado) => vivas.filter((t) => estadoDe(t, c.ahora) === e).length
-  const urgentes = encontradas.filter((t) => t.prioridad === 'alta' && estadoDe(t, c.ahora) !== 'completada')
+  const urgentes = prioridadAltaActiva(encontradas, c.ahora)
   const suave = () => (ms('--duracion-hoja') ? 'smooth' : 'auto') as ScrollBehavior
   const ir = (g: Grupo) => {
     setFiltro(g)
     requestAnimationFrame(() => document.getElementById('filtro-estados')?.scrollIntoView({ behavior: suave(), block: 'start' }))
   }
   // H-49.d: si el filtro elegido se queda sin tareas, vuelve a «Mostrar todas».
-  const filtroVivo = filtro === 'prioridad' ? (urgentes.length ? 'prioridad' : 'todas')
-    : filtro !== 'todas' && grupos[filtro].length === 0 ? 'todas' : filtro
+  // H-55.c: mientras hay búsqueda, el filtro se mantiene y la lista dice que nada coincide.
+  const buscando = busqueda.trim().length > 0
+  const vacio = (f: Grupo | 'prioridad') => (f === 'prioridad' ? urgentes : grupos[f]).length === 0
+  const filtroVivo = filtro !== 'todas' && vacio(filtro) && !buscando ? 'todas' : filtro
+  const enVista = filtroVivo === 'todas' ? encontradas.length : (filtroVivo === 'prioridad' ? urgentes : grupos[filtroVivo]).length
+  const sinNada = buscando && enVista === 0
   const conTareas = ORDEN_GRUPOS.filter((g) => grupos[g].length > 0)
-  const mostrados = filtroVivo === 'todas' ? conTareas : filtroVivo === 'prioridad' ? [] : [filtroVivo]
+  const mostrados = filtroVivo === 'todas' ? conTareas : filtroVivo === 'prioridad' || sinNada ? [] : [filtroVivo]
+  // Una tarea recién creada o editada siempre se ve: se borra la búsqueda.
+  useEffect(() => { if (recien) setBusqueda('') }, [recien])
   useEffect(() => {
     if (recien) requestAnimationFrame(() => document.getElementById(`tarjeta-${recien}`)?.scrollIntoView({ behavior: suave(), block: 'center' }))
   }, [recien])
@@ -170,16 +176,16 @@ function Tablero({ c, recien, onCrear, onAbrir, onEquipo, onAyuda }: {
       {total > 0 && (
         <section id="filtro-estados" className="filtro-estados-zona" aria-labelledby="filtro-estados-t" data-recorrido="estados">
           <h2 id="filtro-estados-t" className="subtitulo-lista">Tareas por estado</h2>
-          <Buscador valor={busqueda} onCambiar={setBusqueda} resultados={encontradas.length} />
+          <Buscador valor={busqueda} onCambiar={setBusqueda} resultados={enVista} />
           <div className="filtro-estados" role="group" aria-label="Filtrar por estado">
-            {urgentes.length > 0 && (
+            {(urgentes.length > 0 || filtroVivo === 'prioridad') && (
               <button className="filtro-estado g-prioridad presionable" aria-pressed={filtroVivo === 'prioridad'} onClick={() => setFiltro(filtroVivo === 'prioridad' ? 'todas' : 'prioridad')}>
                 <IconoCirculo tipo="prioridadAlta" />
                 <span className="filtro-cifra">{urgentes.length}</span>
                 <span className="filtro-nombre">Prioridad alta</span>
               </button>
             )}
-            {conTareas.map((g) => (
+            {ORDEN_GRUPOS.filter((g) => grupos[g].length > 0 || filtroVivo === g).map((g) => (
               <button key={g} className={`filtro-estado g-${g} presionable`} aria-pressed={filtroVivo === g} onClick={() => setFiltro(filtroVivo === g ? 'todas' : g)}>
                 <IconoCirculo tipo={ICONO_GRUPO[g]} />
                 <span className="filtro-cifra">{grupos[g].length}</span>
@@ -195,8 +201,8 @@ function Tablero({ c, recien, onCrear, onAbrir, onEquipo, onAyuda }: {
         </section>
       )}
       <div key={filtroVivo} className="grupos-filtrados">
-        {total > 0 && encontradas.length === 0 && <SinResultados texto={busqueda} />}
-        {filtroVivo === 'prioridad' && (
+        {sinNada && <SinResultados texto={busqueda} />}
+        {filtroVivo === 'prioridad' && !sinNada && (
           <section className="grupo" id="grupo-prioridad" aria-labelledby="grupo-prioridad-t">
             <h2 className="grupo-titulo" id="grupo-prioridad-t">
               <span className="punto-grupo g-prioridad" aria-hidden="true" />Prioridad alta <span className="cuenta">{urgentes.length}</span>
@@ -252,8 +258,7 @@ function DetalleAdmin({ c, t, onEditar, onEliminada, onReabierta }: { c: Comun; 
       <div className="fila">
         <Insignia estado={e} />
         {t.urgente && <Marca tipo="urgente" />}
-        {t.prioridad === 'alta' && e !== 'completada' && <Marca tipo="prioridadAlta" />}
-        {t.prioridad === 'baja' && e !== 'completada' && <Marca tipo="prioridadBaja" />}
+        <MarcaPrioridad t={t} ahora={c.ahora} conBaja />
         {esAtrasada(t, c.ahora) && <Marca tipo="atrasada" />}
         {!!t.reabiertaVeces && <Marca tipo="reabierta" texto={textoReabierta(t.reabiertaVeces)} />}
         <MarcaEdicion c={c} t={t} />

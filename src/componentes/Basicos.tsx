@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { esAtrasada, estadoDe, type Estado, type Tarea } from '../dominio/tareas'
 import { IconoCirculo, type Icono } from './iconos'
+import { marcaPrioridad } from '../dominio/organizar'
 
 const NOMBRES: Record<Estado, string> = {
   noAsignado: 'No asignado',
@@ -45,10 +46,18 @@ export function Marca({ tipo, texto }: { tipo: keyof typeof MARCAS; texto?: stri
 }
 
 // H-57: tres enlaces para llegar a pie a un lugar ubicado en el mapa.
+// H-54.b: en tarjetas solo la alta; en el detalle también la baja (conBaja).
+export function MarcaPrioridad({ t, ahora, conBaja = false }: { t: Tarea; ahora: number; conBaja?: boolean }) {
+  const m = marcaPrioridad(t, ahora)
+  if (m === 'alta') return <Marca tipo="prioridadAlta" />
+  if (m === 'baja' && conBaja) return <Marca tipo="prioridadBaja" />
+  return null
+}
+
 export function ComoLlegar({ enlaces, lugar }: { enlaces: { google: string; apple: string; waze: string }; lugar: string }) {
   const apps = [['Google Maps', enlaces.google], ['Apple Maps', enlaces.apple], ['Waze', enlaces.waze]] as const
   return (
-    <nav className="como-llegar" aria-label={`Cómo llegar a ${lugar}`}>
+    <div className="como-llegar" role="group" aria-label={`Cómo llegar a ${lugar}`}>
       <p className="etiqueta">Cómo llegar <span className="como-llegar-nota"><IconoCirculo tipo="externo" /> se abre en otra app</span></p>
       <div className="como-llegar-enlaces">
         {apps.map(([nombre, url]) => (
@@ -57,7 +66,7 @@ export function ComoLlegar({ enlaces, lugar }: { enlaces: { google: string; appl
           </a>
         ))}
       </div>
-    </nav>
+    </div>
   )
 }
 
@@ -81,7 +90,7 @@ export function TarjetaTarea({ t, ahora, onAbrir, extra, clase = '', estilo }: {
     <button className={`tarjeta presionable entra ${e === 'vencida' ? 'vencida' : ''} ${clase}`} style={estilo} onClick={onAbrir}>
       <div className="fila">
         <Insignia estado={e} />
-        {t.prioridad === 'alta' && e !== 'completada' && <Marca tipo="prioridadAlta" />}
+        <MarcaPrioridad t={t} ahora={ahora} />
         {t.urgente && <Marca tipo="urgente" />}
         {e === 'vencida' && t.responsables.length === 0 && <Marca tipo="sinResponsables" />}
         {esAtrasada(t, ahora) && <Marca tipo="atrasada" />}

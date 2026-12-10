@@ -97,7 +97,7 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 | R15 | Las observaciones son opcionales. Es la forma en que el staff avisa de un problema o sugiere algo a los administradores; el staff no puede crear tareas. |
 | R16 | Si una tarea tiene varios responsables, basta con que uno la complete: queda completada para todos y desaparece de las pendientes de los demás. Todos tienen la misma capacidad de ejecutarla. Se registra el nombre de quien la completó. Mientras uno la está ejecutando, los demás responsables la ven «en ejecución» con su nombre y no pueden marcar pasos [SUPUESTO S-12]. |
 | R17 | Una tarea marcada como urgente no necesita responsables: queda abierta a todo el staff disponible. El primero que marca un paso se la adjudica, y al completarla la cierra [SUPUESTO S-12]. Mientras nadie la toma, se ve como pendiente, no como no asignada [SUPUESTO S-20]. |
-| R18 | El estudiante puede hacer sus tareas asignadas en el orden que quiera. Todas tienen la misma prioridad. |
+| R18 | El estudiante puede hacer sus tareas asignadas en el orden que quiera. El administrador puede marcar una tarea como prioridad alta o baja para que se note; es un aviso, no obliga un orden ni cambia el orden por urgencia (R22) [SUPUESTO S-33]. |
 
 ### Tiempos
 
@@ -173,6 +173,7 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 | S-30 | En el mapa, cada lugar está donde lo ubica un administrador. Casa Blanca y el Teatro Calderón de la Barca empiezan donde los marca OpenStreetMap; los demás lugares empiezan sin ubicar. El mapa no muestra a personas ni usa GPS. | El cliente no dio la lista oficial de lugares ni sus posiciones. Usar OpenStreetMap donde el lugar existe y dejar el resto al administrador evita inventar posiciones. | `[SUPUESTO]` · preguntar |
 | S-31 | Al abrir la app, un inicio de 1,8 s o menos con tarjetas de aviso que caen detrás del logo; se salta con un toque y con «reducir movimiento» es un logo quieto. | El cliente no dio una referencia para la animación de inicio. Es una propuesta nuestra que no cambia ninguna regla y se puede quitar. | `[SUPUESTO]` · preguntar |
 | S-32 | La app propone la siguiente acción: al staff, una tarjeta «Ahora» con la tarea que le toca; al administrador, «Necesita tu atención». La primera vez en cada dispositivo sale una guía de tres pasos. | Justin pidió el 9-dic que se entienda qué toca, qué no y qué falta. No cambia reglas; el orden sigue R11, R20 y R22. | `[SUPUESTO]` · preguntar |
+| S-33 | Cada tarea tiene prioridad alta, normal (por defecto) o baja. La alta lleva marca con icono y texto y se puede filtrar en el tablero; la baja solo se indica en el detalle. No reordena las listas ni impide hacerlas en otro orden. Es distinta de «Urgente» (R17), que abre la tarea a todo el staff. | El cliente dijo en P-09 que todas tienen la misma prioridad. El 10-dic Justin informó que ya no hay sesiones con el cliente y que el equipo decide; la investigación UX (Asana, ClickUp, Todoist) mostró que marcar lo importante sin forzar el orden ayuda a un equipo pequeño. Cambia el texto de R18. | `[SUPUESTO]` · decidido por el equipo el 10-dic |
 | S-25 | La disponibilidad es un solo rango de horas por día. | El cliente habló de «de qué hora a qué hora». Es lo más simple; dos bloques se pueden ampliar después. | `[SUPUESTO]` |
 
 ### Puntos abiertos (para el cliente el 2 de diciembre)
@@ -221,7 +222,7 @@ Implementa R1 a R27 y R29 con datos de ejemplo guardados en el navegador, sin se
 | R15 | P-10 |
 | R16 | P-01, P-02, P-14 y S-12 |
 | R17 | N-01 (tareas urgentes), S-12 y S-20 |
-| R18 | P-09 |
+| R18 | P-09 y S-33 |
 | R19 | P-13 y P-28 |
 | R20 | P-11, P-12, S-02, S-03, N-17, S-22 y S-27 |
 | R21 | N-06 (contador) |

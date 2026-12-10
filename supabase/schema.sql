@@ -7,7 +7,7 @@
 -- Escritura: el navegador NO puede insertar ni cambiar filas de tareas, pasos, responsables ni
 -- perfiles directamente. Todo cambio pasa por una función de este archivo (que revisa las reglas)
 -- o por la función de servidor `admin-usuarios` (que usa la clave secreta dentro del servidor).
--- Este archivo es el estado final aplicado en Supabase. Las migraciones 001 a 008 se aplicaron con el MCP de Supabase;
+-- Este archivo es el estado final aplicado en Supabase (hasta la migración 020). Las migraciones 001 a 008 se aplicaron con el MCP de Supabase;
 -- desde la spec 06 cada migración también queda en `supabase/migraciones/`.
 
 -- ---------------------------------------------------------------------------------------------
@@ -668,3 +668,51 @@ grant execute on function ubicar_lugar(text, double precision, double precision)
 -- S-30: puntos de OpenStreetMap («Teatro Casa Blanca» y «Teatro Calderón de la Barca»). Los demás, sin ubicar.
 update lugares set lat = -0.19677, lng = -78.43511 where nombre = 'Casa Blanca' and lat is null;
 update lugares set lat = -0.19599, lng = -78.43607 where nombre = 'Teatro Calderón de la Barca' and lat is null;
+
+-- ---------------------------------------------------------------------------------------------
+-- Migración 019 (spec 15)
+-- ---------------------------------------------------------------------------------------------
+-- Spec 15 (H-52): referencia para llegar a cada lugar («Edificio H, junto a la pagoda»).
+-- lugares ya tiene RLS (spec 05): todos los usuarios activos la leen; solo se escribe con esta función.
+alter table lugares add column referencia text;
+alter table lugares add constraint lugares_referencia_largo check (referencia is null or char_length(referencia) <= 120);
+
+-- H-52.b: solo administradores. Vacía o con solo espacios, la quita.
+create function describir_lugar(p_lugar text, p_referencia text) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_ref text := nullif(regexp_replace(btrim(coalesce(p_referencia, '')), '\s+', ' ', 'g'), '');
+begin
+  if not es_admin() then raise exception 'Solo un administrador puede cambiar la referencia de un lugar.' using errcode = '42501'; end if;
+  if char_length(v_ref) > 120 then raise exception 'La referencia tiene como máximo 120 caracteres.' using errcode = 'P0001'; end if;
+  update lugares set referencia = v_ref where lower(nombre) = lower(btrim(p_lugar));
+  if not found then raise exception 'Ese lugar no existe.' using errcode = 'P0001'; end if;
+end $$;
+revoke all on function describir_lugar(text, text) from public, anon;
+grant execute on function describir_lugar(text, text) to authenticated;
+
+-- ---------------------------------------------------------------------------------------------
+-- Migración 020 (spec 16)
+-- ---------------------------------------------------------------------------------------------
+-- Spec 16 (H-54): prioridad de la tarea. Se muestra y se filtra; no cambia el orden (R22).
+-- tareas ya tiene RLS (spec 05); la prioridad solo se escribe con guardar_tarea_v3.
+alter table tareas add column prioridad text not null default 'normal';
+alter table tareas add constraint tareas_prioridad_valida check (prioridad in ('alta', 'normal', 'baja'));
+
+-- H-54.d: guardar_tarea_v2 valida todo (administrador, candado de edición, lugar, pasos, responsables, fecha)
+-- y en la misma transacción se pone la prioridad. v2 queda para pestañas abiertas con la versión anterior.
+create function guardar_tarea_v3(
+  p_id uuid, p_titulo text, p_lugar text, p_vence timestamptz, p_urgente boolean,
+  p_pasos jsonb, p_responsables uuid[], p_indicaciones text default '', p_prioridad text default 'normal'
+) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if not es_admin() then raise exception 'Solo un administrador puede guardar tareas.' using errcode = '42501'; end if;
+  if coalesce(p_prioridad, '') not in ('alta', 'normal', 'baja') then
+    raise exception 'La prioridad debe ser alta, normal o baja.' using errcode = 'P0001';
+  end if;
+  perform guardar_tarea_v2(p_id, p_titulo, p_lugar, p_vence, p_urgente, p_pasos, p_responsables, p_indicaciones);
+  update tareas set prioridad = p_prioridad where id = p_id;
+end $$;
+revoke all on function guardar_tarea_v3(uuid, text, text, timestamptz, boolean, jsonb, uuid[], text, text) from public, anon;
+grant execute on function guardar_tarea_v3(uuid, text, text, timestamptz, boolean, jsonb, uuid[], text, text) to authenticated;

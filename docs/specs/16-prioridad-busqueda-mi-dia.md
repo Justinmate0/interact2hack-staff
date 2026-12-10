@@ -8,7 +8,7 @@ Después de la investigación del 10-dic (94 páginas, `investigacion-ux/informe
 
 ## // Reglas
 
-No cambia R1 a R31. R22 (orden por urgencia) se mantiene: la prioridad se muestra y se filtra, no reordena.
+Cambia el texto de R18 (antes «Todas tienen la misma prioridad», respuesta del cliente en P-09) con el supuesto S-33, decidido por el equipo el 10-dic porque ya no hay sesiones con el cliente; queda anotado en `docs/cliente/demo-2-dic.md`. El staff sigue haciendo sus tareas en el orden que quiera y R22 (orden por urgencia) se mantiene: la prioridad se muestra y se filtra, no reordena. «Prioridad alta» es distinta de «Urgente» (R17), que abre la tarea a todo el staff.
 
 ## // Decisiones técnicas
 
@@ -32,10 +32,14 @@ Verificado el 10-dic-2026 en la nube (Chromium de Playwright).
 | Prueba | Resultado |
 | --- | --- |
 | `npx tsc -b` | Sin errores. |
-| `npm test` | 138 pasan (10 nuevas de `organizar` y `mapeo`). |
+| `npm test` | 143 pasan (15 nuevas de `organizar` y `mapeo`). |
 | `npm run build` | Compila. Paquete principal 542 kB (160 kB gzip), 1 kB más que antes. |
-| `npm run e2e` | 30 pasan (4 nuevas en `e2e/prioridad-busqueda.spec.ts`; antes del código fallaban las 4). |
-| Supabase real | Migración 020 aplicada: columna `prioridad` con las 6 tareas en «normal»; `guardar_tarea_v3` la ejecuta `authenticated` y no `anon` (consultado con `has_function_privilege`). |
+| `npm run e2e` | 33 pasan. Las 4 primeras de `e2e/prioridad-busqueda.spec.ts` se escribieron antes del código y fallaban; las 3 últimas (formulario, filtro con búsqueda y cómo llegar en el detalle) se agregaron después de la revisión adversarial. |
+| Supabase real | Migración 020 aplicada (6 tareas en «normal»). `supabase/pruebas/spec-16.sql` corrido: admin guarda «alta»; «urgente» y nula se rechazan; con la tarea tomada por otro administrador no guarda y la prioridad no cambia; staff recibe 42501; el update directo a la tabla se rechaza; anon no puede ejecutar la función. Todo se deshizo al final. |
 | Capturas | `16-prioridad-busqueda-mi-dia/capturas/`: tablero a 390 px y 1280 px, «Mi día» a 390 px y 820 px, detalle, ficha, formulario, filtro y sin resultados. Nada encimado. |
 
-No verificado: guardar una prioridad con una sesión real de administrador en el sitio publicado, abrir los enlaces de Google Maps, Apple Maps y Waze en un celular real.
+## // Revisión adversarial
+
+Hecha con el agente `revisor-adversarial` sobre los commits de la spec. Bloqueaba: la prioridad chocaba con R18 («todas tienen la misma prioridad», P-09); se corrigió de arriba hacia abajo con S-33 y la nota en `docs/cliente/demo-2-dic.md`. También se corrigió: el filtro «Prioridad alta» ahora sigue el orden del tablero (R22, `prioridadAltaActiva`); la marca sale de una sola regla (`marcaPrioridad`); el filtro se mantiene al buscar y la cuenta dice lo que se ve; «N resultados» queda siempre montado para lectores de pantalla; la baja sale también en el detalle del staff; los títulos de «Mi día» son `h3`; «Cómo llegar» es un grupo, no un `nav`; una tarea recién creada borra la búsqueda; una completada no cae en «En la próxima hora»; el orden por fecha usa `Date.parse`; literales de CSS pasados a tokens; `schema.sql` al día con la 019 y la 020; pruebas SQL nuevas.
+
+No verificado: guardar una prioridad con una sesión real de administrador en el sitio publicado, abrir los enlaces de Google Maps, Apple Maps y Waze en un celular real, y escuchar «N resultados» con VoiceOver o TalkBack.

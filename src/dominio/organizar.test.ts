@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agruparPorTiempo, buscarTareas, enlacesComoLlegar, grupoTiempo, normalizar } from './organizar'
+import { agruparPorTiempo, buscarTareas, enlacesComoLlegar, grupoTiempo, marcaPrioridad, normalizar, prioridadAltaActiva } from './organizar'
 import type { Tarea } from './tareas'
 
 const AHORA = new Date('2026-12-14T10:00:00').getTime()
@@ -56,5 +56,39 @@ describe('enlacesComoLlegar (H-57.a)', () => {
     expect(e.google).toBe('https://www.google.com/maps/dir/?api=1&destination=-0.19677%2C-78.43511&travelmode=walking')
     expect(e.apple).toBe('https://maps.apple.com/?daddr=-0.19677%2C-78.43511&dirflg=w')
     expect(e.waze).toBe('https://waze.com/ul?ll=-0.19677%2C-78.43511&navigate=yes')
+  })
+})
+
+describe('marcaPrioridad (H-54.b)', () => {
+  it('alta y baja llevan marca; normal no', () => {
+    expect(marcaPrioridad(tarea({ prioridad: 'alta' }), AHORA)).toBe('alta')
+    expect(marcaPrioridad(tarea({ prioridad: 'baja' }), AHORA)).toBe('baja')
+    expect(marcaPrioridad(tarea({ prioridad: 'normal' }), AHORA)).toBeNull()
+    expect(marcaPrioridad(tarea(), AHORA)).toBeNull()
+  })
+  it('una completada ya no la muestra', () => {
+    expect(marcaPrioridad(tarea({ prioridad: 'alta', completadaPor: 'ana', pasos: [{ texto: 'a', hecho: true }] }), AHORA)).toBeNull()
+  })
+})
+
+describe('prioridadAltaActiva (H-54.c, R22)', () => {
+  it('deja las altas sin completar, vencidas primero y luego por vencimiento', () => {
+    const lista = [
+      tarea({ id: 'tarde', prioridad: 'alta', vence: en(300) }),
+      tarea({ id: 'normal', vence: en(-30) }),
+      tarea({ id: 'vencida', prioridad: 'alta', vence: en(-30) }),
+      tarea({ id: 'pronto', prioridad: 'alta', vence: en(30) }),
+      tarea({ id: 'hecha', prioridad: 'alta', completadaPor: 'ana', pasos: [{ texto: 'a', hecho: true }] }),
+    ]
+    expect(prioridadAltaActiva(lista, AHORA).map((t) => t.id)).toEqual(['vencida', 'pronto', 'tarde'])
+  })
+})
+
+describe('grupoTiempo con atrasadas y completadas (H-56.a)', () => {
+  it('una atrasada (vencida con pasos y quien la ejecuta) va en «Vencidas y atrasadas»', () => {
+    expect(grupoTiempo(tarea({ vence: en(-10), ejecutaPor: 'ana', pasos: [{ texto: 'a', hecho: true }, { texto: 'b', hecho: false }] }), AHORA)).toBe('vencidas')
+  })
+  it('una completada que vence pronto no entra en «En la próxima hora»', () => {
+    expect(grupoTiempo(tarea({ vence: en(20), completadaPor: 'ana', pasos: [{ texto: 'a', hecho: true }] }), AHORA)).toBe('hoy')
   })
 })
