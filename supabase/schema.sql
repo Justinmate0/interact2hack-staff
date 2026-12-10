@@ -62,12 +62,15 @@ create table pasos (
   orden int not null,
   texto text not null check (length(trim(texto)) > 0),
   hecho boolean not null default false,
+  quitado boolean not null default false,                             -- al editar una tarea, los pasos viejos se marcan, no se borran
   unique (tarea_id, orden)
 );
+create sequence pasos_quitados_seq;                                   -- da órdenes negativos únicos a los pasos quitados
 
 create table tarea_responsables (
   tarea_id uuid not null references tareas (id) on delete cascade,
   usuario_id uuid not null references perfiles (id),
+  quitado boolean not null default false,                             -- se quita marcando, no borrando
   primary key (tarea_id, usuario_id)
 );
 create index responsables_usuario on tarea_responsables (usuario_id);
@@ -93,8 +96,8 @@ language sql stable security definer set search_path = public as $$
     select 1 from tareas t
     where t.id = p_tarea and not t.eliminada
       and (
-        exists (select 1 from tarea_responsables r where r.tarea_id = t.id and r.usuario_id = auth.uid())
-        or (t.urgente and not exists (select 1 from tarea_responsables r where r.tarea_id = t.id))
+        exists (select 1 from tarea_responsables r where r.tarea_id = t.id and r.usuario_id = auth.uid() and not r.quitado)
+        or (t.urgente and not exists (select 1 from tarea_responsables r where r.tarea_id = t.id and not r.quitado))
       )
   )
 $$;
@@ -108,7 +111,7 @@ language sql stable security definer set search_path = public as $$
     where staff_ve_tarea(t.id)
       and (
         t.ejecuta_por = p_usuario or t.completada_por = p_usuario
-        or exists (select 1 from tarea_responsables r where r.tarea_id = t.id and r.usuario_id = p_usuario)
+        or exists (select 1 from tarea_responsables r where r.tarea_id = t.id and r.usuario_id = p_usuario and not r.quitado)
       )
   )
 $$;
@@ -126,7 +129,7 @@ begin
   if not found or t.eliminada then return 'La tarea ya no existe.'; end if;
   if t.completada_por is not null then return 'Una tarea completada no se edita: queda como registro.'; end if;
   if t.ejecuta_por is not null and t.vence > now()
-     and exists (select 1 from pasos where tarea_id = t.id and hecho) then
+     and exists (select 1 from pasos where tarea_id = t.id and hecho and not quitado) then
     return 'Está en ejecución: nadie la puede editar ni borrar hasta que termine.';
   end if;
   if t.en_edicion_por is not null and t.en_edicion_por <> auth.uid()
@@ -159,9 +162,9 @@ create policy lugares_crear on lugares for insert to authenticated with check (e
 create policy tareas_ver on tareas for select to authenticated
   using (es_admin() or staff_ve_tarea(id));
 create policy pasos_ver on pasos for select to authenticated
-  using (es_admin() or staff_ve_tarea(tarea_id));
+  using (not quitado and (es_admin() or staff_ve_tarea(tarea_id)));
 create policy responsables_ver on tarea_responsables for select to authenticated
-  using (es_admin() or staff_ve_tarea(tarea_id));
+  using (not quitado and (es_admin() or staff_ve_tarea(tarea_id)));
 
 -- ---------------------------------------------------------------------------------------------
 -- Acciones de administradores
@@ -218,31 +221,34 @@ begin
     raise exception 'Una tarea tiene como máximo 10 responsables.' using errcode = 'P0001';
   end if;
 
+  if p_vence <= now() then raise exception 'Elige una fecha y hora futuras.' using errcode = 'P0001'; end if;
+
   select * into v_existe from tareas where id = p_id for update;
   if not found then
-    if p_vence <= now() then raise exception 'Elige una fecha y hora futuras.' using errcode = 'P0001'; end if;
     insert into tareas (id, titulo, lugar_id, vence, urgente, creada_por)
     values (p_id, trim(p_titulo), v_lugar, p_vence, coalesce(p_urgente, false), auth.uid());
   else
     v_motivo := motivo_no_cambiar(p_id);
     if v_motivo is not null then raise exception '%', v_motivo using errcode = 'P0001'; end if;
-    if p_vence <= now() then raise exception 'Elige una fecha y hora futuras.' using errcode = 'P0001'; end if;
     update tareas
        set titulo = trim(p_titulo), lugar_id = v_lugar, vence = p_vence, urgente = coalesce(p_urgente, false),
            -- R20, S-22: una vencida que se reprograma vuelve a pendiente y conserva sus pasos.
            ejecuta_por = case when v_existe.vence <= now() then null else ejecuta_por end,
            en_edicion_por = null, en_edicion_desde = null
      where id = p_id;
-    delete from pasos where tarea_id = p_id;
-    delete from tarea_responsables where tarea_id = p_id;
+    -- Se quitan marcando, no borrando: los pasos y responsables anteriores quedan como registro.
+    update pasos set quitado = true, hecho = false, orden = -nextval('pasos_quitados_seq')::int
+     where tarea_id = p_id and not quitado;
+    update tarea_responsables set quitado = true where tarea_id = p_id and not quitado;
   end if;
 
   insert into pasos (tarea_id, orden, texto, hecho)
   select p_id, row_number() over (order by e.n), trim(e.v->>'texto'), coalesce((e.v->>'hecho')::boolean, false)
     from jsonb_array_elements(p_pasos) with ordinality as e(v, n)
    where trim(e.v->>'texto') <> '';
-  insert into tarea_responsables (tarea_id, usuario_id)
-  select distinct p_id, u from unnest(coalesce(p_responsables, '{}')) u;
+  insert into tarea_responsables (tarea_id, usuario_id, quitado)
+  select distinct p_id, u, false from unnest(coalesce(p_responsables, '{}')) u
+  on conflict (tarea_id, usuario_id) do update set quitado = false;
 end $$;
 
 -- R23, S-06: eliminar oculta la tarea sin perderla.
@@ -266,7 +272,7 @@ declare
   v_tarea tareas%rowtype;
   v_uid uuid := auth.uid();
 begin
-  select t.* into v_tarea from tareas t join pasos p on p.tarea_id = t.id where p.id = p_paso for update of t;
+  select t.* into v_tarea from tareas t join pasos p on p.tarea_id = t.id where p.id = p_paso and not p.quitado for update of t;
   if not found or not staff_ve_tarea(v_tarea.id) then
     raise exception 'No tienes acceso a esta tarea.' using errcode = '42501';
   end if;
@@ -277,20 +283,20 @@ begin
     raise exception 'La tarea venció. Un administrador debe cambiarle la fecha.' using errcode = 'P0001';
   end if;
   if v_tarea.ejecuta_por is not null and v_tarea.ejecuta_por <> v_uid
-     and exists (select 1 from pasos where tarea_id = v_tarea.id and hecho) then
+     and exists (select 1 from pasos where tarea_id = v_tarea.id and hecho and not quitado) then
     raise exception 'Otra persona la está ejecutando.' using errcode = 'P0001';
   end if;
   if exists (
     select 1 from tareas o
     where o.id <> v_tarea.id and o.ejecuta_por = v_uid and o.completada_por is null and not o.eliminada and o.vence > now()
-      and exists (select 1 from pasos where tarea_id = o.id and hecho)
+      and exists (select 1 from pasos where tarea_id = o.id and hecho and not quitado)
   ) then
     raise exception 'Termina primero la tarea que tienes en ejecución.' using errcode = 'P0001';
   end if;
 
   update pasos set hecho = p_hecho where id = p_paso;
   update tareas
-     set ejecuta_por = case when exists (select 1 from pasos where tarea_id = v_tarea.id and hecho)
+     set ejecuta_por = case when exists (select 1 from pasos where tarea_id = v_tarea.id and hecho and not quitado)
                             then coalesce(ejecuta_por, v_uid) else null end
    where id = v_tarea.id;
 end $$;
@@ -332,8 +338,8 @@ begin
   if v_tarea.ejecuta_por is distinct from v_uid then
     raise exception 'Solo quien la está ejecutando puede finalizarla.' using errcode = 'P0001';
   end if;
-  if not exists (select 1 from pasos where tarea_id = p_tarea)
-     or exists (select 1 from pasos where tarea_id = p_tarea and not hecho) then
+  if not exists (select 1 from pasos where tarea_id = p_tarea and not quitado)
+     or exists (select 1 from pasos where tarea_id = p_tarea and not quitado and not hecho) then
     raise exception 'Faltan pasos por marcar.' using errcode = 'P0001';
   end if;
   update tareas set completada_por = v_uid, observaciones = left(coalesce(p_observaciones, ''), 2000) where id = p_tarea;
@@ -345,6 +351,7 @@ end $$;
 
 revoke all on all tables in schema public from anon, authenticated;
 revoke all on all functions in schema public from public, anon, authenticated;
+revoke all on sequence pasos_quitados_seq from public, anon, authenticated;
 grant select on perfiles, lugares, tareas, pasos, tarea_responsables to authenticated;
 grant insert (nombre) on lugares to authenticated;
 grant execute on function
@@ -363,3 +370,48 @@ alter default privileges in schema public revoke execute on functions from publi
 -- ---------------------------------------------------------------------------------------------
 
 alter publication supabase_realtime add table perfiles, lugares, tareas, pasos, tarea_responsables;
+
+-- ---------------------------------------------------------------------------------------------
+-- Datos de ejemplo para la demostración. Solo administradores. Las cuentas (Auth) se cargaron
+-- aparte con contraseñas de ejemplo; en producción real se crean con la función `admin-usuarios`.
+-- ---------------------------------------------------------------------------------------------
+
+create or replace function reiniciar_demo() returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare
+  v_casa uuid; v_patio uuid; v_calderon uuid; v_shake uuid;
+  v_ana uuid; v_luis uuid; v_mia uuid; v_carla uuid; v_master uuid;
+  v_t uuid;
+begin
+  if not es_admin() then
+    raise exception 'Solo un administrador puede reiniciar los datos de ejemplo.' using errcode = '42501';
+  end if;
+  update tareas set eliminada = true where not eliminada;
+  insert into lugares (nombre) values ('Casa Blanca'), ('Salón Azul'), ('Patio del Da Vinci'), ('Teatro Calderón de la Barca'), ('Teatro Shakespeare')
+  on conflict (lower(nombre)) do nothing;
+  select id into v_casa from lugares where nombre = 'Casa Blanca';
+  select id into v_patio from lugares where nombre = 'Patio del Da Vinci';
+  select id into v_calderon from lugares where nombre = 'Teatro Calderón de la Barca';
+  select id into v_shake from lugares where nombre = 'Teatro Shakespeare';
+  select id into v_master from perfiles where correo = 'master@usfq.edu.ec';
+  select id into v_carla from perfiles where correo = 'carla.ruiz@usfq.edu.ec';
+  select id into v_ana from perfiles where correo = 'ana.torres@estud.usfq.edu.ec';
+  select id into v_luis from perfiles where correo = 'luis.vega@estud.usfq.edu.ec';
+  select id into v_mia from perfiles where correo = 'mia.salazar@estud.usfq.edu.ec';
+
+  insert into tareas (titulo, lugar_id, vence, creada_por) values ('Armar el registro de asistentes', v_casa, now() + interval '40 minutes', v_master) returning id into v_t;
+  insert into pasos (tarea_id, orden, texto) values (v_t,1,'Colocar las mesas'),(v_t,2,'Imprimir las listas'),(v_t,3,'Probar el lector de QR');
+  insert into tarea_responsables (tarea_id, usuario_id) values (v_t, v_ana);
+  insert into tareas (titulo, lugar_id, vence, creada_por) values ('Revisar luces y sonido', v_calderon, now() + interval '4 hours', v_master) returning id into v_t;
+  insert into pasos (tarea_id, orden, texto) values (v_t,1,'Encender el mezclador'),(v_t,2,'Probar micrófonos'),(v_t,3,'Revisar la iluminación');
+  insert into tarea_responsables (tarea_id, usuario_id) values (v_t, v_ana),(v_t, v_luis);
+  insert into tareas (titulo, lugar_id, vence, creada_por) values ('Decorar el patio', v_patio, now() + interval '3 hours', v_carla) returning id into v_t;
+  insert into pasos (tarea_id, orden, texto) values (v_t,1,'Colgar los letreros'),(v_t,2,'Poner las plantas');
+  insert into tareas (titulo, lugar_id, vence, urgente, creada_por) values ('Reponer agua en el teatro', v_shake, now() + interval '2 hours', true, v_carla) returning id into v_t;
+  insert into pasos (tarea_id, orden, texto) values (v_t,1,'Llevar las botellas'),(v_t,2,'Llenar las neveras');
+  insert into tareas (titulo, lugar_id, vence, ejecuta_por, creada_por) values ('Montar la mesa de premios', v_calderon, now() + interval '150 minutes', v_mia, v_master) returning id into v_t;
+  insert into pasos (tarea_id, orden, texto, hecho) values (v_t,1,'Traer los trofeos',true),(v_t,2,'Poner el mantel',false),(v_t,3,'Ordenar los premios',false);
+  insert into tarea_responsables (tarea_id, usuario_id) values (v_t, v_mia);
+end $$;
+revoke all on function reiniciar_demo() from public, anon;
+grant execute on function reiniciar_demo() to authenticated;
