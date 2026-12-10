@@ -17,9 +17,9 @@ Una spec por funcionalidad, con la historia y las reglas del PRD que cubre, sus 
 | `09-mapa-3d-del-campus.md` | H-29 a H-31 | E12 |
 | `10-inicio-animado-y-navegacion.md` | H-32 a H-35 | E13 |
 | `11-claridad-y-guia.md` | H-36 a H-40 | E14 |
-| `14-rediseno-y-recorrido.md` | H-48 a H-51 | E17 |
 | `12-mapa-claro-y-tablet.md` | H-41 a H-43 | E15 |
 | `13-pulido-y-rendimiento.md` | H-44 a H-47 | E16 |
+| `14-rediseno-y-recorrido.md` | H-48 a H-51 | E17 |
 
 ## // Nota sobre el orden
 
