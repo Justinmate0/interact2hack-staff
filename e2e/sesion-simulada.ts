@@ -32,7 +32,7 @@ export function filas() {
   return {
     perfiles: [perfil(ADMIN, 'Admin', 'admin'), perfil(STAFF, 'Ana', 'staff')],
     lugares: [
-      { id: L.casa, nombre: 'Casa Blanca', lat: -0.19677, lng: -78.43511 },
+      { id: L.casa, nombre: 'Casa Blanca', lat: -0.19677, lng: -78.43511, referencia: 'Teatro junto a la plaza de la entrada' },
       { id: L.patio, nombre: 'Patio del Da Vinci', lat: null, lng: null },
       { id: L.salon, nombre: 'Salón Azul', lat: null, lng: null },
       { id: L.teatro, nombre: 'Teatro Calderón de la Barca', lat: -0.19599, lng: -78.43607 },
