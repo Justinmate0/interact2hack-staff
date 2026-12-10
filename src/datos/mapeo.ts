@@ -24,6 +24,7 @@ export interface FilaTarea {
   ejecuta_por: string | null
   completada_por: string | null
   indicaciones: string
+  reabierta_veces?: number
   observaciones: string
   eliminada: boolean
   en_edicion_por: string | null
@@ -63,7 +64,7 @@ export function aTareas(f: FilasTodas, ahora: number): Tarea[] {
     return {
       id: t.id, titulo: t.titulo, lugar: lugar.get(t.lugar_id) ?? '', vence: t.vence, pasos,
       responsables: respDe.get(t.id) ?? [], urgente: t.urgente, ejecutaPor: t.ejecuta_por,
-      completadaPor: t.completada_por, indicaciones: t.indicaciones ?? '', observaciones: t.observaciones, eliminada: t.eliminada,
+      completadaPor: t.completada_por, indicaciones: t.indicaciones ?? '', reabiertaVeces: t.reabierta_veces ?? 0, observaciones: t.observaciones, eliminada: t.eliminada,
       enEdicionPor: vigente ? t.en_edicion_por : null,
     }
   })
