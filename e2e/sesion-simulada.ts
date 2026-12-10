@@ -55,7 +55,7 @@ export function filas() {
 // Mapa base sin internet: un estilo vacío con solo el fondo, para no depender de OpenFreeMap.
 const ESTILO_VACIO = { version: 8, sources: {}, layers: [{ id: 'fondo', type: 'background', paint: { 'background-color': '#EDE8F7' } }] }
 
-export async function entrarComo(page: Page, quien: 'admin' | 'staff') {
+export async function entrarComo(page: Page, quien: 'admin' | 'staff', { recorrido = false } = {}) {
   const datos = filas()
   await page.route(`${SUPABASE}/rest/v1/**`, async (ruta) => {
     const tabla = new URL(ruta.request().url()).pathname.split('/').pop() as keyof ReturnType<typeof filas>
@@ -66,12 +66,14 @@ export async function entrarComo(page: Page, quien: 'admin' | 'staff') {
   await page.route('https://tiles.openfreemap.org/**', (ruta) =>
     ruta.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ESTILO_VACIO) }))
   const s = quien === 'admin' ? sesion(ADMIN, 'admin@usfq.edu.ec') : sesion(STAFF, 'ana@usfq.edu.ec')
-  await page.addInitScript(([clave, valor]) => {
+  // Con recorrido: true no se marca la guía como vista y sale el recorrido de primera vez (spec 14).
+  await page.addInitScript(([clave, valor, vista]) => {
     localStorage.setItem(clave, valor)
-    localStorage.setItem('i2h-guia-admin', '1')
-    localStorage.setItem('i2h-guia-staff', '1')
-  }, [CLAVE_SESION, JSON.stringify(s)] as const)
+    if (vista) {
+      localStorage.setItem('i2h-guia-admin', '1')
+      localStorage.setItem('i2h-guia-staff', '1')
+    }
+  }, [CLAVE_SESION, JSON.stringify(s), !recorrido] as const)
   await page.goto('/')
   await page.locator('.arranque').click()
 }
-
