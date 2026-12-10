@@ -1,6 +1,8 @@
-## // Staff Interact2Hack · prototipo
+## // Staff Interact2Hack
 
-Herramienta del staff, pensada primero para celular y con versión de escritorio. Con la spec 05 los datos viven en Supabase (Auth, PostgreSQL con RLS y Realtime): dos dispositivos ven lo mismo en vivo.
+[![CI](https://github.com/Justinmate0/interact2hack-staff/actions/workflows/ci.yml/badge.svg)](https://github.com/Justinmate0/interact2hack-staff/actions/workflows/ci.yml)
+
+Herramienta del staff del Interact2Hack (USFQ), pensada primero para celular y con versión de escritorio. Los datos viven en Supabase (Auth, PostgreSQL con RLS y Realtime): dos dispositivos ven lo mismo en vivo. Proyecto final de Desarrollo Web 2.
 
 ## // Dirección publicada
 
@@ -12,7 +14,10 @@ https://interact2hack-staff.vercel.app (Vercel, despliega `main`). Si pide inici
 npm install
 npm run dev
 npm test
+npm run e2e
 ```
+
+`npm run e2e` corre las pruebas de punta a punta con Playwright a 390 px. Compila la app con una URL de Supabase ficticia y simula las respuestas del servidor, así que nunca toca la base real. La primera vez en una compu nueva hace falta `npx playwright install chromium`. GitHub Actions corre `npm test`, `npm run build` y `npm run e2e` en cada pull request (`.github/workflows/ci.yml`).
 
 Para verlo en el celular (misma red wifi que la compu): `npm run dev -- --host` y abre en el celular la dirección «Network» que muestra la terminal.
 
@@ -31,24 +36,28 @@ Las contraseñas de ejemplo no están en el repositorio: se entregan aparte. No 
 
 ## // Qué incluye
 
+- Inicio animado (spec 10): avisos de tareas que caen detrás del logo. Se salta con un toque y con «reducir movimiento» es un logo quieto.
 - Inicio de sesión con correo y contraseña, sin registro (las cuentas las crea un administrador), «Mostrar contraseña» y «¿Olvidaste tu contraseña?».
 - Staff: Mis tareas con filtros, detalle que entra desde la derecha, pasos, observaciones, finalizar con confirmación, Historial y Perfil (tema, su disponibilidad y cambiar su contraseña).
 - Administrador:
   - Tablero con indicadores y grupos plegables. Cada tarjeta abre el detalle con pasos, observaciones del staff, editar y eliminar, respetando los bloqueos (en ejecución, completada).
   - Crear y editar tareas: solo aparece el staff disponible a la hora en que vence (R5), aviso de choque de hora (R29) y «Cambiar fecha o reasignar» para las vencidas.
   - R13: mientras un administrador edita, los demás ven «En edición por [nombre]» y no pueden editar. Se prueba con dos pestañas del mismo navegador, cada una con un administrador distinto.
-  - Equipo: crear usuarios (perfil, datos, contraseña inicial con «Generar», cómo se entregan las credenciales y disponibilidad por día), editarlos, cambiarles la contraseña y eliminarlos. El master y uno mismo no se pueden eliminar.
-  - Mapa de zonas (idea nuestra, por confirmar con el cliente): cada lugar con sus tareas, estados y quién las tiene. No es ubicación en tiempo real. Desde ahí se agregan lugares (R8).
+  - Equipo: crear usuarios (perfil, datos, contraseña inicial con «Generar», cómo se entregan las credenciales y disponibilidad por día), editarlos, cambiarles la contraseña, desactivarlos y reactivarlos (nunca se borran). El master y uno mismo no se pueden desactivar. «Disponibles ese día» muestra quién está cada fecha.
+  - Tareas atrasadas (las termina quien las empezó) y reabrir una completada con fecha nueva y aclaración (spec 07).
+  - Mapa 3D del campus (spec 09, idea nuestra, por confirmar con el cliente): MapLibre con los edificios de OpenStreetMap, un marcador por lugar con el estado más urgente en vivo, y ubicar lugares tocando el mapa. Si no hay WebGL o internet, vuelve a la lista. No muestra a personas ni usa GPS.
+- Perfil: cada persona cambia su nombre y su foto (spec 08).
+- Barra inferior tipo Instagram (spec 10): icono relleno en el destino activo, se esconde al bajar y vuelve al subir, y tocar el destino activo sube al inicio.
 - Escritorio (1024 px o más): la barra se vuelve menú lateral, las tarjetas van en rejilla, el detalle del staff sale como panel a la derecha y las hojas como ventana centrada.
 - Marcas «Por confirmar con el cliente · S-xx» donde la app aplica un supuesto abierto del PRD.
 - Tema claro y oscuro, y con «reducir movimiento» del sistema nada se desliza ni gira.
-- Reglas en `src/dominio/` con 36 pruebas.
+- Reglas en `src/dominio/` con 94 pruebas (Vitest) y 8 pruebas de punta a punta (Playwright).
 
 ## // Qué no incluye
 
 - Envío de correos propios: el correo de recuperar contraseña lo manda Supabase Auth; el de credenciales (R4) todavía no se envía (deuda D-03).
 - Evidencia al completar una tarea (R28).
-- Puntos abiertos con el cliente (S-02, S-03, S-16, S-19, S-24): el prototipo no los decide; se llevan al cliente el 2 de diciembre.
+- Puntos abiertos con el cliente (supuestos S-xx del PRD, entre ellos el mapa S-30 y el inicio animado S-31): la app los marca «Por confirmar con el cliente» y no los decide.
 
 ## // Cómo se construyó y dónde está cada cosa
 
@@ -62,11 +71,12 @@ Las contraseñas de ejemplo no están en el repositorio: se entregan aparte. No 
 | Specs, wireframes, capturas y comparaciones | `docs/specs/` |
 | Lo que dijo el cliente | `docs/cliente/` (la demo del 2 de diciembre en `demo-2-dic.md`) |
 | Atajos y su prioridad | `docs/deuda-tecnica.md` |
-| Base de datos con RLS | `supabase/schema.sql` y `supabase/pruebas/` |
+| Base de datos con RLS | `supabase/schema.sql` (estado final), `supabase/migraciones/` (009 en adelante) y `supabase/pruebas/` |
+| Integración continua y pruebas de punta a punta | `.github/workflows/ci.yml`, `playwright.config.ts` y `e2e/` |
 
 ## // Qué se hizo con IA y qué se verificó
 
-La IA (Claude) escribió el prototipo, el PRD, el DESIGN.md, las specs, los wireframes, el esquema de base de datos y este README, a partir de lo que dijo el cliente y de las instrucciones de Justin Peñafiel. Lo comprobado de verdad el 2 de diciembre de 2026: `npm test` (36 pruebas), `npm run build`, un recorrido con Playwright a 390 px por cada spec con sus capturas, y las pruebas de RLS en un PostgreSQL local. Lo que no se comprobó está en el apartado «Resultados» de cada spec y en `docs/deuda-tecnica.md`. La revisión humana de cada pull request es de Justin.
+La IA (Claude) escribió el prototipo, el PRD, el DESIGN.md, las specs, los wireframes, el esquema de base de datos y este README, a partir de lo que dijo el cliente y de las instrucciones de Justin Peñafiel. Lo comprobado de verdad: el 2 de diciembre, `npm test`, `npm run build`, un recorrido con Playwright a 390 px por cada spec con sus capturas y las pruebas de RLS en un PostgreSQL local. Del 9 al 10 de diciembre (specs 05 a 10), las pruebas de cada migración en el Supabase real (`supabase/pruebas/spec-*.sql`), 94 pruebas de dominio, 8 de punta a punta y las capturas de cada spec. Lo que no se comprobó está en el apartado «Resultados» de cada spec y en `docs/deuda-tecnica.md`. La revisión humana de cada pull request es de Justin.
 
 ## // Seguridad
 
