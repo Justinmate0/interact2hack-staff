@@ -26,12 +26,14 @@ H-29.a a H-29.e, H-30.a a H-30.e y H-31.a a H-31.d. Los criterios de las specs 0
 | Marcadores | Marcadores HTML de MapLibre; React dibuja su contenido con `createPortal`, así son botones reales con texto, foco y `aria-label`. | Accesibles y con los mismos estilos que el resto. |
 | Carga | `React.lazy` sobre el componente del mapa: MapLibre se descarga solo al abrir la vista 3D. | La app sigue cargando rápido en el celular. |
 | Sin WebGL o sin mapa base | Se detecta WebGL antes de cargar y se escucha el error de carga del estilo; en los dos casos se vuelve a la lista con un aviso. | H-31.b: el administrador nunca se queda sin información. |
-| Migración | `016_mapa_lugares.sql`: columnas, función, permisos y las dos posiciones iniciales. Sin `drop`. | AGENTS.md. |
+| Migración | `016_mapa_lugares.sql`: columnas, función, permisos y las dos posiciones iniciales. `017_correcciones_mapa.sql`: rango válido de coordenadas (tabla y función) y `search_path = public, pg_temp`. Sin `drop`. | AGENTS.md. |
+| Ubicar sin tocar | En modo ubicar, una cruz marca el centro de la vista y el botón «Usar el centro del mapa» fija el punto ahí. | Teclado y lector de pantalla también pueden ubicar. |
+| Si el archivo del mapa no descarga | Un límite de errores alrededor de la vista 3D avisa «El mapa no se pudo abrir.» y vuelve a la lista; el aviso trae «Reintentar». También se vuelve a la lista si el estilo base no llega en 15 s. | La app no se queda en blanco sin conexión ni tras una nueva publicación. |
 
 ## // Pantallas
 
-- **Mapa:** segmentos «Mapa 3D» y «Lista» arriba. En 3D: el mapa ocupa el ancho, inclinado 55°, con controles de zoom y brújula, y la atribución de OpenStreetMap y OpenFreeMap. Debajo, «Sin ubicar en el mapa» con un botón «Ubicar» por lugar. En modo ubicar, una franja arriba del mapa dice «Toca el mapa donde está «X»» con «Cancelar».
-- **Hoja del lugar:** la misma de la lista, más «Mover» y «Quitar del mapa».
+- **Mapa:** segmentos «Mapa 3D» y «Lista» arriba. En 3D: el mapa ocupa el ancho, inclinado 55°, con controles de zoom y brújula, y la atribución de OpenStreetMap y OpenFreeMap. Debajo, «Sin ubicar en el mapa» con un botón «Ubicar» por lugar. En modo ubicar, una franja arriba del mapa dice «Toca el mapa donde está «X»» con «Cancelar», y el botón «Usar el centro del mapa».
+- **Hoja del lugar:** la misma de la lista, más «Mover en el mapa» (o «Ubicar en el mapa») y «Quitar del mapa».
 
 ## // Archivos
 
@@ -41,7 +43,7 @@ H-29.a a H-29.e, H-30.a a H-30.e y H-31.a a H-31.d. Los criterios de las specs 0
 | `src/datos/servicio.ts`, `src/datos/mapeo.ts` | `Datos.ubicaciones`; `ubicarLugar`. |
 | `src/pantallas/Mapa.tsx`, `src/pantallas/Mapa3D.tsx` | Selector, mapa 3D, ubicar y lista de sin ubicar. |
 | `src/styles/app.css`, `DESIGN.md` | Marcadores, franja de ubicar, §7.19 del mapa. |
-| `supabase/migraciones/016_*.sql`, `supabase/schema.sql`, `supabase/pruebas/spec-09.sql` | Migración, estado final y pruebas en el Supabase real. |
+| `supabase/migraciones/016_*.sql` y `017_*.sql`, `supabase/schema.sql`, `supabase/pruebas/spec-09.sql` | Migración, estado final y pruebas en el Supabase real. |
 | `package.json` | Dependencia `maplibre-gl`. |
 
 ## // Verificación
@@ -53,7 +55,19 @@ H-29.a a H-29.e, H-30.a a H-30.e y H-31.a a H-31.d. Los criterios de las specs 0
 
 ## // Resultados
 
-Pendiente.
+Verificado el 10 de diciembre de 2026.
+
+| Qué | Resultado |
+| --- | --- |
+| `npm test` | 88 pruebas pasan (6 del mapa: campus, rango de coordenadas, resumen por lugar). |
+| `npm run build` | Compila. MapLibre queda en su propio archivo (`Mapa3D-*.js`, 287 kB comprimido); la carga inicial no lo descarga. |
+| Base de datos real (`supabase/pruebas/spec-09.sql`) | 13 casos OK: el administrador ubica dentro del campus y lo quita; se rechazan fuera del campus, una sola coordenada, lugar inexistente, latitud + 360, longitud - 360, NaN e Infinity; el staff, un administrador desactivado y `anon` no pueden; el update directo de la tabla da «permission denied». Todo se deshace al final. |
+| Mapa a 390 px contra las teselas reales de OpenFreeMap | `mapa-390.png`: pantalla Mapa completa con dos marcadores (rojo «1 vencida», lima «1 en ejecución»), los edificios del campus en 3D y la lista «Sin ubicar en el mapa». Marcadores de 50 px de alto, controles de 44 × 44 px y nombres accesibles en español («Acercar», «Volver al norte»). |
+| Modo ubicar | `ubicar-390.png`: franja, contorno morado, cruz al centro y «Usar el centro del mapa». Tocar un marcador en modo ubicar no lo mueve; «Usar el centro del mapa» agrega el marcador y cierra la franja. |
+| Respaldo (D-46, H-31.b) | Con las teselas bloqueadas sale «El mapa base no cargó.» con «Reintentar» y la lista (`sin-mapa-390.png`). Con el archivo del mapa bloqueado sale «El mapa no se pudo abrir.» y la app sigue en pie. |
+| Revisión adversarial | 17 hallazgos. Corregidos 1 a 14, 16 y 17; el 15 (`search_path` con `pg_temp`) se corrigió en `ubicar_lugar` y queda como deuda D-26 para las funciones anteriores. |
+
+Lo que no se verificó: las capturas son de un arnés local que monta la pantalla Mapa con datos de ejemplo, porque no se entra al Supabase de producción desde localhost con las contraseñas de prueba. No se probó en un celular físico ni el tiempo real entre dos sesiones (usa el mismo canal de `lugares` de la spec 05). El color de los edificios al cambiar de tema se programó pero no se fotografió.
 
 ## // Pendientes
 

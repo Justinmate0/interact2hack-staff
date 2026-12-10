@@ -19,7 +19,7 @@ Como administrador, quiero poner cada lugar en su sitio del campus, porque la li
 - **H-30.a** DADO lugares sin ubicar, ENTONCES el mapa los lista debajo como «Sin ubicar en el mapa», cada uno con el botón «Ubicar».
 - **H-30.b** DADO que toco «Ubicar» en un lugar, CUANDO toco un punto del mapa, ENTONCES el lugar queda ahí para todos los administradores, en vivo.
 - **H-30.c** DADO un punto fuera del campus (a más de 1,5 km del centro), ENTONCES se rechaza con el motivo escrito, en la pantalla y en la base de datos.
-- **H-30.d** DADO un lugar ya ubicado, ENTONCES lo puedo mover con «Mover» o quitarlo del mapa con «Quitar del mapa».
+- **H-30.d** DADO un lugar ya ubicado, ENTONCES lo puedo mover con «Mover en el mapa» o quitarlo del mapa con «Quitar del mapa».
 - **H-30.e** DADO un usuario staff, ENTONCES la base de datos no le deja ubicar lugares.
 
 ## // H-31 · Que el mapa nunca deje al administrador sin información
