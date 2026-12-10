@@ -320,7 +320,7 @@ function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuarda
         {!esOtro && <p className="suave ayuda">Si no está en la lista, elige «Otro».</p>}
       </div>
       {esOtro && (
-        <Campo id="otro-lugar" etiqueta="Nombre del lugar" valor={otroLugar} onCambiar={setOtroLugar} error={errLugar} />
+        <Campo id="otro-lugar" etiqueta="Nombre del lugar" valor={otroLugar} onCambiar={setOtroLugar} error={errLugar} autoFocus maxLength={60} />
       )}
       {esOtro && lugarResuelto?.ok && lugarResuelto.nuevo && <p className="suave ayuda">Queda guardado en la lista de lugares (S-26).</p>}
       <Campo id="vence" etiqueta="Vence" tipo="datetime-local" valor={vence} onCambiar={setVence} error={errFecha} />
@@ -345,7 +345,7 @@ function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuarda
       </div>
       <div className="campo">
         <label htmlFor="indicaciones">Indicaciones adicionales (opcional)</label>
-        <textarea id="indicaciones" rows={3} value={indicaciones} onChange={(e) => setIndicaciones(e.target.value)}
+        <textarea id="indicaciones" rows={3} maxLength={1000} value={indicaciones} onChange={(e) => setIndicaciones(e.target.value)}
           aria-describedby={errIndicaciones ? 'e-indicaciones' : undefined} aria-invalid={!!errIndicaciones} />
         <p className="suave ayuda">Para algo que no es un paso. El staff lo ve arriba de los pasos.</p>
         {errIndicaciones && <p id="e-indicaciones" className="error-campo">{errIndicaciones}</p>}
@@ -357,11 +357,12 @@ function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuarda
         {candidatos.length > 0 && (
           <div className="campo">
             <label htmlFor="buscar-resp">Buscar por nombre</label>
-            <input id="buscar-resp" type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} autoComplete="off" />
+            <input id="buscar-resp" type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} autoComplete="off"
+              onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }} /> {/* Enter no debe guardar la tarea */}
             <p className="suave ayuda" role="status">{resp.length} {resp.length === 1 ? 'elegido' : 'elegidos'}</p>
           </div>
         )}
-        {candidatos.length > 0 && visibles.length === 0 && <p className="suave" role="status">Nadie coincide con la búsqueda.</p>}
+        {candidatos.length > 0 && visibles.length === 0 && <Aviso tipo="atencion" icono="atencion">Nadie coincide con la búsqueda.</Aviso>}
         <div className="resumen envuelve">
           {visibles.map((u) => (
             <label key={u.id} className={`chip seleccionable presionable ${noDisponibles.includes(u.id) ? 'no-disponible' : ''}`}>

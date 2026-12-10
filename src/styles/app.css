@@ -121,7 +121,7 @@ button.tarjeta { cursor: pointer; min-height: var(--alto-tactil); border-color: 
 
 /* Formularios */
 label, .etiqueta { font: 600 var(--texto-etiqueta)/16px var(--fuente-texto); color: var(--color-texto-suave); display: block; margin-bottom: var(--espacio-1); }
-input[type="text"], input[type="email"], input[type="password"], input[type="tel"], input[type="time"], input[type="datetime-local"], select, textarea { width: 100%; min-height: var(--alto-tactil); padding: var(--espacio-2) var(--espacio-3); border: 1px solid var(--color-borde-control); border-radius: var(--radio-control); background: var(--color-superficie); font-size: var(--texto-base); }
+input[type="text"], input[type="email"], input[type="password"], input[type="tel"], input[type="time"], input[type="datetime-local"], input[type="search"], select, textarea { width: 100%; min-height: var(--alto-tactil); padding: var(--espacio-2) var(--espacio-3); border: 1px solid var(--color-borde-control); border-radius: var(--radio-control); background: var(--color-superficie); font-size: var(--texto-base); }
 input[aria-invalid="true"] { border-color: var(--color-vencida); }
 .error-campo { color: var(--color-vencida); font-size: var(--texto-pequeno); margin-top: var(--espacio-1); animation: entra-subida var(--duracion-media) var(--curva) backwards; }
 .campo { display: block; }

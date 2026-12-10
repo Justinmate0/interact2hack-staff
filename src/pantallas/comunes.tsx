@@ -134,7 +134,7 @@ export function CampoContrasena({ id, etiqueta, valor, onCambiar, error, autocom
 
 export function Campo({ id, etiqueta, valor, onCambiar, error, tipo = 'text', ayuda, ...resto }: {
   id: string; etiqueta: string; valor: string; onCambiar: (v: string) => void; error?: string; tipo?: string; ayuda?: string
-  autoComplete?: string; inputMode?: 'text' | 'email' | 'tel' | 'numeric'
+  autoComplete?: string; inputMode?: 'text' | 'email' | 'tel' | 'numeric'; autoFocus?: boolean; maxLength?: number
 }) {
   const desc = [error ? `${id}-e` : '', ayuda ? `${id}-a` : ''].filter(Boolean).join(' ') || undefined
   return (

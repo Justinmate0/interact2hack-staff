@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolverLugar, validarIndicaciones } from './tareas'
+import { agregarLugar, resolverLugar, validarIndicaciones } from './tareas'
 import { buscarPorNombre, type Usuario } from './usuarios'
 
 const LUGARES = ['Casa Blanca', 'Salón Azul', 'Patio del Da Vinci']
@@ -58,5 +58,16 @@ describe('indicaciones adicionales (R7, N-16)', () => {
     const r = validarIndicaciones('a'.repeat(1001))
     expect(r.ok).toBe(false)
     expect(r.motivo).toMatch(/1000/)
+  })
+})
+
+describe('límites (H-21.e, H-23.d)', () => {
+  it('cuenta caracteres y no unidades internas: 60 emojis caben', () => {
+    expect(resolverLugar(LUGARES, '😀'.repeat(60)).ok).toBe(true)
+    expect(resolverLugar(LUGARES, '😀'.repeat(61)).ok).toBe(false)
+  })
+  it('agregar un lugar desde el Mapa también tiene tope de 60', () => {
+    expect(agregarLugar(LUGARES, 'a'.repeat(61)).ok).toBe(false)
+    expect(agregarLugar(LUGARES, 'Entrada principal').ok).toBe(true)
   })
 })

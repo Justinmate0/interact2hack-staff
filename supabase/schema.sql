@@ -7,7 +7,8 @@
 -- Escritura: el navegador NO puede insertar ni cambiar filas de tareas, pasos, responsables ni
 -- perfiles directamente. Todo cambio pasa por una función de este archivo (que revisa las reglas)
 -- o por la función de servidor `admin-usuarios` (que usa la clave secreta dentro del servidor).
--- Este archivo es el estado final aplicado en Supabase (migraciones 001 a 010 aplicadas con el MCP).
+-- Este archivo es el estado final aplicado en Supabase. Las migraciones 001 a 008 se aplicaron con el MCP de Supabase;
+-- desde la spec 06 cada migración también queda en `supabase/migraciones/`.
 
 -- ---------------------------------------------------------------------------------------------
 -- Tablas
@@ -34,6 +35,7 @@ create table lugares (
   creado_en timestamptz not null default now()
 );
 create unique index lugares_nombre_unico on lugares (lower(nombre));  -- R8: sin repetir
+alter table lugares add constraint lugares_nombre_largo check (length(nombre) <= 60); -- N-14
 
 create table tareas (
   id uuid primary key default gen_random_uuid(),
@@ -274,7 +276,7 @@ begin
   if length(trim(coalesce(p_indicaciones, ''))) > 1000 then
     raise exception 'Las indicaciones tienen como máximo 1000 caracteres.' using errcode = 'P0001';
   end if;
-  v_nombre := regexp_replace(trim(coalesce(p_lugar, '')), '\s+', ' ', 'g');
+  v_nombre := trim(regexp_replace(coalesce(p_lugar, ''), '\s+', ' ', 'g'));
   if v_nombre = '' then raise exception 'Escribe el nombre del lugar.' using errcode = 'P0001'; end if;
   if length(v_nombre) > 60 then raise exception 'El nombre del lugar tiene como máximo 60 caracteres.' using errcode = 'P0001'; end if;
   select id into v_lugar from lugares where lower(nombre) = lower(v_nombre);
@@ -305,7 +307,7 @@ begin
     v_motivo := motivo_no_cambiar(p_id);
     if v_motivo is not null then raise exception '%', v_motivo using errcode = 'P0001'; end if;
     update tareas
-       set titulo = trim(p_titulo), lugar_id = v_lugar, vence = p_vence, urgente = coalesce(p_urgente, false), indicaciones = trim(coalesce(p_indicaciones, '')),
+       set titulo = trim(p_titulo), lugar_id = v_lugar, vence = p_vence, urgente = coalesce(p_urgente, false), indicaciones = case when p_indicaciones is null then indicaciones else trim(p_indicaciones) end,
            -- R20, S-22: una vencida que se reprograma vuelve a pendiente y conserva sus pasos.
            ejecuta_por = case when v_existe.vence <= now() then null else ejecuta_por end,
            en_edicion_por = null, en_edicion_desde = null

@@ -25,6 +25,7 @@ Atajos que se tomaron para llegar a la presentación del 2 de diciembre de 2026,
 | D-17 | R5 (choque de horario del staff) y la disponibilidad se validan solo en la interfaz. | Un cliente modificado podría asignar fuera de disponibilidad. | Media | Validar en `guardar_tarea`. |
 | D-18 | PostgREST devuelve como máximo 1000 filas por consulta. | Con más de 1000 pasos o tareas la app dejaría de mostrar datos. El cliente dijo que serán unas 10 personas. | Baja | Paginar en `cargarTodo`. |
 | D-19 | La app no se ha recorrido en un navegador contra Supabase real, ni se corrió `rls-real.mjs`. | Un fallo de integración podría no haberse visto. | Alta | Recorrido en el despliegue de Vercel con dos sesiones. |
+| D-20 | `guardar_tarea` de 7 parámetros sigue activa en la base de datos junto a `guardar_tarea_v2` (migraciones 009 a 011). | Código duplicado; la vieja ignora las indicaciones. | Media | Después de unir la spec 06 a `main`: quitarle el permiso y borrarla. |
 
 ## // Lo que no es deuda
 

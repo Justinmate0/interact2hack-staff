@@ -208,6 +208,7 @@ export function aplicarEdicion(t: Tarea, c: CambiosTarea, ahora: number): Tarea 
 export function agregarLugar(lugares: string[], nombre: string): { ok: boolean; motivo: string; lugares: string[] } {
   const limpio = nombre.trim().replace(/\s+/g, ' ')
   if (!limpio) return { ok: false, motivo: 'Escribe el nombre del lugar.', lugares }
+  if ([...limpio].length > 60) return { ok: false, motivo: 'El nombre del lugar tiene como máximo 60 caracteres.', lugares }
   if (lugares.some((l) => l.toLowerCase() === limpio.toLowerCase())) return { ok: false, motivo: 'Ese lugar ya está en la lista.', lugares }
   return { ok: true, motivo: '', lugares: [...lugares, limpio] }
 }
@@ -219,7 +220,7 @@ const MAX_INDICACIONES = 1000
 export function resolverLugar(lugares: string[], escrito: string): { ok: boolean; motivo: string; lugar: string; nuevo: boolean } {
   const limpio = escrito.trim().replace(/\s+/g, ' ')
   if (!limpio) return { ok: false, motivo: 'Escribe el nombre del lugar.', lugar: '', nuevo: false }
-  if (limpio.length > MAX_LUGAR) return { ok: false, motivo: `El nombre del lugar tiene como máximo ${MAX_LUGAR} caracteres.`, lugar: '', nuevo: false }
+  if ([...limpio].length > MAX_LUGAR) return { ok: false, motivo: `El nombre del lugar tiene como máximo ${MAX_LUGAR} caracteres.`, lugar: '', nuevo: false }
   const existente = lugares.find((l) => l.toLowerCase() === limpio.toLowerCase())
   return existente ? { ok: true, motivo: '', lugar: existente, nuevo: false } : { ok: true, motivo: '', lugar: limpio, nuevo: true }
 }
@@ -227,6 +228,6 @@ export function resolverLugar(lugares: string[], escrito: string): { ok: boolean
 // R7, N-16: indicaciones adicionales, opcionales.
 export function validarIndicaciones(texto: string): { ok: boolean; motivo: string; texto: string } {
   const limpio = texto.trim()
-  if (limpio.length > MAX_INDICACIONES) return { ok: false, motivo: `Las indicaciones tienen como máximo ${MAX_INDICACIONES} caracteres.`, texto: limpio }
+  if ([...limpio].length > MAX_INDICACIONES) return { ok: false, motivo: `Las indicaciones tienen como máximo ${MAX_INDICACIONES} caracteres.`, texto: limpio }
   return { ok: true, motivo: '', texto: limpio }
 }
