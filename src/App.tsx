@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { domAnimation, LazyMotion, MotionConfig } from 'motion/react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase, configurado } from './datos/cliente'
 import * as servicio from './datos/servicio'
@@ -42,6 +43,12 @@ export function App() {
   const [datos, setDatos] = useState<Datos | null>(null)
   const [tema, setTema] = useState<Tema>(leerTema)
   const [fase, setFase] = useState<Fase>('arranque')
+  const [inicioListo, setInicioListo] = useState(false)
+  useEffect(() => {
+    const id = setTimeout(() => setInicioListo(true), ms('--duracion-inicio'))
+    return () => clearTimeout(id)
+  }, [])
+  const saltarInicio = useCallback(() => setInicioListo(true), [])
   const [aviso, setAviso] = useState<AvisoFlotante | null>(null)
   const [errorCarga, setErrorCarga] = useState('')
   const ahora = useAhora()
@@ -55,12 +62,17 @@ export function App() {
   // Sesión real de Supabase Auth (H-18.a): sigue abierta al volver a entrar a la app.
   useEffect(() => {
     if (!configurado) { setListoSesion(true); return }
-    void supabase.auth.getSession().then(({ data }) => { setSesion(data.session); setListoSesion(true) })
+    // Si la sesión no responde (red lenta, refresco que reintenta), a los 8 s se sigue sin ella: se ve la bienvenida.
+    const tope = setTimeout(() => setListoSesion(true), 8000)
+    void supabase.auth.getSession()
+      .then(({ data }) => setSesion(data.session))
+      .catch(() => setSesion(null))
+      .finally(() => { clearTimeout(tope); setListoSesion(true) })
     const { data } = supabase.auth.onAuthStateChange((evento, s) => {
       setSesion(s)
       if (evento === 'PASSWORD_RECOVERY') setRecuperando(true)
     })
-    return () => data.subscription.unsubscribe()
+    return () => { clearTimeout(tope); data.subscription.unsubscribe() }
   }, [])
 
   const recargar = useCallback(async () => {
@@ -83,12 +95,11 @@ export function App() {
     return () => { parar(); document.removeEventListener('visibilitychange', volver); window.removeEventListener('online', volver) }
   }, [idSesion, recargar])
 
-  // Pantalla de arranque con el logo (§7.16). Con movimiento reducido pasa directo.
+  // Inicio animado (§7.16, spec 10). Un toque o una tecla lo adelanta.
   useEffect(() => {
-    if (fase !== 'arranque' || !listoSesion) return
-    const id = setTimeout(() => setFase(sesion ? 'cargando' : 'bienvenida'), ms('--duracion-hoja') * 3)
-    return () => clearTimeout(id)
-  }, [fase, listoSesion, sesion])
+    // H-32.b: el inicio dura lo que tarde más entre la animación (tope --duracion-inicio) y la sesión.
+    if (fase === 'arranque' && listoSesion && inicioListo) setFase(sesion ? 'cargando' : 'bienvenida')
+  }, [fase, listoSesion, sesion, inicioListo])
   useEffect(() => {
     if (fase === 'cargando' && usuario) setFase('app')
   }, [fase, usuario])
@@ -143,16 +154,17 @@ export function App() {
     pantalla = <div className="arranque"><p>Falta configurar la conexión con el servidor (VITE_SUPABASE_URL y VITE_SUPABASE_PUBLISHABLE_KEY).</p></div>
   } else if (recuperando && sesion) {
     pantalla = <NuevaContrasena onListo={() => { setRecuperando(false); avisar('Contraseña cambiada.') }} />
-  } else if (fase === 'arranque' || !listoSesion) pantalla = <Arranque />
+  } else if (fase === 'arranque' && inicioListo && !listoSesion) pantalla = <Cargando nombre="" /> // H-32.c: saltado, esperando la sesión
+  else if (fase === 'arranque' || !listoSesion) pantalla = <Arranque onSaltar={saltarInicio} />
   else if (sesion && errorCarga && !datos) pantalla = <ErrorDeCarga texto={errorCarga} onReintentar={() => void recargar()} onSalir={() => void salir()} />
   else if (fase === 'bienvenida' || !sesion) pantalla = <Bienvenida onEntro={alEntrar} />
   else if (fase === 'cargando' || !comun) pantalla = <Cargando nombre={usuario?.nombre ?? ''} />
   else pantalla = comun.usuario.perfil === 'staff' ? <VistaStaff c={comun} /> : <VistaAdmin c={comun} />
   return (
-    <>
+    <LazyMotion features={domAnimation} strict><MotionConfig reducedMotion="user">
       {pantalla}
       {aviso && <AvisoSuperior aviso={aviso} onIr={quitarAviso} />}
-    </>
+    </MotionConfig></LazyMotion>
   )
 }
 

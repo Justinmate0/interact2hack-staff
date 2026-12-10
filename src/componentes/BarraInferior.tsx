@@ -1,5 +1,6 @@
-import type { CSSProperties } from 'react'
+import { useRef, type CSSProperties } from 'react'
 import { IconoCirculo, type Icono } from './iconos'
+import { useBarraOculta } from './movimiento'
 
 export interface Destino {
   id: string
@@ -11,7 +12,7 @@ export interface Destino {
 }
 
 // Barra inferior flotante tipo píldora (DESIGN.md §7.10). La píldora lima se desliza al destino activo.
-// En escritorio la misma barra se vuelve menú lateral (§6).
+// En escritorio la misma barra se vuelve menú lateral (§6). Spec 10: icono relleno en el activo y se esconde al bajar.
 export function BarraInferior({ destinos, actual, onElegir, onCrear }: {
   destinos: Destino[]
   actual: string
@@ -19,14 +20,16 @@ export function BarraInferior({ destinos, actual, onElegir, onCrear }: {
   onCrear?: () => void
 }) {
   const i = Math.max(0, destinos.findIndex((d) => d.id === actual))
+  const ref = useRef<HTMLDivElement>(null)
+  const oculta = useBarraOculta(ref)
   return (
-    <div className="barra-inferior">
+    <div ref={ref} className={`barra-inferior ${oculta ? 'oculta' : ''}`}>
       <nav aria-label="Principal" className="barra-pildora" style={{ '--n': destinos.length, '--pos': i } as CSSProperties}>
         <span className="barra-activo" aria-hidden="true" />
         {destinos.map((d) => (
           <button key={d.id} className="barra-destino" aria-current={actual === d.id ? 'page' : undefined} onClick={() => onElegir(d.id)}>
             <span className="barra-icono">
-              <IconoCirculo tipo={d.icono} />
+              <IconoCirculo tipo={d.icono} relleno={actual === d.id} />
               {!!d.contador && <span className={`contador ${d.tipoContador === 'alerta' ? 'alerta' : ''}`} aria-hidden="true">{d.contador}</span>}
             </span>
             {d.nombre}

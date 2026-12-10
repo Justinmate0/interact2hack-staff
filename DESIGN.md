@@ -1,6 +1,6 @@
 # DESIGN.md · Staff Interact2Hack
 
-Sistema de diseño **«Claro y directo»**, versión 1.6 (10 de diciembre de 2026). Es el de la herramienta de organización del staff del Interact2Hack, con la identidad visual del evento (morado, lima y negro). Viene en dos temas: **claro** (el de siempre, con bloques negros y lima para que se sienta del evento) y **oscuro** (negro de fondo, morado y lima neón).
+Sistema de diseño **«Claro y directo»**, versión 1.7 (10 de diciembre de 2026). Es el de la herramienta de organización del staff del Interact2Hack, con la identidad visual del evento (morado, lima y negro). Viene en dos temas: **claro** (el de siempre, con bloques negros y lima para que se sienta del evento) y **oscuro** (negro de fondo, morado y lima neón).
 
 Este archivo es la fuente de verdad de cómo se **ve** y se **siente** la herramienta. No define funcionalidad (eso lo dice el PRD, `docs/prd/PRD.md`). Cuando una tarea toque la interfaz, el agente lee este archivo antes de escribir código.
 
@@ -228,16 +228,18 @@ Todos los iconos son **círculos** de 16 px, dibujados en SVG con trazo de 1,6 p
 | Por vencer | Círculo con manecillas | Aviso |
 | Sin conexión | Círculo con una diagonal | Aviso |
 | Atención al asignar | Círculo con exclamación | Aviso |
-| Mis tareas | Círculo con tres rayas | Barra inferior |
-| Historial | Círculo con una flecha que vuelve | Barra inferior |
+| Mis tareas | Círculo con dos vistos y dos rayas (lista hecha) | Barra inferior (v1.7) |
+| Historial | Círculo con un reloj y una flecha que vuelve | Barra inferior (v1.7) |
 | Perfil | Círculo con una cabeza (punto y arco) | Barra inferior |
-| Tablero | Círculo con cuatro puntos | Barra inferior |
-| Equipo | Círculo con dos puntos | Barra inferior |
-| Mapa | Círculo con un plano doblado | Barra inferior (v1.3) |
+| Tablero | Círculo con tres barras de distinta altura | Barra inferior (v1.7) |
+| Equipo | Círculo con dos personas | Barra inferior (v1.7) |
+| Mapa | Círculo con un pin de ubicación | Barra inferior (v1.7) |
 | Crear | Círculo con una cruz | Botón «Crear» |
 | Cerrar | Círculo con equis fina | Hoja |
 | Plegar | Círculo con un ángulo hacia abajo | Grupo plegable |
 | Cargando | Arco de tres cuartos de círculo que gira | Botón mientras se procesa |
+
+**Iconos de destino rellenos (v1.7, spec 10).** En la barra, el destino activo lleva su icono relleno: el aro se llena con el color del texto y el dibujo interior toma el color de fondo (`--fondo-icono`, lima en la píldora activa). Los demás destinos van solo con trazo. El nombre siempre va escrito, así que nunca depende solo del relleno.
 
 Solo parpadea el punto de «En ejecución» (`--pulso`, ver §5.5): es lo único que está pasando en ese momento. Con `prefers-reduced-motion: reduce` el punto queda fijo y el icono se sigue distinguiendo por su dibujo. La casilla del checklist usa un visto simple, no un círculo.
 
@@ -338,6 +340,7 @@ Píldora negra (`--color-franja`, `--radio-pildora`) de `--alto-barra-flotante` 
 - **Botón «Crear»** (solo administrador): círculo `--color-acento` de `--tam-crear` con el icono Crear en `--color-sobre-acento`, a la derecha de la píldora. Abre la Hoja «Nueva tarea».
 - **Estados:** normal, activo, presionado (el destino se encoge a 94 %), foco (anillo `--color-acento-franja` sobre negro).
 - Es un `nav` con `aria-label="Principal"`; el destino activo lleva `aria-current="page"`.
+- **Como en Instagram (v1.7, spec 10).** Al bajar más de 8 px la barra (con el botón «Crear») se esconde hacia abajo con `--duracion-hoja`; al subir un poco, vuelve. Cerca del inicio de la pantalla, con el foco de teclado dentro de la barra, en escritorio (menú lateral) o con movimiento reducido, nunca se esconde. Tocar el destino en el que ya se está sube la pantalla al inicio. Cada destino recuerda su altura: al volver, la pantalla queda donde se dejó. La pantalla nueva entra con un fundido y una subida de 8 px (`--duracion-hoja`, `--curva`).
 
 ### 7.11 Hoja (v1.2)
 
@@ -365,6 +368,8 @@ Fila de píldoras arriba de la lista de Mis tareas («Todas», «Por vencer», �
 El título de la pantalla (`--texto-titulo`) va debajo de la franja. Cuando el usuario baja y el título sale de la vista, su nombre aparece en la franja en `--texto-etiqueta` con un fundido de `--duracion-media`, para que siempre se sepa dónde se está.
 
 ### 7.16 Bienvenida del prototipo (v1.2)
+
+**Inicio animado (v1.7, spec 10, S-31).** Antes de la bienvenida: fondo `--color-franja` a pantalla completa. Cinco avisos de tareas (fondo `--color-riel-franja`, radio `--radio-control`, icono de estado y dos líneas: tarea y «lugar · estado») caen desde arriba uno tras otro con un resorte y se apilan debajo del logo: el último queda adelante y los anteriores asoman abajo, un poco más chicos, con el texto apagado. Al mismo tiempo el logo grande pasa de desenfocado (14 px) y un poco más grande a nítido. La animación dura `--duracion-inicio` (1,8 s) como máximo; el inicio espera lo que tarde más entre la animación y la sesión. Un toque o cualquier tecla lo salta. Es un `role="status"` con el nombre «Cargando Staff Interact2Hack»; los avisos son decorativos (`aria-hidden`). Con movimiento reducido: solo el logo, quieto, por `--duracion-inicio` reducido (600 ms). Si después del salto la sesión todavía no responde, se ve el esqueleto de carga; a los 8 s sin respuesta se sigue a la bienvenida. Tiempos y desenfoque salen de los tokens `--duracion-inicio`, `--escalonado-inicio` y `--desenfoque-inicio`.
 
 Primera pantalla. Fondo `--color-franja` a pantalla completa, el logo grande, una frase corta y una pila de tarjetas de ejemplo con las cinco insignias de estado que entran una tras otra (§5.5). Abajo, un botón «Iniciar sesión» y la nota «No hay registro: tu cuenta la crea un administrador» (v1.3).
 
@@ -571,3 +576,6 @@ Además:
 | D-45 | El color del marcador sigue al estado más urgente del lugar y siempre lleva texto (v1.6). | Con una vencida y una por vencer en el mismo lugar, el marcador es rojo y dice «1 vencida»; al completar la vencida pasa a amarillo «1 por vencer». |
 | D-46 | Si el mapa no carga, la app sigue en la vista «Lista» con un aviso (v1.6). | Bloquear las teselas de OpenFreeMap: sale «El mapa base no cargó.» y se ve el plano de bloques. |
 | D-47 | El administrador ubica un lugar tocando el mapa, solo dentro del campus (v1.6). | «Ubicar en el mapa», tocar el campus: el marcador aparece ahí y queda tras recargar; tocar lejos del campus muestra el error y no guarda. |
+| D-48 | El inicio animado muestra los avisos que caen y el logo que se enfoca, y se salta con un toque (v1.7). | Abrir la app: a mitad de camino se ven avisos cayendo y el logo borroso; al final, el logo nítido con la pila debajo. Tocar la pantalla lleva a la bienvenida antes de 1,8 s. Con movimiento reducido, solo el logo. |
+| D-49 | El destino activo de la barra lleva su icono relleno (v1.7). | En Mis tareas, el icono de Mis tareas es un círculo negro con el dibujo en lima; Historial y Perfil van solo con trazo. |
+| D-50 | La barra se esconde al bajar y vuelve al subir, y tocar el destino activo sube al inicio (v1.7). | En una lista larga, bajar: la barra sale por abajo; subir un poco: vuelve. Tocar el destino activo: la pantalla sube arriba. |

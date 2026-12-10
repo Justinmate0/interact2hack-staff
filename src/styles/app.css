@@ -30,7 +30,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .contenido { flex: 1; padding: var(--espacio-4); padding-bottom: calc(var(--alto-barra-flotante) + var(--separacion-barra) * 2 + env(safe-area-inset-bottom) + var(--espacio-4)); display: flex; flex-direction: column; gap: var(--espacio-4); }
 .vista, .lista { display: flex; flex-direction: column; gap: var(--espacio-4); }
 .lista { gap: var(--espacio-3); }
-.vista { animation: entra-subida var(--duracion-hoja) var(--curva) backwards; }
 .encabezado { display: flex; flex-direction: column; gap: var(--espacio-1); }
 h1 { font: 900 var(--texto-titulo)/32px var(--fuente-titulo); text-transform: uppercase; margin: 0; }
 h2 { font: 600 var(--texto-seccion)/24px var(--fuente-texto); margin: 0; }
@@ -237,8 +236,6 @@ fieldset.tarjeta { border: var(--borde) var(--color-borde); }
 
 /* Arranque y bienvenida (§7.16) */
 .arranque { min-height: 100dvh; background: var(--color-franja); color: var(--color-sobre-franja); display: grid; place-items: center; }
-.arranque .logo { animation: logo-entra calc(var(--duracion-hoja) * 2) var(--curva) backwards; }
-@keyframes logo-entra { from { opacity: 0; transform: scale(.8); } }
 .bienvenida { min-height: 100dvh; max-width: var(--ancho-celular); margin: 0 auto; background: var(--color-franja); color: var(--color-sobre-franja); display: flex; flex-direction: column; padding: calc(var(--espacio-7) + env(safe-area-inset-top)) var(--espacio-4) calc(var(--espacio-5) + env(safe-area-inset-bottom)); gap: var(--espacio-5); overflow: hidden; }
 .bienvenida-arriba { text-align: center; display: flex; flex-direction: column; gap: var(--espacio-2); animation: aparece calc(var(--duracion-hoja) * 2) var(--curva) backwards; }
 .bienvenida-frase { color: var(--color-sobre-franja-suave); font-size: var(--texto-base); }
@@ -413,7 +410,7 @@ img.avatar.con-foto { object-fit: cover; background: var(--color-superficie-alta
 .mapa-3d.ubicando { outline: 3px solid var(--color-acento); outline-offset: 2px; }
 .mapa-3d-cargando { position: absolute; inset: auto 0 50% 0; text-align: center; }
 .mapa-3d-centrar { position: absolute; left: var(--espacio-2); top: var(--espacio-2); }
-.marcador { display: grid; justify-items: start; gap: var(--espacio-1); max-width: var(--ancho-marcador); min-height: var(--alto-tactil); padding: var(--espacio-1) var(--espacio-3); border: var(--borde) var(--color-borde-control); border-radius: var(--radio-control); background: var(--color-superficie); color: var(--color-texto); font: 600 var(--texto-pequeno)/1.3 var(--fuente-texto); text-align: left; cursor: pointer; position: relative; }
+.marcador { display: grid; justify-items: start; gap: var(--espacio-1); max-width: var(--ancho-marcador); min-height: var(--alto-tactil); padding: var(--espacio-1) var(--espacio-3); border: var(--borde) var(--color-borde-control); border-radius: var(--radio-control); background: var(--color-superficie); color: var(--color-texto); font: 600 var(--texto-pequeno)/var(--interlineado-compacto) var(--fuente-texto); text-align: left; cursor: pointer; position: relative; }
 .marcador::after { content: ""; position: absolute; left: 50%; bottom: calc(var(--punta-marcador) / -2 - 1px); width: var(--punta-marcador); height: var(--punta-marcador); background: inherit; border-right: var(--borde); border-bottom: var(--borde); border-color: inherit; transform: translateX(-50%) rotate(45deg); }
 .marcador-nombre { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .marcador-estado { display: inline-flex; align-items: center; gap: var(--espacio-1); font-weight: 400; }
@@ -434,3 +431,23 @@ img.avatar.con-foto { object-fit: cover; background: var(--color-superficie-alta
 .mapa-3d .maplibregl-ctrl-group button { width: var(--alto-tactil); height: var(--alto-tactil); }
 .mapa-3d .maplibregl-ctrl-attrib-button { width: var(--alto-tactil); height: var(--alto-tactil); background-position: center; background-repeat: no-repeat; }
 .mapa-3d .maplibregl-ctrl-attrib.maplibregl-compact { min-height: var(--alto-tactil); }
+
+/* Spec 10: iconos de destino rellenos (H-34), barra que se esconde (H-33) e inicio animado (H-32). */
+.icono-relleno .aro { fill: currentColor; }
+.icono-relleno .glifo { stroke: var(--fondo-icono, var(--color-superficie)); }
+.icono-relleno .glifo [fill="currentColor"] { fill: var(--fondo-icono, var(--color-superficie)); }
+.barra-destino[aria-current="page"] { --fondo-icono: var(--color-acento-franja); }
+.barra-inferior { transition: transform var(--duracion-hoja) var(--curva); }
+.barra-inferior.oculta { transform: translateY(calc(100% + var(--separacion-barra) * 2 + env(safe-area-inset-bottom))); }
+@media (min-width: 1024px) { .barra-inferior.oculta { transform: none; } }
+.arranque[role="status"] { overflow: hidden; cursor: pointer; }
+.arranque-escena { display: grid; justify-items: center; gap: var(--espacio-6); width: min(100%, var(--ancho-ventana)); padding: var(--espacio-4); }
+.arranque-logo { position: relative; z-index: 1; will-change: filter, transform; }
+.arranque-pila { position: relative; z-index: 0; width: 100%; height: var(--alto-pila-inicio); }
+.aviso-inicio { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: var(--espacio-3); min-height: var(--alto-tactil); padding: var(--espacio-3) var(--espacio-4); border-radius: var(--radio-control); background: var(--color-riel-franja); color: var(--color-sobre-franja); font: 600 var(--texto-pequeno)/var(--interlineado-compacto) var(--fuente-texto); transform-origin: 50% 100%; }
+.aviso-inicio-contenido { display: flex; align-items: center; gap: var(--espacio-3); min-width: 0; }
+.aviso-inicio-contenido svg { flex: none; width: var(--tam-icono-grande); height: var(--tam-icono-grande); }
+.aviso-inicio .aviso-inicio-texto { display: grid; min-width: 0; }
+.aviso-inicio .aviso-inicio-texto span:last-child { font-weight: 400; color: var(--color-sobre-franja-suave); }
+.aviso-inicio.e-enEjecucion svg { color: var(--color-acento-franja); }
+.aviso-inicio.e-porVencer svg { color: var(--color-por-vencer); }
