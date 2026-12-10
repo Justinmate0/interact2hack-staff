@@ -34,7 +34,7 @@ const ok = (e: { message?: string; code?: string } | null | undefined) => { if (
 
 export async function cargarTodo(ahora = Date.now()): Promise<Datos> {
   const [p, l, t, s, r] = await Promise.all([
-    supabase.from('perfiles').select('id,nombre,correo,telefono,perfil,master,activo,disponibilidad,entrega'),
+    supabase.from('perfiles').select('id,nombre,correo,telefono,perfil,master,activo,disponibilidad,entrega,foto'),
     supabase.from('lugares').select('id,nombre').order('nombre'),
     supabase.from('tareas').select('id,titulo,lugar_id,vence,urgente,ejecuta_por,completada_por,indicaciones,reabierta_veces,completada_antes_por,observaciones,eliminada,en_edicion_por,en_edicion_desde'),
     supabase.from('pasos').select('id,tarea_id,orden,texto,hecho,quitado'),
@@ -45,7 +45,26 @@ export async function cargarTodo(ahora = Date.now()): Promise<Datos> {
     perfiles: (p.data ?? []) as FilasTodas['perfiles'], lugares: l.data ?? [], tareas: (t.data ?? []) as FilasTodas['tareas'],
     pasos: s.data ?? [], responsables: r.data ?? [],
   }
-  return { tareas: aTareas(filas, ahora), usuarios: filas.perfiles.map(aUsuario), lugares: filas.lugares.map((x) => x.nombre) }
+  const fotos = await urlsDeFotos(filas.perfiles.flatMap((x) => (x.foto ? [x.foto] : [])))
+  const usuarios = filas.perfiles.map((x) => ({ ...aUsuario(x), foto: x.foto ? fotos.get(x.foto) ?? null : null }))
+  return { tareas: aTareas(filas, ahora), usuarios, lugares: filas.lugares.map((x) => x.nombre) }
+}
+
+// R2, N-21: las fotos están en un bucket privado. Se leen con URLs firmadas de 1 hora, que se reutilizan
+// mientras les queden más de 10 minutos, para no volver a descargar la imagen en cada recarga.
+const BUCKET_FOTOS = 'avatares'
+const firmadas = new Map<string, { url: string; vence: number }>()
+async function urlsDeFotos(rutas: string[]): Promise<Map<string, string>> {
+  const ahora = Date.now()
+  const faltan = rutas.filter((r) => (firmadas.get(r)?.vence ?? 0) < ahora + 10 * 60000)
+  if (faltan.length > 0) {
+    const { data, error } = await supabase.storage.from(BUCKET_FOTOS).createSignedUrls(faltan, 3600)
+    if (!error) for (const d of data ?? []) if (d.signedUrl && d.path) firmadas.set(d.path, { url: d.signedUrl, vence: ahora + 3600000 })
+    // Si falla, se muestran las iniciales: una foto no debe impedir que cargue la app.
+  }
+  const res = new Map<string, string>()
+  for (const r of rutas) { const f = firmadas.get(r); if (f) res.set(r, f.url) }
+  return res
 }
 
 // H-17: avisa cuando cambia cualquier tabla. Junta los avisos seguidos en uno solo.
@@ -136,3 +155,19 @@ export const crearUsuario = (u: NuevoUsuario) => admin({ accion: 'crear', ...u }
 export const editarUsuario = (u: Pick<Usuario, 'id' | 'nombre' | 'correo' | 'telefono' | 'disponibilidad'>) => admin({ accion: 'editar', ...u })
 export const cambiarContrasenaAjena = (id: string, contrasena: string) => admin({ accion: 'contrasena', id, contrasena })
 export const ponerActivo = (id: string, activo: boolean) => admin({ accion: 'activo', id, activo })
+
+// ---- Perfil propio (R2, N-21) ------------------------------------------------------------------
+
+export async function cambiarMiNombre(nombre: string) { ok((await supabase.rpc('cambiar_mi_nombre', { p_nombre: nombre })).error) }
+
+// Cada subida usa un nombre nuevo, así el navegador no muestra la foto anterior guardada en caché.
+export async function subirMiFoto(uid: string, imagen: Blob) {
+  // Safari puede devolver PNG en lugar de WebP: se sube con el tipo real.
+  const tipo = imagen.type === 'image/webp' || imagen.type === 'image/jpeg' ? imagen.type : 'image/png'
+  const ruta = `${uid}/foto-${Date.now()}.${tipo.split('/')[1]}`
+  const { error } = await supabase.storage.from(BUCKET_FOTOS).upload(ruta, imagen, { contentType: tipo, upsert: false })
+  if (error) throw fallo(error, 'No se pudo subir la foto. Intenta de nuevo.')
+  ok((await supabase.rpc('poner_mi_foto', { p_ruta: ruta })).error)
+}
+export async function quitarFotoDe(id: string) { ok((await supabase.rpc('quitar_foto_de', { p_usuario: id })).error) }
+export async function quitarMiFoto() { ok((await supabase.rpc('poner_mi_foto', { p_ruta: null })).error) }

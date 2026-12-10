@@ -76,8 +76,8 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 | Id | Regla |
 | --- | --- |
 | R1 | Un usuario es administrador o staff, nunca los dos. |
-| R2 | No hay registro público. Solo un administrador crea usuarios. Para crear uno se piden tres datos: nombre completo, correo institucional y teléfono celular, además de su perfil. Solo un administrador cambia esos datos; cada usuario cambia solo su contraseña [SUPUESTO S-18]. |
-| R3 | Existe un administrador master inicial, entregado al cliente. Crea a los primeros administradores y tiene los mismos poderes que cualquier otro administrador: todos los administradores tienen los mismos privilegios, y cualquiera puede cambiar la contraseña de cualquier usuario, incluso la de otro administrador. Nadie puede eliminar al master, y un administrador no puede eliminarse a sí mismo [SUPUESTO S-17]. |
+| R2 | No hay registro público. Solo un administrador crea usuarios. Para crear uno se piden tres datos: nombre completo, correo institucional y teléfono celular, además de su perfil. Un administrador cambia esos datos. Cada usuario cambia su contraseña y, desde su perfil, su nombre y su foto; el correo y el teléfono los cambia solo un administrador (N-21) [SUPUESTO S-18]. |
+| R3 | Existe un administrador master inicial, entregado al cliente. Crea a los primeros administradores y tiene los mismos poderes que cualquier otro administrador: todos los administradores tienen los mismos privilegios, y cualquiera puede cambiar la contraseña de cualquier usuario, incluso la de otro administrador. Nadie puede desactivar al master, y un administrador no puede desactivarse a sí mismo [SUPUESTO S-17]. |
 | R4 | El administrador pone la contraseña inicial y, al crear el usuario, elige cómo se la entrega: la herramienta se la manda por correo, o se la da él en persona [SUPUESTO S-01]. Cada usuario puede cambiarla desde su perfil. Si la olvida, puede recuperarla desde la pantalla de acceso con su correo, y también puede pedir a un administrador que se la cambie. |
 | R5 | Al crear o editar a un estudiante de staff, el administrador define en qué días y horas está disponible, con un solo rango de horas por día [SUPUESTO S-25]. Al asignar una tarea, solo aparecen los estudiantes disponibles en la fecha y hora de vencimiento de la tarea [SUPUESTO S-14]. |
 | R6 | Cuando un estudiante avisa fuera de la herramienta que no podrá asistir, el administrador cambia su disponibilidad para que no le asignen más tareas. |
@@ -112,7 +112,7 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 | Id | Regla |
 | --- | --- |
 | R22 | La pantalla principal del administrador es un tablero de tarjetas, una por tarea, con su estado y un código de color. Se ordena así: vencidas, próximas a vencer (la que vence antes, primero), en ejecución, pendientes (por hora límite), sin asignar y completadas. Una vencida sin responsables sube igual arriba, con su marca «Sin responsables». Una tarea pendiente, en ejecución o sin asignar a la que le falta menos de 1 hora va en «próximas a vencer» [SUPUESTO S-11]. |
-| R23 | Las tareas completadas se agrupan en una sección plegable al final del tablero y no se pueden borrar: quedan como registro. Una tarea eliminada se oculta pero no se pierde [SUPUESTO S-06]. Si se elimina a un usuario, sus tareas completadas se conservan; en las pendientes pierde su lugar de responsable, y si era el único la tarea pasa a no asignada [SUPUESTO S-24]. |
+| R23 | Las tareas completadas se agrupan en una sección plegable al final del tablero y no se pueden borrar: quedan como registro. Una tarea eliminada se oculta pero no se pierde [SUPUESTO S-06]. Un usuario no se borra: se **desactiva** (campo «activo»), ya no puede entrar y un administrador lo puede reactivar (N-19). Si se desactiva a un usuario, sus tareas completadas se conservan; en las pendientes pierde su lugar de responsable, y si era el único la tarea pasa a no asignada [SUPUESTO S-24]. |
 | R24 | El estudiante solo ve las tareas que le asignaron y las urgentes abiertas, incluidas sus tareas vencidas (que no puede completar). Los administradores ven todas, incluidas las de otros administradores [SUPUESTO S-23]. |
 | R25 | El estudiante ve su historial de tareas realizadas. Ahí solo salen las que él completó, no las que completó otro responsable [SUPUESTO S-23]. |
 | R26 | En la tarea se muestran los compañeros asignados con su teléfono, y tocar el número inicia una llamada. |
@@ -120,6 +120,7 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 | R28 | (Could) Al completar una tarea se puede adjuntar una evidencia, como una foto o un PDF. Nunca es obligatoria. |
 | R29 | Al asignar una tarea, si el estudiante ya tiene otra que vence a la misma hora, la pantalla avisa al administrador. El aviso no impide asignarla: el administrador decide [SUPUESTO S-05]. |
 | R30 | Un administrador puede **reabrir** una tarea completada que quedó mal hecha: elige una fecha nueva y puede agregar una aclaración. La tarea vuelve a pendiente con sus responsables y pasos desmarcados (N-18) [SUPUESTO S-28]. |
+| R31 | El administrador elige un día y ve quiénes del staff están disponibles ese día, ordenados por la hora en que empiezan, con su rango. En el tablero ve cuántos y quiénes están disponibles hoy (N-20) [SUPUESTO S-29]. |
 
 ---
 
@@ -158,7 +159,7 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 | S-15 | Una tarea sin responsables que llega a su hora límite pasa a vencida y lleva la marca «Sin responsables». | Así no creamos un sexto estado (el cliente definió cinco) y el administrador la ve arriba del tablero, como pidió. | `[SUPUESTO]` |
 | S-16 | Los pasos se marcan en cualquier orden. Una tarea completada se puede reabrir por un administrador (N-18); no se borra. | El cliente pidió reabrir el 2-dic. Lo que pasa al reabrir está en S-28. | `[CONFIRMADO]` · detalle S-28 |
 | S-17 | Nadie elimina al administrador master y un administrador no se elimina a sí mismo. | El cliente quiere un administrador de respaldo por si se pierde una clave. | `[SUPUESTO]` |
-| S-18 | Solo un administrador cambia nombre, correo y teléfono de un usuario. | El cliente dijo que el estudiante cambia su contraseña; no habló de otros datos. | `[SUPUESTO]` |
+| S-18 | Cada usuario cambia su nombre y su foto; correo y teléfono solo un administrador. La foto la ven todos los usuarios con sesión, no el público. | El cliente pidió cambiar nombre y foto (N-21). El correo es el usuario de acceso y el teléfono sirve para llamar (R26): si cada uno los cambiara, el administrador perdería el control. | `[SUPUESTO]` · preguntar |
 | S-19 | Si un estudiante deja una tarea a medias, esta sigue en ejecución hasta que venza; al vencer pasa a atrasada (S-27) y lo libera: puede empezar otra, y la atrasada la sigue terminando él cuando no tenga otra en ejecución. | El cliente pidió el límite de una tarea a la vez y el bloqueo de la tarea en ejecución. Juntas, dejarían al estudiante atrapado. | `[SUPUESTO]` · preguntar |
 | S-20 | Una tarea urgente que nadie ha tomado se ve como pendiente, no como no asignada. | Si no, una tarea que todo el staff puede tomar se mezclaría con las que nadie ve. | `[SUPUESTO]` |
 | S-21 | Sin conexión tampoco se pueden marcar pasos. | Como cada paso se guarda al marcarlo (S-08), sin internet el estudiante creería que quedó guardado. | `[SUPUESTO]` |
@@ -168,6 +169,7 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 | S-26 | El lugar escrito con «Otro» queda guardado en la lista de lugares para las tareas siguientes (no solo para esa tarea). | El cliente pidió la opción pero no dijo si el lugar se guarda (`demo-2-dic.md`). Guardarlo evita escribir lo mismo dos veces y no deja lugares sueltos. Se pregunta el 14-dic. | `[SUPUESTO]` |
 | S-27 | Una tarea atrasada queda abierta hasta que se finalice o un administrador cambie su fecha (entonces vuelve a pendiente y conserva los pasos, R20). No se cierra sola. Quien la ejecutaba queda libre para empezar otra (no cuenta para R11). | El cliente preguntó «¿cuánto puede seguir abierta y quién la cierra?» sin decidirlo (`demo-2-dic.md`). Lo más simple y sin perder trabajo. Se pregunta el 14-dic. | `[SUPUESTO]` · preguntar |
 | S-28 | Al reabrir una completada: vuelve a pendiente con los mismos responsables y los pasos desmarcados, con una fecha nueva obligatoria y una aclaración opcional que se agrega a las indicaciones (R7). Las observaciones del staff se conservan. Quien la había completado queda guardado como registro («Antes de reabrirla la había completado…») y los responsables desactivados salen de la tarea. | El cliente no dijo si se conservan los pasos ni el responsable (`demo-2-dic.md`). Desmarcar y reenviar es lo que describió («aclarar instrucciones y reenviarla»). Se pregunta el 14-dic. | `[SUPUESTO]` · preguntar |
+| S-29 | «Disponibles un día» usa la disponibilidad semanal de R5: el día elegido toma el rango de su día de la semana. No hay disponibilidad por fecha exacta. | El cliente dio el ejemplo «lunes 3» y no dijo cómo se une cada estudiante a un día (`demo-2-dic.md`). Con lo que ya se guarda alcanza para un evento de pocos días; por fecha exacta cambiaría la base de datos. Se pregunta el 14-dic. | `[SUPUESTO]` · preguntar |
 | S-25 | La disponibilidad es un solo rango de horas por día. | El cliente habló de «de qué hora a qué hora». Es lo más simple; dos bloques se pueden ampliar después. | `[SUPUESTO]` |
 
 ### Puntos abiertos (para el cliente el 2 de diciembre)
@@ -198,7 +200,7 @@ Implementa R1 a R27 y R29 con datos de ejemplo guardados en el navegador, sin se
 | Regla | Origen |
 | --- | --- |
 | R1 | P-20 |
-| R2 | P-22, descripción del proyecto (no hay registro) y S-18 |
+| R2 | P-22, descripción del proyecto (no hay registro), N-21 y S-18 |
 | R3 | N-03 (usuario master), P-21 (mismos privilegios para todos los administradores) y S-17 |
 | R4 | P-22, P-23 y S-01 |
 | R5 | N-02 (disponibilidad), S-14 y S-25 |
@@ -219,7 +221,7 @@ Implementa R1 a R27 y R29 con datos de ejemplo guardados en el navegador, sin se
 | R20 | P-11, P-12, S-02, S-03, N-17, S-22 y S-27 |
 | R21 | N-06 (contador) |
 | R22 | P-15, N-07 (orden del tablero), descripción del proyecto (tablero de cumplimiento), S-11 y S-15 |
-| R23 | P-17, S-06 y S-24 |
+| R23 | P-17, S-06, N-19 y S-24 |
 | R24 | P-21 y S-23 |
 | R25 | N-05 (historial) y S-23 |
 | R26 | N-04 (teléfono y llamada) |
@@ -227,3 +229,4 @@ Implementa R1 a R27 y R29 con datos de ejemplo guardados en el navegador, sin se
 | R28 | N-08 (evidencia opcional) |
 | R29 | P-04 y S-05 |
 | R30 | N-18 y S-28 |
+| R31 | N-20, S-25 y S-29 |

@@ -1,6 +1,6 @@
 # DESIGN.md · Staff Interact2Hack
 
-Sistema de diseño **«Claro y directo»**, versión 1.4 (9 de diciembre de 2026). Es el de la herramienta de organización del staff del Interact2Hack, con la identidad visual del evento (morado, lima y negro). Viene en dos temas: **claro** (el de siempre, con bloques negros y lima para que se sienta del evento) y **oscuro** (negro de fondo, morado y lima neón).
+Sistema de diseño **«Claro y directo»**, versión 1.5 (10 de diciembre de 2026). Es el de la herramienta de organización del staff del Interact2Hack, con la identidad visual del evento (morado, lima y negro). Viene en dos temas: **claro** (el de siempre, con bloques negros y lima para que se sienta del evento) y **oscuro** (negro de fondo, morado y lima neón).
 
 Este archivo es la fuente de verdad de cómo se **ve** y se **siente** la herramienta. No define funcionalidad (eso lo dice el PRD, `docs/prd/PRD.md`). Cuando una tarea toque la interfaz, el agente lee este archivo antes de escribir código.
 
@@ -224,6 +224,7 @@ Todos los iconos son **círculos** de 16 px, dibujados en SVG con trazo de 1,6 p
 | Sin responsables | Círculo de contorno punteado | Marca |
 | Atrasada | Círculo con manecillas y un punto al centro | Marca (v1.4, N-17) |
 | Reabierta | Círculo con una flecha que vuelve | Marca (v1.4, R30) |
+| Desactivado | Círculo con dos rayas verticales (pausa) | Marca (v1.5, N-19) |
 | Por vencer | Círculo con manecillas | Aviso |
 | Sin conexión | Círculo con una diagonal | Aviso |
 | Atención al asignar | Círculo con exclamación | Aviso |
@@ -387,7 +388,17 @@ Mientras un administrador edita, la tarjeta lleva la marca «En edición por [no
 
 ### 7.21 Usuarios y disponibilidad (v1.3)
 
-Equipo separa «Staff» y «Administradores»; cada persona es una tarjeta tocable con avatar, nombre y su disponibilidad en una línea («Todos los días, 07:00 a 23:59»). El master lleva la píldora negra «Master». «Nuevo usuario» abre una Hoja con perfil (segmentos Staff o Administrador), nombre, correo, celular, contraseña inicial con botón «Generar», la entrega de credenciales (segmentos «Enviar por correo» o «Se las doy yo») y, para el staff, el editor de disponibilidad: una fila por día, de lunes a domingo, con una casilla y dos campos de hora (R5, S-25). Al crear, la misma Hoja muestra las credenciales en un bloque `--color-superficie-alta` con letra monoespaciada para copiarlas. La ficha de una persona permite editar sus datos, cambiar su contraseña y eliminarla; el botón de eliminar del master y el propio quedan deshabilitados con el motivo.
+Equipo separa «Staff» y «Administradores»; cada persona es una tarjeta tocable con avatar, nombre y su disponibilidad en una línea («Todos los días, 07:00 a 23:59»). El master lleva la píldora negra «Master». «Nuevo usuario» abre una Hoja con perfil (segmentos Staff o Administrador), nombre, correo, celular, contraseña inicial con botón «Generar», la entrega de credenciales (segmentos «Enviar por correo» o «Se las doy yo») y, para el staff, el editor de disponibilidad: una fila por día, de lunes a domingo, con una casilla y dos campos de hora (R5, S-25). Al crear, la misma Hoja muestra las credenciales en un bloque `--color-superficie-alta` con letra monoespaciada para copiarlas. La ficha de una persona permite editar sus datos, cambiar su contraseña y desactivarla (v1.5, N-19: nunca se borra); el botón «Desactivar usuario» del master y el propio quedan deshabilitados con el motivo. La confirmación dice que no se borra, cuántas completadas conserva y de cuántas pendientes sale (S-24).
+
+**Disponibles ese día (v1.5, R31, N-20).** Arriba de Equipo, una tarjeta con el título «Disponibles ese día», la cantidad a la derecha, una fila de chips de días (§7.14: «Hoy», «Mañana» y después «Mié 16», con `aria-pressed`) y la lista de quienes están ese día: filas tocables de 44 px con avatar chico, nombre en negrita y el rango en `--color-texto-suave` («08:00 a 14:00» o «Todo el día»), ordenadas por hora de inicio. Si no hay nadie: «Nadie del staff está disponible ese día.». Debajo, la marca «Por confirmar con el cliente · S-29». Tocar una fila abre la ficha.
+
+**Desactivados (v1.5).** Al final de Equipo, un Grupo plegable (§7.13) «Desactivados» que empieza cerrado. Cada tarjeta lleva la marca «Desactivado» (superficie alta, texto suave, borde `--color-borde-control`). Su ficha no tiene «Editar» ni «Cambiar contraseña»: explica que no puede entrar y tiene un solo botón primario «Reactivar». En la ficha de alguien con foto, el administrador tiene además «Quitar su foto» (secundario).
+
+**Hoy en el evento (v1.5, C-09).** En el tablero, debajo del panel de indicadores, una tarjeta tocable con «Hoy en el evento» en negrita, la cantidad del staff a la derecha y debajo los primeros nombres («Ana, Luis y 3 más») en `--color-texto-suave`. Lleva a Equipo.
+
+**Perfil propio (v1.5, N-21).** Tarjeta «Mi nombre y mi foto» con los botones secundarios «Cambiar nombre» (abre una Hoja con un campo, máximo 80 caracteres), «Poner foto» o «Cambiar foto» (abre el selector de archivos; mientras sube dice «Subiendo…» con el círculo que gira) y «Quitar foto» si hay una. Un error de foto va como Aviso de error debajo. El correo y el teléfono no se editan aquí.
+
+**Avatar con foto (v1.5).** Si la persona tiene foto, el avatar es la imagen recortada al mismo tamaño y forma (`object-fit: cover`); si no tiene o no carga, las iniciales de siempre. La foto es decorativa (`alt=""`): el nombre siempre va escrito al lado.
 
 ## 8. Accesibilidad
 
@@ -545,3 +556,6 @@ Además:
 | D-38 | Al asignar, solo aparece el staff disponible a la hora de vencimiento. | Con una tarea que vence a las 03:00, no aparece nadie y se ve «Nadie está disponible a esa hora». |
 | D-39 | Una vencida que el estudiante ya empezó lleva la marca «Atrasada» y él puede seguir marcando y finalizar; los demás no (v1.4). | Con una tarea en ejecución que vence, el que la empezó ve «Atrasada» y casillas activas; otro responsable ve el motivo escrito y las casillas deshabilitadas. |
 | D-40 | Una completada se puede reabrir con fecha futura y vuelve a pendiente con la marca «Reabierta» (v1.4). | En el detalle de una completada, «Reabrir» abre el formulario; con una fecha pasada sale el error en el campo; con una futura la tarjeta queda Pendiente con «Reabierta». |
+| D-41 | Un usuario no se borra: se desactiva y se puede reactivar (v1.5). | En la ficha dice «Desactivar usuario»; al confirmar, la persona pasa a «Desactivados» con su marca y su ficha solo ofrece «Reactivar». |
+| D-42 | Equipo muestra quién está disponible el día elegido, ordenado por hora (v1.5). | Con «Hoy» elegido salen los del día con su rango; al tocar otro chip cambia la lista; sin nadie se lee «Nadie del staff está disponible ese día.». |
+| D-43 | Cada usuario cambia su nombre y su foto, y el avatar muestra la foto en todas las pantallas (v1.5). | Poner una foto en Perfil: el avatar del Perfil, de Equipo y de las tareas la muestran; «Quitar foto» vuelve a las iniciales. |

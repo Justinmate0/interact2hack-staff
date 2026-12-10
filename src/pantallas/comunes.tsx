@@ -42,7 +42,12 @@ export function Logo({ grande = false }: { grande?: boolean }) {
   return <span className={`logo ${grande ? 'logo-grande' : ''}`}>Interact<b>2</b>Hack</span>
 }
 
-export function Avatar({ nombre, tam = '' }: { nombre: string; tam?: '' | 'chico' | 'grande' }) {
+// R2, N-21: la foto si la hay; si no, o si no carga, las iniciales.
+export function Avatar({ nombre, foto, tam = '' }: { nombre: string; foto?: string | null; tam?: '' | 'chico' | 'grande' }) {
+  const [rota, setRota] = useState<string | null>(null)
+  if (foto && rota !== foto) {
+    return <img className={`avatar con-foto ${tam}`} src={foto} alt="" aria-hidden="true" loading="lazy" decoding="async" onError={() => setRota(foto)} />
+  }
   return <span className={`avatar ${tam}`} aria-hidden="true">{iniciales(nombre)}</span>
 }
 

@@ -62,6 +62,9 @@ Cada respuesta nueva lleva un id N-xx para citarla desde el PRD.
 | N-16 | Observaciones adicionales | Demo del 2-dic (C-04): un campo de texto opcional en la tarea para una indicación extra que no sea un paso. |
 | N-17 | Tareas atrasadas | Demo del 2-dic (C-06): si una tarea ya empezó antes de vencer y llega la hora límite, que el estudiante la pueda terminar. Una pestaña de tareas **atrasadas**, que se ven como vencidas pero se pueden completar si se empezaron a tiempo. |
 | N-18 | Reabrir una completada | Demo del 2-dic (C-07): si el administrador quiere, puede reabrir una tarea completada que quedó mal hecha, para aclarar instrucciones y reenviarla. |
+| N-19 | No borrar usuarios | Demo del 2-dic (C-08): no eliminar usuarios, sino cambiarles un campo «activo» de 1 a 0, para que sus tareas queden guardadas. |
+| N-20 | Disponibles por día | Demo del 2-dic (C-05, C-09): elegir un día (por ejemplo «lunes 3») y ver quiénes están disponibles, ordenados por su disponibilidad; y que el administrador sepa quiénes están hoy en el evento. |
+| N-21 | Perfil propio | Demo del 2-dic (C-10): un perfil con más opciones, como cambiar el nombre y poner una fotografía. Justin lo confirmó el 3-dic. |
 
 ## Del profesor para el Avance 2
 

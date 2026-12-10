@@ -26,6 +26,7 @@ const MARCAS = {
   enEdicion: { clase: 'marca-edicion', texto: 'En edición' },
   atrasada: { clase: 'marca-atrasada', texto: 'Atrasada' }, // N-17
   reabierta: { clase: 'marca-reabierta', texto: 'Reabierta' }, // R30
+  desactivado: { clase: 'marca-desactivado', texto: 'Desactivado' }, // N-19
 } as const
 
 // R30: «Reabierta» o «Reabierta N veces» (DESIGN §7.3).
