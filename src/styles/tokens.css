@@ -106,6 +106,7 @@
   --alto-minimo-mapa: 360px;
   --ancho-marcador: 180px;
   --punta-marcador: 12px;
+  --opacidad-edificios: 0.9;
 }
 
 [data-tema="oscuro"] {

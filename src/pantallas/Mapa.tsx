@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { agregarLugar, estadoDe, type Estado, type Tarea } from '../dominio/tareas'
 import { Aviso, nombreEstado } from '../componentes/Basicos'
 import { dentroDelCampus, type Punto } from '../dominio/mapa'
@@ -20,6 +20,15 @@ function hayWebGL(): boolean {
   } catch { return false }
 }
 
+// Si el archivo de MapLibre no descarga (sin internet o tras una nueva publicación), la app no se cae:
+// se avisa y se vuelve a la lista (H-31.b).
+class SiFallaElMapa extends Component<{ onFalla: () => void; children: ReactNode }, { fallo: boolean }> {
+  state = { fallo: false }
+  static getDerivedStateFromError() { return { fallo: true } }
+  componentDidCatch() { this.props.onFalla() }
+  render() { return this.state.fallo ? null : this.props.children }
+}
+
 const ORDEN: Estado[] = ['vencida', 'enEjecucion', 'pendiente', 'noAsignado', 'completada']
 
 // Idea nuestra: un mapa esquemático (no es GPS) con las tareas de cada lugar y quién las tiene.
@@ -28,8 +37,12 @@ export function Mapa({ c, onAbrir }: { c: Comun; onAbrir: (id: string) => void }
   const [lugar, setLugar] = useState<string | null>(null)
   const [nuevo, setNuevo] = useState(false)
   const [webgl] = useState(hayWebGL)
-  const [vista, setVista] = useState<'3d' | 'lista'>(() => (webgl ? '3d' : 'lista'))
-  const [falla, setFalla] = useState(webgl ? '' : 'Este dispositivo no puede mostrar mapas 3D.')
+  const [vista, setVista] = useState<'3d' | 'lista'>(() => (webgl && navigator.onLine ? '3d' : 'lista'))
+  const [falla, setFalla] = useState(() => !webgl ? 'Este dispositivo no puede mostrar mapas 3D.' : navigator.onLine ? '' : 'Sin conexión: el mapa necesita internet.')
+  const fallar = (m: string) => { setFalla(m); setVista('lista'); setUbicando(null) }
+  const reintentar = () => { setFalla(''); setVista('3d') }
+  // Al volver la conexión se puede intentar otra vez (sin WebGL no hay nada que reintentar).
+  useEffect(() => { if (c.conectado && webgl) setFalla((f) => (f.startsWith('Sin conexión') ? '' : f)) }, [c.conectado, webgl])
   const [ubicando, setUbicando] = useState<string | null>(null)
   const [errorUbicar, setErrorUbicar] = useState('')
   const ubicar = async (p: Punto) => {
@@ -60,27 +73,34 @@ export function Mapa({ c, onAbrir }: { c: Comun; onAbrir: (id: string) => void }
       <fieldset className="segmentos dos" aria-label="Vista del mapa">
         {(['3d', 'lista'] as const).map((v) => (
           <label key={v} className="segmento">
-            <input type="radio" name="vista-mapa" checked={vista === v} disabled={v === '3d' && !!falla} onChange={() => { setVista(v); setUbicando(null) }} />
+            <input type="radio" name="vista-mapa" checked={vista === v} disabled={v === '3d' && !!falla} onChange={() => { setVista(v); setUbicando(null); setErrorUbicar('') }} />
             <span>{v === '3d' ? 'Mapa 3D' : 'Lista'}</span>
           </label>
         ))}
       </fieldset>
-      {falla && <Aviso tipo="atencion" icono="atencion">{falla} Te mostramos la lista de lugares.</Aviso>}
+      {falla && (
+        <Aviso tipo="atencion" icono="atencion">
+          {falla} Te mostramos la lista de lugares.
+          {webgl && <> <button className="enlace" onClick={reintentar}>Reintentar</button></>}
+        </Aviso>
+      )}
 
       {vista === '3d' && !falla && (
         <>
           {ubicando && (
             <div className="franja-ubicar" role="status">
-              <span>Toca el mapa donde está «{ubicando}».</span>
+              <span>Toca el mapa donde está «{ubicando}» o usa el centro.</span>
               <button className="boton secundario chico presionable" onClick={() => { setUbicando(null); setErrorUbicar('') }}>Cancelar</button>
             </div>
           )}
           {errorUbicar && <Aviso tipo="error" icono="error">{errorUbicar}</Aviso>}
-          <Suspense fallback={<p className="suave" role="status"><IconoCirculo tipo="cargando" /> Cargando el mapa…</p>}>
-            <Mapa3D ubicaciones={c.datos.ubicaciones} tareasDe={deLugar} ahora={c.ahora} ubicando={ubicando}
-              onElegir={setLugar} onUbicar={(p) => void ubicar(p)} onFalla={(m) => { setFalla(m); setVista('lista') }} />
-          </Suspense>
-          <p className="suave atribucion-mapa">Mapa: © colaboradores de OpenStreetMap · OpenFreeMap. Los edificios salen de OpenStreetMap.</p>
+          <SiFallaElMapa onFalla={() => fallar(navigator.onLine ? 'El mapa no se pudo abrir.' : 'Sin conexión: el mapa necesita internet.')}>
+            <Suspense fallback={<p className="suave" role="status"><IconoCirculo tipo="cargando" /> Cargando el mapa…</p>}>
+              <Mapa3D ubicaciones={c.datos.ubicaciones} tareasDe={deLugar} ahora={c.ahora} ubicando={ubicando}
+                onElegir={setLugar} onUbicar={(p) => void ubicar(p)} onFalla={fallar} />
+            </Suspense>
+          </SiFallaElMapa>
+          <p className="suave atribucion-mapa">Mapa: OpenFreeMap · © OpenMapTiles · © colaboradores de OpenStreetMap. Los edificios salen de OpenStreetMap.</p>
           <PorConfirmar id="S-30" />
           {lugares.some((l) => !c.datos.ubicaciones[l]) && (
             <section className="sin-ubicar" aria-labelledby="titulo-sin-ubicar">
