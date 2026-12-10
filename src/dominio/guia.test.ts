@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { atencionAdmin, indiceSiguientePaso, resumenPorVencer, siguienteAccion } from './guia'
-import type { Tarea } from './tareas'
+import { atencionAdmin, indiceSiguientePaso, queHacerSi, resumenPorVencer, siguienteAccion } from './guia'
+import { MOTIVO_ATRASADA_AJENA, MOTIVO_VENCIDA, puedeMarcar, type Tarea } from './tareas'
 
 const AHORA = new Date('2026-12-14T10:00:00').getTime()
 const en = (min: number) => new Date(AHORA + min * 60000).toISOString()
@@ -79,7 +79,7 @@ describe('resumenPorVencer (H-38)', () => {
   it('H-38.a con varias, un solo texto que las resume y nombra la primera', () => {
     const r = resumenPorVencer([tarea({ id: 'a', titulo: 'B', vence: en(50) }), tarea({ id: 'b', titulo: 'A', vence: en(15) }), tarea({ id: 'c', vence: en(200) })], AHORA)
     expect(r.cantidad).toBe(2)
-    expect(r.texto).toMatch(/^2 tareas vencen en menos de 1 hora\. La primera, «A»/)
+    expect(r.texto).toBe('2 tareas vencen en menos de 1 hora. La primera, en 15 min.')
   })
   it('no cuenta completadas ni vencidas (R19)', () => {
     const r = resumenPorVencer([tarea({ vence: en(10), completadaPor: 'ana' }), tarea({ id: 'v', vence: en(-1) })], AHORA)
@@ -118,5 +118,21 @@ describe('indiceSiguientePaso (H-37.a)', () => {
   it('el primer paso sin marcar, o -1', () => {
     expect(indiceSiguientePaso(tarea({ pasos: p(true, false, false) }))).toBe(1)
     expect(indiceSiguientePaso(tarea({ pasos: p(true, true) }))).toBe(-1)
+  })
+})
+
+describe('queHacerSi (H-37.c)', () => {
+  it('explica qué hacer para cada motivo de bloqueo', () => {
+    expect(queHacerSi(MOTIVO_VENCIDA)).toMatch(/administrador/)
+    expect(queHacerSi(MOTIVO_ATRASADA_AJENA)).toMatch(/quien la empezó/)
+    expect(queHacerSi('Sin conexión: no se puede guardar.')).toMatch(/internet/)
+    expect(queHacerSi('')).toBe('')
+  })
+  it('cubre los motivos reales de puedeMarcar', () => {
+    const otra = tarea({ id: 'o', ejecutaPor: 'ana', pasos: p(true, false) })
+    const esta = tarea({ id: 'e' })
+    expect(queHacerSi(puedeMarcar(esta, [otra, esta], 'ana', AHORA).motivo)).toMatch(/una tarea en ejecución/)
+    const ajena = tarea({ ejecutaPor: 'luis', responsables: ['ana', 'luis'], pasos: p(true, false) })
+    expect(queHacerSi(puedeMarcar(ajena, [ajena], 'ana', AHORA).motivo)).toMatch(/llámala/)
   })
 })

@@ -1,7 +1,7 @@
 // Spec 11 (E14): capa de orientación encima de las reglas. Funciones puras, sin red ni almacenamiento.
 // No cambia ninguna regla: solo elige y explica, siguiendo R11, R19, R20, R22 y R24.
 import {
-  esAtrasada, esPorVencer, estadoDe, minutosRestantes, puedeMarcar, tareaEnEjecucionDe, tareasVisiblesAlStaff, textoRestante, type Tarea,
+  MOTIVO_ATRASADA_AJENA, MOTIVO_VENCIDA, esAtrasada, esPorVencer, estadoDe, minutosRestantes, puedeMarcar, tareaEnEjecucionDe, tareasVisiblesAlStaff, textoRestante, type Tarea,
 } from './tareas'
 
 export type TipoAccion = 'continuar' | 'finalizar' | 'terminar' | 'empezar' | 'esperar' | 'alDia'
@@ -81,7 +81,7 @@ export function resumenPorVencer(tareas: Tarea[], ahora: number): ResumenPorVenc
     const t = lista[0]
     return { cantidad: 1, texto: `«${t.titulo}» vence en menos de 1 hora (${textoRestante(t, ahora).toLowerCase()}).` }
   }
-  return { cantidad: lista.length, texto: `${lista.length} tareas vencen en menos de 1 hora. La primera, «${lista[0].titulo}» (${textoRestante(lista[0], ahora).toLowerCase()}).` }
+  return { cantidad: lista.length, texto: `${lista.length} tareas vencen en menos de 1 hora. La primera, en ${Math.max(1, minutosRestantes(lista[0], ahora))} min.` }
 }
 
 export type TipoAtencion = 'vencida' | 'sinResponsables' | 'sinEmpezar' | 'atrasada'
@@ -120,5 +120,13 @@ export function atencionAdmin(tareas: Tarea[], ahora: number): ItemAtencion[] {
 // H-37.a: el primer paso sin marcar, o -1 si están todos.
 export const indiceSiguientePaso = (t: Tarea) => t.pasos.findIndex((p) => !p.hecho)
 
-// H-40.a: la guía se muestra una vez por perfil y dispositivo.
-export const claveGuia = (perfil: 'admin' | 'staff') => `i2h-guia-${perfil}`
+// H-37.c: qué hacer cuando no se puede tocar una tarea, en lenguaje simple. Recibe el motivo de puedeMarcar.
+export function queHacerSi(motivo: string): string {
+  if (motivo.startsWith('Sin conexión')) return 'Revisa tu internet. Cuando vuelva, podrás seguir.'
+  if (motivo.startsWith('Termina primero')) return 'Solo puedes tener una tarea en ejecución. Termina esa y vuelve aquí.'
+  if (motivo === MOTIVO_VENCIDA) return 'No tienes que hacer nada. Si es importante, avísale a un administrador.'
+  if (motivo === MOTIVO_ATRASADA_AJENA) return 'No tienes que hacer nada: la termina quien la empezó.'
+  if (motivo.startsWith('Otra persona')) return 'No tienes que hacer nada. Si necesita ayuda, llámala.'
+  if (motivo.startsWith('Un administrador')) return 'Vuelve a intentar en un momento.'
+  return ''
+}
