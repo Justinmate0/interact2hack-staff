@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react'
 import {
-  MOTIVO_OTRA_PERSONA, PREFIJO_TERMINA_PRIMERO, esAtrasada, estadoDe, esPorVencer, marcarPaso, puedeDesmarcar, puedeFinalizar, puedeFinalizarComo, puedeMarcar, tareasVisiblesAlStaff, textoRestante, type Tarea,
+  esAtrasada, estadoDe, esPorVencer, marcarPaso, puedeDesmarcar, puedeFinalizar, puedeFinalizarComo, puedeMarcar, tareasVisiblesAlStaff, textoRestante, type Tarea,
 } from '../dominio/tareas'
 import { Insignia, Marca, TarjetaTarea, formatoHora } from '../componentes/Basicos'
-import { IconoCirculo } from '../componentes/iconos'
+import { IconoCirculo, type Icono } from '../componentes/iconos'
 import { Hoja } from '../componentes/Hoja'
 import { escalon, ms, useFueraDeVista } from '../componentes/movimiento'
-import { accion, reflejarTarea, AvisosSuperiores, Avatar, EncabezadoCompacto, EstadoVacio, nombreDe, PorConfirmar, Titulo, type Comun } from './comunes'
+import { accion, reflejarTarea, AvisosSuperiores, Avatar, EncabezadoCompacto, EstadoVacio, nombreDe, Titulo, type Comun } from './comunes'
 import * as servicio from '../datos/servicio'
 import { indiceSiguientePaso, mostrarFinalizar, MOTIVO_SIN_CONEXION, queHacerSi, siguienteAccion } from '../dominio/guia'
 import { BotonAyuda, TarjetaAhora, useAyuda } from './Orientacion'
@@ -14,12 +14,13 @@ import { Marco, PantallaPush } from './Marco'
 import { Perfil } from './Perfil'
 
 type Filtro = 'todas' | 'porVencer' | 'enEjecucion' | 'pendientes' | 'vencidas'
-const FILTROS: { id: Filtro; nombre: string; cumple: (t: Tarea, ahora: number) => boolean }[] = [
-  { id: 'todas', nombre: 'Todas', cumple: () => true },
-  { id: 'porVencer', nombre: 'Por vencer', cumple: (t, a) => esPorVencer(t, a) },
-  { id: 'enEjecucion', nombre: 'En ejecución', cumple: (t, a) => estadoDe(t, a) === 'enEjecucion' },
-  { id: 'pendientes', nombre: 'Pendientes', cumple: (t, a) => estadoDe(t, a) === 'pendiente' },
-  { id: 'vencidas', nombre: 'Vencidas y atrasadas', cumple: (t, a) => estadoDe(t, a) === 'vencida' },
+// H-50: cada filtro con el icono y el color de su estado.
+const FILTROS: { id: Filtro; nombre: string; icono: Icono; clase: string; cumple: (t: Tarea, ahora: number) => boolean }[] = [
+  { id: 'todas', nombre: 'Mostrar todas', icono: 'misTareas', clase: 'g-todas', cumple: () => true },
+  { id: 'porVencer', nombre: 'Por vencer', icono: 'porVencer', clase: 'g-porVencer', cumple: (t, a) => esPorVencer(t, a) },
+  { id: 'enEjecucion', nombre: 'En ejecución', icono: 'enEjecucion', clase: 'g-enEjecucion', cumple: (t, a) => estadoDe(t, a) === 'enEjecucion' },
+  { id: 'pendientes', nombre: 'Pendientes', icono: 'pendiente', clase: 'g-pendientes', cumple: (t, a) => estadoDe(t, a) === 'pendiente' },
+  { id: 'vencidas', nombre: 'Vencidas y atrasadas', icono: 'vencida', clase: 'g-vencidas', cumple: (t, a) => estadoDe(t, a) === 'vencida' },
 ]
 
 export function VistaStaff({ c }: { c: Comun }) {
@@ -92,15 +93,15 @@ function MisTareas({ c, mias, despedida, onAbrir, filtro, setFiltro, onAyuda }: 
       <TarjetaAhora s={siguienteAccion(c.datos.tareas, c.usuario.id, c.ahora)} onAbrir={onAbrir} />
       {activas.length > 0 && <h2 id="lista-tareas" className="subtitulo-lista">Todas tus tareas</h2>}
       {activas.length > 0 && (
-        <div className="resumen" role="group" aria-label="Filtrar mis tareas">
+        <div className="resumen" role="group" aria-label="Filtrar mis tareas" data-recorrido="filtros">
           {filtros.map((f) => (
-            <button key={f.id} className="chip presionable" aria-pressed={actual.id === f.id} onClick={() => setFiltro(f.id)}>
-              {f.nombre} <span className="chip-cuenta">{activas.filter((t) => f.cumple(t, c.ahora)).length}</span>
+            <button key={f.id} className={`chip presionable ${f.clase}`} aria-pressed={actual.id === f.id} onClick={() => setFiltro(f.id)}>
+              <IconoCirculo tipo={f.icono} />{f.nombre} <span className="chip-cuenta">{activas.filter((t) => f.cumple(t, c.ahora)).length}</span>
             </button>
           ))}
         </div>
       )}
-      <div key={actual.id} className="lista rejilla">
+      <div key={actual.id} className="lista rejilla" data-recorrido={lista.length ? 'tareas' : undefined}>
         {lista.map((t, i) => (
           <TarjetaTarea key={t.id} t={t} ahora={c.ahora} onAbrir={() => onAbrir(t.id)} estilo={escalon(i)}
             clase={t.id === despedida ? 'sale' : ''}
@@ -136,9 +137,7 @@ function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volve
   const hechos = t.pasos.filter((p) => p.hecho).length
   const faltan = t.pasos.length - hechos
   const motivo = !c.conectado ? MOTIVO_SIN_CONEXION : permiso.motivo
-  // Marca qué supuesto del PRD explica el bloqueo, para preguntarlo al cliente.
   const atrasada = esAtrasada(t, c.ahora)
-  const supuesto = !c.conectado ? '' : permiso.motivo.startsWith(PREFIJO_TERMINA_PRIMERO) ? 'S-19' : atrasada ? 'S-27' : e === 'vencida' ? 'S-02' : permiso.motivo === MOTIVO_OTRA_PERSONA ? 'S-12' : ''
   const finalizarOk = c.conectado && puedeFinalizarComo(t, c.usuario.id, c.ahora).ok // N-17: R11 no impide cerrar una atrasada completa
   const companeros = c.datos.usuarios.filter((u) => u.activo && t.responsables.includes(u.id) && u.id !== c.usuario.id) // R26
   const activas = tareasVisiblesAlStaff(tareas, c.usuario.id).filter((x) => x.id === t.id)
@@ -188,7 +187,6 @@ function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volve
               <div>
                 <p className="negrita">{motivo}</p>
                 {queHacer && <p className="suave">{queHacer}</p>}
-                {supuesto && <PorConfirmar id={supuesto} />}
               </div>
             </div>
           )}
@@ -238,7 +236,6 @@ function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volve
           {(cerrar) => (
             <div className="confirmacion">
               <p>Pasa a tu historial. Si quedó algo mal, solo un administrador la puede reabrir.</p>
-              <PorConfirmar id="S-28" />
               <button className="boton primario presionable" onClick={() => cerrar(() => {
                 void accion(c, servicio.finalizarTarea(t.id, obs), 'Tarea finalizada. ¡Buen trabajo!').then((hecho) => {
                   if (hecho) setTimeout(() => volver(t.id), 700)

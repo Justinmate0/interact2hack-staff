@@ -1,13 +1,13 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useCallback, useId, useState, type ReactNode } from 'react'
 import { AnimatePresence, m } from 'motion/react'
 import type { ItemAtencion, SiguienteAccion, TipoAtencion } from '../dominio/guia'
 import type { Estado } from '../dominio/tareas'
 import { Insignia, Marca } from '../componentes/Basicos'
 import { Hoja } from '../componentes/Hoja'
+import { Recorrido, type PasoRecorrido } from '../componentes/Recorrido'
 import { IconoCirculo, type Icono } from '../componentes/iconos'
 import { curva, ms, px } from '../componentes/movimiento'
 import { guiaVista, marcarGuiaVista } from '../datos/preferencias'
-import { PorConfirmar } from './comunes'
 
 type Perfil = 'admin' | 'staff'
 const entrada = () => ({
@@ -40,7 +40,7 @@ export function TarjetaAhora({ s, onAbrir }: { s: SiguienteAccion; onAbrir: (id:
   const conAnillo = s.tipo === 'continuar' || s.tipo === 'terminar' || s.tipo === 'finalizar'
   const id = useId()
   return (
-    <m.section key={`${s.tipo}-${s.tarea?.id ?? ''}`} className={`ahora ahora-${s.tipo}`} aria-labelledby={id} {...entrada()}>
+    <m.section key={`${s.tipo}-${s.tarea?.id ?? ''}`} className={`ahora ahora-${s.tipo}`} aria-labelledby={id} data-recorrido="ahora" {...entrada()}>
       <span className="ahora-etiqueta">
         {s.tipo === 'continuar' || s.tipo === 'terminar' ? <IconoCirculo tipo="enEjecucion" /> : <IconoCirculo tipo={icono ?? 'pendiente'} />}
         {s.tipo === 'alDia' ? 'Todo listo' : s.tipo === 'esperar' ? 'En espera' : 'Ahora'}
@@ -71,14 +71,14 @@ export function Atencion({ items, onAbrir }: { items: ItemAtencion[]; onAbrir: (
   const lista = todas ? items : items.slice(0, VISIBLES)
   if (items.length === 0) {
     return (
-      <m.section className="atencion en-orden" aria-labelledby={id} {...entrada()}>
+      <m.section className="atencion en-orden" aria-labelledby={id} data-recorrido="atencion" {...entrada()}>
         <h2 id={id}><IconoCirculo tipo="exito" /> Todo en orden</h2>
         <p className="suave">Nada vencido ni sin asignar, y lo que vence en menos de 1 hora ya se empezó.</p>
       </m.section>
     )
   }
   return (
-    <m.section className="atencion" aria-labelledby={id} {...entrada()}>
+    <m.section className="atencion" aria-labelledby={id} data-recorrido="atencion" {...entrada()}>
       <div className="fila separada">
         <h2 id={id}><IconoCirculo tipo="atencion" /> Necesita tu atención</h2>
         <span className="cuenta-atencion"><span aria-hidden="true">{items.length}</span><span className="solo-lector">{items.length === 1 ? '1 tarea' : `${items.length} tareas`}</span></span>
@@ -149,56 +149,30 @@ function Leyenda({ perfil, onGuia }: { perfil: Perfil; onGuia: () => void }) {
   )
 }
 
-// H-40.a: guía de tres pasos por perfil.
-const PASOS_GUIA: Record<Perfil, { titulo: string; texto: string; icono: Icono }[]> = {
+// H-51: recorrido guiado por perfil. Cada paso alumbra la parte marcada con data-recorrido.
+const PASOS_RECORRIDO: Record<Perfil, PasoRecorrido[]> = {
   staff: [
-    { icono: 'misTareas', titulo: 'Arriba ves lo que te toca', texto: 'La tarjeta «Ahora» te dice qué tarea hacer y cuántos pasos te faltan. Tócala para abrirla.' },
-    { icono: 'enEjecucion', titulo: 'Marca los pasos', texto: 'En el orden que quieras. El primero que marcas pone la tarea en ejecución, y la marca «Sigue» te sugiere el próximo.' },
-    { icono: 'completada', titulo: 'Finaliza cuando esté todo', texto: 'Con todos los pasos marcados, toca «Finalizar tarea». Si algo vence en menos de 1 hora, te avisamos arriba.' },
+    { objetivo: 'ahora', titulo: 'Lo que te toca ahora', texto: 'Esta tarjeta te dice qué tarea hacer y cuántos pasos te faltan. Toca el botón para abrirla.' },
+    { objetivo: 'filtros', titulo: 'Filtra con un toque', texto: 'Cada color es un estado. Toca «Pendientes» o «Por vencer» para ver solo esas, y «Mostrar todas» para volver.' },
+    { objetivo: 'tareas', titulo: 'Tus tareas', texto: 'Abre una tarea y marca sus pasos en el orden que quieras. Cuando estén todos, toca «Finalizar tarea».' },
+    { objetivo: 'barra', titulo: 'Muévete por la app', texto: 'Aquí cambias entre tus tareas, lo que ya terminaste y tu perfil. El número rojo es lo que tienes por hacer.' },
+    { objetivo: 'ayuda', titulo: '¿Dudas?', texto: 'En «Ayuda» ves qué significa cada estado y puedes repetir este recorrido cuando quieras.' },
   ],
   admin: [
-    { icono: 'atencion', titulo: 'Arriba, lo que te necesita', texto: '«Necesita tu atención» junta las vencidas, las que no tienen responsables y las que nadie empezó, y te dice qué hacer.' },
-    { icono: 'crear', titulo: 'Crea tareas con el botón +', texto: 'Ponle lugar, hora, pasos y responsables. Si alguien ya tiene algo a esa hora, te avisamos.' },
-    { icono: 'tablero', titulo: 'Sigue el avance en vivo', texto: 'El tablero y el mapa se actualizan solos cuando el staff marca pasos.' },
+    { objetivo: 'atencion', titulo: 'Lo que te necesita', texto: 'Aquí salen las vencidas, las que no tienen responsables y las que nadie empezó, con qué hacer en cada una.' },
+    { objetivo: 'estados', titulo: 'Tareas por estado', texto: 'Cada tarjeta es un estado con su color y su número. Tócala para ver solo esas; «Mostrar todas» vuelve a la lista completa.' },
+    { objetivo: 'crear', titulo: 'Crea una tarea', texto: 'Ponle lugar, hora, pasos y responsables. Si alguien ya tiene algo a esa hora, te avisamos.' },
+    { objetivo: 'barra', titulo: 'Tablero, mapa y equipo', texto: 'En «Mapa» ves qué pasa en cada lugar del campus y en «Equipo» manejas las cuentas del staff.' },
+    { objetivo: 'ayuda', titulo: '¿Dudas?', texto: 'En «Ayuda» ves qué significa cada estado y puedes repetir este recorrido cuando quieras.' },
   ],
-}
-
-function Guia({ perfil, onListo }: { perfil: Perfil; onListo: () => void }) {
-  const [i, setI] = useState(0)
-  const pasos = PASOS_GUIA[perfil]
-  const p = pasos[i]
-  const ultimo = i === pasos.length - 1
-  return (
-    <div className="guia">
-      <div className="guia-escena" aria-live="polite">
-        <AnimatePresence mode="wait" initial={false}>
-          <m.div key={i} className="guia-paso" initial={{ opacity: 0, x: px('--espacio-6') }} animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -px('--espacio-6') }} transition={{ duration: ms('--duracion-media') / 1000, ease: curva() }}>
-            <span className="guia-icono" aria-hidden="true"><IconoCirculo tipo={p.icono} /></span>
-            <p className="solo-lector">Paso {i + 1} de {pasos.length}</p>
-            <h3>{p.titulo}</h3>
-            <p>{p.texto}</p>
-          </m.div>
-        </AnimatePresence>
-      </div>
-      <div className="guia-puntos" aria-hidden="true">
-        {pasos.map((_, k) => <span key={k} className={k === i ? 'activo' : ''} />)}
-      </div>
-      <button className="boton primario presionable" onClick={() => (ultimo ? onListo() : setI(i + 1))}>{ultimo ? 'Entendido' : 'Siguiente'}</button>
-      {!ultimo && <button className="boton secundario presionable" onClick={onListo}>Saltar</button>}
-      <PorConfirmar id="S-32" />
-    </div>
-  )
 }
 
 // Ayuda de cada perfil: la guía sale sola la primera vez (H-40.a) y se reabre desde Perfil o «Ayuda».
 export function useAyuda(perfil: Perfil) {
   const [abierta, setAbierta] = useState<'guia' | 'estados' | null>(() => (guiaVista(perfil) ? null : 'guia'))
-  const cerrarGuia = () => { marcarGuiaVista(perfil); setAbierta(null) }
+  const cerrarGuia = useCallback(() => { marcarGuiaVista(perfil); setAbierta(null) }, [perfil])
   const hojas: ReactNode = abierta === 'guia' ? (
-    <Hoja key="guia" titulo={perfil === 'staff' ? 'Así funciona tu app' : 'Así funciona el tablero'} onCerrar={cerrarGuia}>
-      {(cerrar) => <Guia perfil={perfil} onListo={() => cerrar()} />}
-    </Hoja>
+    <Recorrido key="guia" pasos={PASOS_RECORRIDO[perfil]} onFin={cerrarGuia} />
   ) : abierta === 'estados' ? (
     <Hoja key="estados" titulo="¿Qué significa cada estado?" onCerrar={() => setAbierta(null)}>
       {(cerrar) => <Leyenda perfil={perfil} onGuia={() => cerrar(() => setAbierta('guia'))} />}
@@ -210,7 +184,7 @@ export function useAyuda(perfil: Perfil) {
 // Botón «Ayuda» que va junto al título (H-40.c).
 export function BotonAyuda({ onClick }: { onClick: () => void }) {
   return (
-    <button className="boton-ayuda presionable" onClick={onClick}>
+    <button className="boton-ayuda presionable" onClick={onClick} data-recorrido="ayuda">
       <IconoCirculo tipo="ayuda" /> Ayuda
     </button>
   )

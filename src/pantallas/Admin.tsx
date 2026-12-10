@@ -6,11 +6,10 @@ import {
 import { buscarPorNombre, disponiblesEnDia, disponiblesPara } from '../dominio/usuarios'
 import * as servicio from '../datos/servicio'
 import { Aviso, Insignia, Marca, formatoHora, nombreEstado, textoReabierta } from '../componentes/Basicos'
-import { IconoCirculo } from '../componentes/iconos'
+import { IconoCirculo, type Icono } from '../componentes/iconos'
 import { Hoja } from '../componentes/Hoja'
-import { Plegable } from '../componentes/Plegable'
 import { ms, useCuenta, useFueraDeVista } from '../componentes/movimiento'
-import { accion, reflejarTarea, Avatar, Campo, PorConfirmar, EncabezadoCompacto, EstadoVacio, nombreDe, Titulo, type Comun } from './comunes'
+import { accion, reflejarTarea, Avatar, Campo, EncabezadoCompacto, EstadoVacio, nombreDe, Titulo, type Comun } from './comunes'
 import { Marco } from './Marco'
 import { Perfil } from './Perfil'
 import { Equipo } from './Equipo'
@@ -22,6 +21,10 @@ import { Atencion, BotonAyuda, useAyuda } from './Orientacion'
 const TITULOS: Record<Grupo, string> = {
   vencidas: 'Vencidas', atrasadas: 'Atrasadas', porVencer: 'Próximas a vencer', enEjecucion: 'En ejecución',
   pendientes: 'Pendientes', sinAsignar: 'Sin asignar', completadas: 'Completadas',
+}
+const ICONO_GRUPO: Record<Grupo, Icono> = {
+  vencidas: 'vencida', atrasadas: 'atrasada', porVencer: 'porVencer', enEjecucion: 'enEjecucion',
+  pendientes: 'pendiente', sinAsignar: 'noAsignado', completadas: 'completada',
 }
 const INDICADORES: { estado: Estado; grupo: Grupo }[] = [
   { estado: 'completada', grupo: 'completadas' }, { estado: 'enEjecucion', grupo: 'enEjecucion' },
@@ -118,18 +121,21 @@ function Tablero({ c, recien, onCrear, onAbrir, onEquipo, onAyuda }: {
 }) {
   const vivas = c.datos.tareas.filter((t) => !t.eliminada)
   const grupos = gruposTablero(vivas, c.ahora)
-  const [abiertos, setAbiertos] = useState<Record<Grupo, boolean>>({
-    vencidas: true, atrasadas: true, porVencer: true, enEjecucion: true, pendientes: true, sinAsignar: true, completadas: false,
-  })
+  // H-49: un toque filtra por estado; «Mostrar todas» vuelve a la lista agrupada.
+  const [filtro, setFiltro] = useState<Grupo | 'todas'>('todas')
   const [ref, fuera] = useFueraDeVista<HTMLHeadingElement>()
   const total = vivas.length
   const hechas = grupos.completadas.length
   const cuenta = (e: Estado) => vivas.filter((t) => estadoDe(t, c.ahora) === e).length
   const suave = () => (ms('--duracion-hoja') ? 'smooth' : 'auto') as ScrollBehavior
   const ir = (g: Grupo) => {
-    setAbiertos((a) => ({ ...a, [g]: true }))
-    requestAnimationFrame(() => document.getElementById(`grupo-${g}`)?.scrollIntoView({ behavior: suave(), block: 'start' }))
+    setFiltro(g)
+    requestAnimationFrame(() => document.getElementById('filtro-estados')?.scrollIntoView({ behavior: suave(), block: 'start' }))
   }
+  // H-49.d: si el estado elegido se queda sin tareas, vuelve a «Mostrar todas».
+  const filtroVivo = filtro !== 'todas' && grupos[filtro].length === 0 ? 'todas' : filtro
+  const conTareas = ORDEN_GRUPOS.filter((g) => grupos[g].length > 0)
+  const mostrados = filtroVivo === 'todas' ? conTareas : [filtroVivo]
   useEffect(() => {
     if (recien) requestAnimationFrame(() => document.getElementById(`tarjeta-${recien}`)?.scrollIntoView({ behavior: suave(), block: 'center' }))
   }, [recien])
@@ -153,14 +159,37 @@ function Tablero({ c, recien, onCrear, onAbrir, onEquipo, onAyuda }: {
           <button className="boton primario presionable" onClick={onCrear}>Crear tarea</button>
         </>
       )}
-      {ORDEN_GRUPOS.filter((g) => grupos[g].length > 0).map((g) => (
-        <Plegable key={g} id={`grupo-${g}`} titulo={TITULOS[g]} cuenta={grupos[g].length} abierto={abiertos[g]}
-          onCambiar={(a) => setAbiertos((x) => ({ ...x, [g]: a }))}>
-          <div className="rejilla">
-            {grupos[g].map((t) => <TarjetaAdmin key={t.id} c={c} t={t} i={n++} recien={t.id === recien} onAbrir={() => onAbrir(t.id)} />)}
+      {total > 0 && (
+        <section id="filtro-estados" className="filtro-estados-zona" aria-labelledby="filtro-estados-t" data-recorrido="estados">
+          <h2 id="filtro-estados-t" className="subtitulo-lista">Tareas por estado</h2>
+          <div className="filtro-estados" role="group" aria-label="Filtrar por estado">
+            {conTareas.map((g) => (
+              <button key={g} className={`filtro-estado g-${g} presionable`} aria-pressed={filtroVivo === g} onClick={() => setFiltro(filtroVivo === g ? 'todas' : g)}>
+                <IconoCirculo tipo={ICONO_GRUPO[g]} />
+                <span className="filtro-cifra">{grupos[g].length}</span>
+                <span className="filtro-nombre">{TITULOS[g]}</span>
+              </button>
+            ))}
+            <button className="filtro-estado g-todas presionable" aria-pressed={filtroVivo === 'todas'} onClick={() => setFiltro('todas')}>
+              <IconoCirculo tipo="tablero" />
+              <span className="filtro-cifra">{total}</span>
+              <span className="filtro-nombre">Mostrar todas</span>
+            </button>
           </div>
-        </Plegable>
-      ))}
+        </section>
+      )}
+      <div key={filtroVivo} className="grupos-filtrados">
+        {mostrados.map((g) => (
+          <section key={g} className="grupo" id={`grupo-${g}`} aria-labelledby={`grupo-${g}-t`}>
+            <h2 className="grupo-titulo" id={`grupo-${g}-t`}>
+              <span className={`punto-grupo g-${g}`} aria-hidden="true" />{TITULOS[g]} <span className="cuenta">{grupos[g].length}</span>
+            </h2>
+            <div className="rejilla">
+              {grupos[g].map((t) => <TarjetaAdmin key={t.id} c={c} t={t} i={n++} recien={t.id === recien} onAbrir={() => onAbrir(t.id)} />)}
+            </div>
+          </section>
+        ))}
+      </div>
     </>
   )
 }
@@ -179,7 +208,7 @@ function DetalleAdmin({ c, t, onEditar, onEliminada, onReabierta }: { c: Comun; 
     return (
       <div className="confirmacion">
         <p><strong>«{t.titulo}»</strong> deja de verse en el tablero y en las listas del staff.</p>
-        <p className="suave">No se pierde: queda guardada en el registro (S-06).</p>
+        <p className="suave">No se pierde: queda guardada en el registro.</p>
         {!borrado.ok && <Aviso tipo="error" icono="error">{borrado.motivo}</Aviso>}
         <button className="boton peligro presionable" disabled={!borrado.ok || !c.conectado} onClick={() => {
           const actual = c.datos.tareas.find((x) => x.id === t.id)
@@ -249,9 +278,8 @@ function DetalleAdmin({ c, t, onEditar, onEliminada, onReabierta }: { c: Comun; 
       )}
       {e === 'completada' && (
         <div className="acciones-detalle">
-          <p className="suave">Las completadas no se editan ni se borran: quedan como registro (R23). Si quedó mal hecha, puedes reabrirla (R30).</p>
+          <p className="suave">Las completadas no se editan ni se borran: quedan como registro. Si quedó mal hecha, puedes reabrirla.</p>
           <button className="boton secundario presionable" disabled={!puedeReabrir(t).ok || !c.conectado} onClick={() => setModo('reabrir')}>Reabrir</button>
-          <PorConfirmar id="S-28" />
         </div>
       )}
     </div>
@@ -315,7 +343,7 @@ function aLocal(d: Date) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
 }
 
-// Crear (tarea vacía) o editar una existente. Mientras se edita, la tarea queda marcada «en edición» (R13).
+// Crear (tarea vacía) o editar una existente. Mientras se edita, la tarea queda marcada «en edición».
 function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuardada: (t: Tarea) => void }) {
   const editando = !!tarea
   const [idNueva] = useState(() => crypto.randomUUID()) // el mismo id en cada intento: reintentar no duplica la tarea
@@ -392,7 +420,7 @@ function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuarda
 
   return (
     <form className="formulario" onSubmit={(e) => { e.preventDefault(); void guardar() }}>
-      {editando && <p className="suave">Mientras editas, los demás administradores la ven «en edición» y no la pueden cambiar (R13).</p>}
+      {editando && <p className="suave">Mientras editas, los demás administradores la ven «en edición» y no la pueden cambiar.</p>}
       {error && <Aviso tipo="error" icono="error">{error}</Aviso>}
       <Campo id="titulo" etiqueta="Título" valor={titulo} onCambiar={setTitulo} error={errTitulo} />
       <div className="campo">
@@ -406,7 +434,7 @@ function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuarda
       {esOtro && (
         <Campo id="otro-lugar" etiqueta="Nombre del lugar" valor={otroLugar} onCambiar={setOtroLugar} error={errLugar} autoFocus maxLength={60} />
       )}
-      {esOtro && lugarResuelto?.ok && lugarResuelto.nuevo && <p className="suave ayuda">Queda guardado en la lista de lugares (S-26).</p>}
+      {esOtro && lugarResuelto?.ok && lugarResuelto.nuevo && <p className="suave ayuda">Queda guardado en la lista de lugares.</p>}
       <Campo id="vence" etiqueta="Vence" tipo="datetime-local" valor={vence} onCambiar={setVence} error={errFecha} />
       <div>
         <span className="etiqueta">Pasos del checklist</span>
@@ -423,7 +451,7 @@ function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuarda
             )}
           </div>
         ))}
-        {pasos.some((p) => p.hecho) && <p className="suave ayuda">Los pasos ya marcados se conservan (S-22).</p>}
+        {pasos.some((p) => p.hecho) && <p className="suave ayuda">Los pasos ya marcados se conservan.</p>}
         {errPasos && <p id="e-pasos" className="error-campo">{errPasos}</p>}
         <button type="button" className="boton secundario presionable" onClick={() => setPasos([...pasos, { texto: '', hecho: false }])}>Agregar paso</button>
       </div>
@@ -436,7 +464,7 @@ function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuarda
       </div>
       <fieldset className="grupo-campos">
         <legend className="etiqueta">Responsables (opcional)</legend>
-        <p className="suave">Solo aparece el staff disponible el día y la hora en que vence (R5).</p>
+        <p className="suave">Solo aparece el staff disponible el día y la hora en que vence.</p>
         {candidatos.length === 0 && <Aviso tipo="atencion" icono="atencion">Nadie está disponible a esa hora. Puedes guardarla sin asignar o cambiar la hora.</Aviso>}
         {candidatos.length > 0 && (
           <div className="campo">
@@ -463,7 +491,7 @@ function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuarda
         {errResp && <p className="error-campo">{errResp}</p>}
         {choques.map(({ id, otra }) => (
           <Aviso key={id} tipo="atencion" icono="atencion">
-            {nombreDe(c, id)} ya tiene «{otra!.titulo}», que vence a la misma hora (R29).
+            {nombreDe(c, id)} ya tiene «{otra!.titulo}», que vence a la misma hora.
           </Aviso>
         ))}
       </fieldset>

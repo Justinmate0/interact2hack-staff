@@ -182,7 +182,7 @@ function FormRecuperar({ onVolver }: { onVolver: () => void }) {
   return (
     <form className="formulario" onSubmit={(e) => { e.preventDefault(); void enviar() }}>
       {error && <Aviso tipo="error" icono="error">{error}</Aviso>}
-      <p className="suave">Escribe tu correo institucional y te mandamos un enlace para cambiar tu contraseña (R4).</p>
+      <p className="suave">Escribe tu correo institucional y te mandamos un enlace para cambiar tu contraseña.</p>
       <Campo id="correo-r" etiqueta="Correo institucional" tipo="email" valor={correo} onCambiar={setCorreo} autoComplete="username" inputMode="email" />
       <button className="boton primario presionable" type="submit" disabled={!correoValido(correo) || enviando}>{enviando ? 'Enviando…' : 'Enviar enlace'}</button>
       <button type="button" className="enlace" onClick={onVolver}>Volver</button>

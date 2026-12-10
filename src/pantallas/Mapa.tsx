@@ -5,7 +5,7 @@ import { dentroDelCampus, desgloseLugar, lugaresPorUrgencia, type Punto, type Re
 import { ICONO_URGENCIA, IconoCirculo } from '../componentes/iconos'
 import { Hoja } from '../componentes/Hoja'
 import { escalon, useFueraDeVista } from '../componentes/movimiento'
-import { accion, Avatar, Campo, EncabezadoCompacto, EstadoVacio, nombreDe, PorConfirmar, Titulo, type Comun } from './comunes'
+import { accion, Avatar, Campo, EncabezadoCompacto, EstadoVacio, nombreDe, Titulo, type Comun } from './comunes'
 import { TarjetaAdmin } from './TarjetaAdmin'
 import * as servicio from '../datos/servicio'
 
@@ -70,7 +70,6 @@ export function Mapa({ c, onAbrir }: { c: Comun; onAbrir: (id: string) => void }
       <Titulo texto="Mapa" refTitulo={ref}
         accion={<button className="boton secundario chico presionable" onClick={() => setNuevo(true)}><IconoCirculo tipo="crear" /> Agregar lugar</button>}>
         <p className="suave">Qué pasa en cada lugar del evento. Toca un lugar para ver sus tareas. Muestra dónde están las tareas, no dónde está cada persona.</p>
-        <PorConfirmar id="S-30" />
       </Titulo>
       <fieldset className="segmentos dos" aria-label="Vista del mapa">
         {(['3d', 'lista'] as const).map((v) => (
@@ -266,7 +265,7 @@ function NuevoLugar({ c, onListo }: { c: Comun; onListo: (l: string) => void }) 
       const nuevoNombre = r.lugares[r.lugares.length - 1]
       void accion(c, servicio.agregarLugar(nuevoNombre)).then((hecho) => { if (hecho) onListo(nuevoNombre) })
     }}>
-      <p className="suave">Queda disponible al crear o editar tareas (R8).</p>
+      <p className="suave">Queda disponible al crear o editar tareas.</p>
       <Campo id="lugar-nuevo" etiqueta="Nombre del lugar" valor={nombre} onCambiar={(v) => { setNombre(v); setError('') }} error={error} autoComplete="off" />
       <button className="boton primario presionable" type="submit" disabled={!c.conectado}>Agregar</button>
     </form>
