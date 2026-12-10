@@ -15,7 +15,7 @@ export interface FilaPerfil {
   entrega: 'correo' | 'persona'
   foto?: string | null // ruta en el bucket privado `avatares`; la URL firmada la pone el servicio
 }
-export interface FilaLugar { id: string; nombre: string }
+export interface FilaLugar { id: string; nombre: string; lat?: number | null; lng?: number | null }
 export interface FilaTarea {
   id: string
   titulo: string
