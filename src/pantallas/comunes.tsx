@@ -3,6 +3,7 @@ import type { Tarea } from '../dominio/tareas'
 import { resumenPorVencer } from '../dominio/guia'
 import type { Usuario } from '../dominio/usuarios'
 import type { Datos } from '../datos/servicio'
+import { textoPendientes, type Cambio } from '../dominio/cola'
 import type { AvisoFlotante } from '../componentes/AvisoSuperior'
 import { Aviso } from '../componentes/Basicos'
 import { IconoCirculo } from '../componentes/iconos'
@@ -21,6 +22,12 @@ export interface Comun {
   avisar: (texto: string, tipo?: AvisoFlotante['tipo']) => void
   cambiar: (f: (d: Datos) => Datos) => void // solo en pantalla (optimista); lo que vale es lo que guarda el servicio
   recargar: () => Promise<void>
+  // Spec 17 (H-58): cambios del staff que esperan en este celular. encolar los guarda y los envía si hay red;
+  // enviar devuelve cuántos quedan sin enviar.
+  pendientes: number
+  enviando: boolean
+  encolar: (c: Cambio) => void
+  enviar: () => Promise<number>
 }
 
 // Ejecuta una acción del servicio. Si el servidor la rechaza, avisa el motivo y vuelve a mostrar los datos reales (H-17.c).
@@ -111,7 +118,16 @@ export function AvisosSuperiores({ c, tareasStaff, onPorVencer }: { c: Comun; ta
   const resumen = resumenPorVencer(tareasStaff ?? [], c.ahora)
   return (
     <>
-      {!c.conectado && <Aviso tipo="sin-conexion" icono="sinConexion">Sin conexión a internet. No puedes marcar pasos, guardar ni finalizar hasta que vuelva.</Aviso>}
+      {!c.conectado && (
+        <Aviso tipo="sin-conexion" icono="sinConexion">
+          {c.usuario.perfil === 'staff'
+            ? (c.pendientes > 0 ? `Sin conexión · ${textoPendientes(c.pendientes)}. Se envían solos cuando vuelva.` : 'Sin conexión. Puedes seguir marcando pasos: se guardan en este celular.')
+            : 'Sin conexión a internet. No puedes guardar cambios hasta que vuelva.'}
+        </Aviso>
+      )}
+      {c.conectado && c.pendientes > 0 && (
+        <Aviso tipo="atencion" icono="cargando">{c.enviando ? `Enviando ${c.pendientes === 1 ? '1 cambio' : `${c.pendientes} cambios`}…` : `${textoPendientes(c.pendientes)}. Se envían en cuanto el servidor responda.`}</Aviso>
+      )}
       {resumen.cantidad > 0 && <AvisoPorVencer texto={resumen.texto} onVer={onPorVencer} />}
     </>
   )

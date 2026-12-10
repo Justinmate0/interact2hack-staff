@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { domAnimation, LazyMotion, MotionConfig } from 'motion/react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase, configurado } from './datos/cliente'
 import * as servicio from './datos/servicio'
 import type { Datos } from './datos/servicio'
+import * as cola from './datos/cola'
+import { aplicarCola, type Cambio } from './dominio/cola'
 import { AvisoSuperior, type AvisoFlotante } from './componentes/AvisoSuperior'
 import { ms } from './componentes/movimiento'
 import type { Comun, Tema } from './pantallas/comunes'
@@ -75,25 +77,65 @@ export function App() {
     return () => { clearTimeout(tope); data.subscription.unsubscribe() }
   }, [])
 
+  // Spec 17: lo que llega del servidor, con los cambios que esperan en este celular encima (H-58.a).
+  const conCola = useCallback((d: Datos, uid: string): Datos => ({ ...d, tareas: aplicarCola(d.tareas, cola.leerCola(uid), uid) }), [])
   const recargar = useCallback(async () => {
+    const uid = idSesion
     try {
-      setDatos(await servicio.cargarTodo(Date.now()))
+      const d = await servicio.cargarTodo(Date.now())
+      if (uid) cola.guardarCopia(uid, d)
+      setDatos(uid ? conCola(d, uid) : d)
       setErrorCarga('')
     } catch (e) {
-      setErrorCarga(e instanceof Error ? e.message : 'No se pudieron cargar los datos.')
+      // H-59.b: sin red y sin nada en pantalla, se muestra la última copia guardada en este celular.
+      const copia = uid ? cola.leerCopia(uid) : null
+      if (copia && uid) setDatos((actual) => actual ?? conCola(copia, uid))
+      else setErrorCarga(e instanceof Error ? e.message : 'No se pudieron cargar los datos.')
     }
-  }, [])
+  }, [idSesion, conCola])
+
+  // H-58.b: la cola se envía al abrir, al volver la conexión y después de cada cambio nuevo.
+  const [pendientes, setPendientes] = useState(0)
+  const [enviando, setEnviando] = useState(false)
+  const enCurso = useRef<Promise<number> | null>(null)
+  useEffect(() => { setPendientes(idSesion ? cola.leerCola(idSesion).length : 0) }, [idSesion])
+  const enviar = useCallback(async (): Promise<number> => {
+    if (!idSesion) return 0
+    while (enCurso.current) await enCurso.current // uno a la vez; el siguiente toma lo que haya quedado
+    if (cola.leerCola(idSesion).length === 0) { setPendientes(0); return 0 }
+    if (!navigator.onLine) return cola.leerCola(idSesion).length
+    const uid = idSesion
+    const trabajo = (async () => {
+      setEnviando(true)
+      try {
+        const r = await cola.enviarCola(uid)
+        setPendientes(r.quedan)
+        // H-58.d: lo que el servidor no aceptó se avisa con su motivo.
+        if (r.rechazados.length === 1) avisar(`No se guardó un cambio: ${r.rechazados[0]}`, 'error')
+        else if (r.rechazados.length > 1) avisar(`No se guardaron ${r.rechazados.length} cambios: ${r.rechazados[0]}`, 'error')
+        if (r.enviados || r.rechazados.length) await recargar()
+        return r.quedan
+      } finally { setEnviando(false) }
+    })()
+    enCurso.current = trabajo
+    try { return await trabajo } finally { if (enCurso.current === trabajo) enCurso.current = null }
+  }, [idSesion, avisar, recargar])
+  const encolar = useCallback((c: Cambio) => {
+    if (!idSesion) return
+    setPendientes(cola.encolar(idSesion, c).length)
+    void enviar()
+  }, [idSesion, enviar])
 
   // Carga inicial al tener sesión, y en vivo después (H-17.a, H-17.b).
   useEffect(() => {
     if (!idSesion) { setDatos(null); setErrorCarga(''); return }
-    void recargar()
+    void recargar().then(() => enviar())
     const parar = servicio.escucharCambios(() => void recargar())
-    const volver = () => { if (document.visibilityState === 'visible') void recargar() }
+    const volver = () => { if (document.visibilityState === 'visible') void enviar().then(() => recargar()) }
     document.addEventListener('visibilitychange', volver)
     window.addEventListener('online', volver)
     return () => { parar(); document.removeEventListener('visibilitychange', volver); window.removeEventListener('online', volver) }
-  }, [idSesion, recargar])
+  }, [idSesion, recargar, enviar])
 
   // Inicio animado (§7.16, spec 10). Un toque o una tecla lo adelanta.
   useEffect(() => {
@@ -136,9 +178,11 @@ export function App() {
   const cambiar = useCallback((f: (d: Datos) => Datos) => setDatos((d) => (d ? f(d) : d)), [])
   const salir = useCallback(async () => {
     if (usuario?.perfil === 'admin') await servicio.soltarMisEdiciones()
+    // H-59.c: antes de salir se intenta mandar lo pendiente; después no queda nada de la cuenta en el celular.
+    if (idSesion) { await enviar(); cola.borrarDeEsteCelular(idSesion) }
     await servicio.salir()
     setSesion(null); setDatos(null); setErrorCarga(''); setFase('bienvenida')
-  }, [usuario?.perfil])
+  }, [usuario?.perfil, idSesion, enviar])
   const reiniciar = useCallback(async () => {
     try { await servicio.reiniciarDemo(); await recargar(); avisar('Datos de ejemplo reiniciados.') }
     catch (e) { avisar(e instanceof Error ? e.message : 'No se pudo reiniciar.', 'error') }
@@ -147,7 +191,8 @@ export function App() {
 
   const comun = useMemo<Comun | null>(() => usuario && datos && ({
     datos, ahora, conectado, usuario, tema, setTema, salir: () => void salir(), reiniciar: () => void reiniciar(), avisar, cambiar, recargar,
-  }), [datos, ahora, conectado, usuario, tema, salir, reiniciar, avisar, cambiar, recargar])
+    pendientes, enviando, encolar, enviar,
+  }), [datos, ahora, conectado, usuario, tema, salir, reiniciar, avisar, cambiar, recargar, pendientes, enviando, encolar, enviar])
 
   let pantalla: ReactNode
   if (!configurado) {

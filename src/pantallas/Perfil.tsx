@@ -1,3 +1,4 @@
+import { textoPendientes } from '../dominio/cola'
 import { useRef, useState } from 'react'
 import { MAX_NOMBRE, resumenDisponibilidad, validarArchivoFoto, validarContrasena, validarNombre } from '../dominio/usuarios'
 import { cambiarMiContrasena, cambiarMiNombre, quitarMiFoto, subirMiFoto } from '../datos/servicio'
@@ -95,6 +96,9 @@ export function Perfil({ c, onGuia, onEstados }: { c: Comun; onGuia: () => void;
       <button className="boton secundario presionable entra" style={escalon(3)} onClick={() => setClave(true)}>Cambiar mi contraseña</button>
       {u.perfil === 'admin' && import.meta.env.VITE_MODO_DEMO === '1' && (
         <button className="boton secundario presionable entra" style={escalon(4)} onClick={() => setReiniciando(true)}>Reiniciar datos de ejemplo</button>
+      )}
+      {c.pendientes > 0 && !c.conectado && (
+        <p className="suave centrado" role="status">Tienes {textoPendientes(c.pendientes)}. Si cierras sesión sin conexión, se pierden.</p>
       )}
       <button className="boton peligro presionable entra" style={escalon(5)} onClick={c.salir}>Cerrar sesión</button>
       {reiniciando && (

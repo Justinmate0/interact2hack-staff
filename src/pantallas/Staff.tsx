@@ -10,7 +10,7 @@ import { Hoja } from '../componentes/Hoja'
 import { escalon, ms, useFueraDeVista } from '../componentes/movimiento'
 import { accion, reflejarTarea, AvisosSuperiores, Avatar, EncabezadoCompacto, EstadoVacio, nombreDe, Titulo, type Comun } from './comunes'
 import * as servicio from '../datos/servicio'
-import { indiceSiguientePaso, mostrarFinalizar, MOTIVO_SIN_CONEXION, queHacerSi, siguienteAccion } from '../dominio/guia'
+import { indiceSiguientePaso, mostrarFinalizar, queHacerSi, siguienteAccion } from '../dominio/guia'
 import { BotonAyuda, TarjetaAhora, useAyuda } from './Orientacion'
 import { Marco, PantallaPush } from './Marco'
 import { Perfil } from './Perfil'
@@ -152,10 +152,10 @@ function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volve
   const tareas = c.datos.tareas
   const e = estadoDe(t, c.ahora)
   const permiso = puedeMarcar(t, tareas, c.usuario.id, c.ahora)
-  const bloqueado = !permiso.ok || !c.conectado
+  const bloqueado = !permiso.ok // H-58.a: sin conexión también se marca; se guarda en el celular
   const hechos = t.pasos.filter((p) => p.hecho).length
   const faltan = t.pasos.length - hechos
-  const motivo = !c.conectado ? MOTIVO_SIN_CONEXION : permiso.motivo
+  const motivo = permiso.motivo
   const atrasada = esAtrasada(t, c.ahora)
   const finalizarOk = c.conectado && puedeFinalizarComo(t, c.usuario.id, c.ahora).ok // N-17: R11 no impide cerrar una atrasada completa
   const companeros = c.datos.usuarios.filter((u) => u.activo && t.responsables.includes(u.id) && u.id !== c.usuario.id) // R26
@@ -204,7 +204,7 @@ function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volve
           </div>
           {bloqueado && e !== 'completada' && (
             <div className="motivo" role="status">
-              <IconoCirculo tipo={!c.conectado ? 'sinConexion' : 'atencion'} />
+              <IconoCirculo tipo="atencion" />
               <div>
                 <p className="negrita">{motivo}</p>
                 {queHacer && <p className="suave">{queHacer}</p>}
@@ -219,7 +219,7 @@ function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volve
                   onChange={() => {
                     const paso = t.pasos[i]
                     reflejarTarea(c, marcarPaso(t, i, c.usuario.id))
-                    if (paso.id) void accion(c, servicio.marcarPaso(paso.id, !paso.hecho))
+                    if (paso.id) c.encolar({ tipo: 'paso', id: crypto.randomUUID(), tareaId: t.id, pasoId: paso.id, hecho: !paso.hecho, cuando: Date.now() })
                   }} />
                 <span className="casilla" aria-hidden="true">
                   {p.hecho && <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path className="visto" d="M2.5 7.4l3 3 6-6.4" /></svg>}
@@ -234,19 +234,24 @@ function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volve
         {e !== 'completada' && (
           <div className="entra" style={escalon(2)}>
             <label htmlFor="obs">Observaciones (opcional)</label>
-            <textarea id="obs" rows={3} value={obs} disabled={(e === 'vencida' && !(atrasada && t.ejecutaPor === c.usuario.id)) || !c.conectado || (!!t.ejecutaPor && t.ejecutaPor !== c.usuario.id)} maxLength={2000}
+            <textarea id="obs" rows={3} value={obs} disabled={(e === 'vencida' && !(atrasada && t.ejecutaPor === c.usuario.id)) || (!!t.ejecutaPor && t.ejecutaPor !== c.usuario.id)} maxLength={2000}
               placeholder="Algo que el administrador deba saber"
               onChange={(ev) => setObs(ev.target.value)}
-              onBlur={() => { if (obs !== t.observaciones) void accion(c, servicio.guardarObservaciones(t.id, obs)) }} />
+              onBlur={() => {
+                if (obs === t.observaciones) return
+                reflejarTarea(c, { ...t, observaciones: obs })
+                c.encolar({ tipo: 'observaciones', id: crypto.randomUUID(), tareaId: t.id, texto: obs, cuando: Date.now() })
+              }} />
             <p className="suave ayuda">{t.reabiertaVeces && t.observaciones ? 'Trae lo que se anotó antes de reabrirla: agrega lo tuyo sin borrarlo.' : 'El administrador la ve en el tablero.'}</p>
           </div>
         )}
         {mostrarFinalizar(t, tareas, c.usuario.id, c.ahora, c.conectado) && ( // H-37.c: si no puede hacer nada con ella, basta el motivo
           <div className="accion-fija">
             <button className="boton primario presionable" disabled={!finalizarOk} onClick={() => setConfirmar(true)}>
-              {puedeFinalizar(t) ? 'Finalizar tarea' : (faltan === 1 ? 'Falta 1 paso para finalizar' : `Faltan ${faltan} pasos para finalizar`)}
+              {!puedeFinalizar(t) ? (faltan === 1 ? 'Falta 1 paso para finalizar' : `Faltan ${faltan} pasos para finalizar`)
+                : !c.conectado ? 'Para finalizar necesitas conexión' : 'Finalizar tarea'}
             </button>
-            {puedeFinalizar(t) && !finalizarOk && !bloqueado && <p className="suave centrado">{finalizarPermiso.motivo}</p>}
+            {puedeFinalizar(t) && c.conectado && !finalizarOk && !bloqueado && <p className="suave centrado">{finalizarPermiso.motivo}</p>}
           </div>
         )}
         {e === 'completada' && t.completadaPor && <p className="suave centrado">Completada por {nombreDe(c, t.completadaPor)}.</p>}
@@ -257,10 +262,11 @@ function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volve
           {(cerrar) => (
             <div className="confirmacion">
               <p>Pasa a tu historial. Si quedó algo mal, solo un administrador la puede reabrir.</p>
-              <button className="boton primario presionable" onClick={() => cerrar(() => {
-                void accion(c, servicio.finalizarTarea(t.id, obs), 'Tarea finalizada. ¡Buen trabajo!').then((hecho) => {
-                  if (hecho) setTimeout(() => volver(t.id), 700)
-                })
+              <button className="boton primario presionable" onClick={() => cerrar(async () => {
+                // H-58.e: primero se envía lo pendiente (pasos y notas), después se finaliza.
+                if (await c.enviar() > 0) { c.avisar('Todavía hay cambios sin enviar. Espera un momento y vuelve a intentar.', 'error'); return }
+                const hecho = await accion(c, servicio.finalizarTarea(t.id, obs), 'Tarea finalizada. ¡Buen trabajo!')
+                if (hecho) setTimeout(() => volver(t.id), 700)
               })}>Sí, finalizar</button>
               <button className="boton secundario presionable" onClick={() => cerrar()}>Cancelar</button>
             </div>

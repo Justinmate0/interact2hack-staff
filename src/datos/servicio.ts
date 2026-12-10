@@ -14,6 +14,8 @@ export interface Datos {
 }
 
 export class ErrorServicio extends Error {}
+// Spec 17: falló la red o la sesión, no la regla. El cambio se puede volver a intentar.
+export class ErrorDeRed extends ErrorServicio {}
 
 // Traduce lo que devuelve Supabase a un mensaje que el usuario entienda.
 function fallo(e: { message?: string; code?: string } | null | undefined, porDefecto = 'No se pudo completar la acción. Intenta de nuevo.'): ErrorServicio {
@@ -23,13 +25,14 @@ function fallo(e: { message?: string; code?: string } | null | undefined, porDef
   if (/banned/i.test(m)) return new ErrorServicio('Tu cuenta ya no está activa. Habla con un administrador.')
   if (/row-level security|permission denied/i.test(m)) return new ErrorServicio('No tienes permiso para hacer eso.')
   if (/duplicate key/i.test(m)) return new ErrorServicio('Eso ya existe.')
-  if (/session missing|JWT expired/i.test(m)) return new ErrorServicio('Tu sesión venció. Inicia sesión de nuevo.')
+  if (/session missing|JWT expired/i.test(m)) return new ErrorDeRed('Tu sesión venció. Inicia sesión de nuevo.')
   if (/Password should be at least/i.test(m)) return new ErrorServicio('Usa al menos 8 caracteres.')
-  if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return new ErrorServicio('Sin conexión con el servidor. Revisa tu internet.')
+  if (/Failed to fetch|NetworkError|Load failed|fetch failed/i.test(m)) return new ErrorDeRed('Sin conexión con el servidor. Revisa tu internet.')
   if (/Invalid login credentials/i.test(m)) return new ErrorServicio('Correo o contraseña incorrectos.')
   if (/Email rate limit|over_email_send_rate_limit|rate limit/i.test(m)) return new ErrorServicio('Demasiados intentos. Espera unos minutos.')
   if (/New password should be different/i.test(m)) return new ErrorServicio('La contraseña nueva debe ser distinta de la actual.')
-  return new ErrorServicio(porDefecto)
+  // Sin código no vino de la base de datos (servidor caído, respuesta cortada): se puede reintentar.
+  return e?.code ? new ErrorServicio(porDefecto) : new ErrorDeRed(porDefecto)
 }
 const ok = (e: { message?: string; code?: string } | null | undefined) => { if (e) throw fallo(e) }
 
