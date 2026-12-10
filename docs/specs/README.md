@@ -20,6 +20,7 @@ Una spec por funcionalidad, con la historia y las reglas del PRD que cubre, sus 
 | `12-mapa-claro-y-tablet.md` | H-41 a H-43 | E15 |
 | `13-pulido-y-rendimiento.md` | H-44 a H-47 | E16 |
 | `14-rediseno-y-recorrido.md` | H-48 a H-51 | E17 |
+| `15-ficha-de-lugar-y-bienvenida.md` | H-52, H-53 | E18 |
 
 ## // Nota sobre el orden
 
