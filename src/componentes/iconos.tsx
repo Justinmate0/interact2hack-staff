@@ -1,4 +1,5 @@
 import type { Estado } from '../dominio/tareas'
+import type { Urgencia } from '../dominio/mapa'
 
 // Todos los iconos son círculos de 16 px con trazo de 1,6 px (DESIGN.md §5.6).
 const p = { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', 'aria-hidden': true } as const
@@ -51,4 +52,10 @@ export function IconoCirculo({ tipo, clase, relleno = false }: { tipo: Icono; cl
     case 'enEdicion': return <svg {...q}>{aro}<path d="M5 8h6" /></svg>
     case 'cargando': return <svg {...q} className={`girando ${clase ?? ''}`}><path d="M8 1.4a6.6 6.6 0 1 1-6.6 6.6" /></svg>
   }
+}
+
+// Icono de la urgencia de un lugar del mapa (spec 09 y 12).
+export const ICONO_URGENCIA: Record<Urgencia, Icono> = {
+  vencida: 'vencida', atrasada: 'atrasada', porVencer: 'porVencer', enEjecucion: 'enEjecucion',
+  pendiente: 'pendiente', noAsignado: 'noAsignado', completadas: 'completada', sinTareas: 'sinResponsables', // aro punteado: no hay nada
 }
