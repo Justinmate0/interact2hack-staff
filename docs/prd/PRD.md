@@ -170,6 +170,7 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 | S-27 | Una tarea atrasada queda abierta hasta que se finalice o un administrador cambie su fecha (entonces vuelve a pendiente y conserva los pasos, R20). No se cierra sola. Quien la ejecutaba queda libre para empezar otra (no cuenta para R11). | El cliente preguntó «¿cuánto puede seguir abierta y quién la cierra?» sin decidirlo (`demo-2-dic.md`). Lo más simple y sin perder trabajo. Se pregunta el 14-dic. | `[SUPUESTO]` · preguntar |
 | S-28 | Al reabrir una completada: vuelve a pendiente con los mismos responsables y los pasos desmarcados, con una fecha nueva obligatoria y una aclaración opcional que se agrega a las indicaciones (R7). Las observaciones del staff se conservan. Quien la había completado queda guardado como registro («Antes de reabrirla la había completado…») y los responsables desactivados salen de la tarea. | El cliente no dijo si se conservan los pasos ni el responsable (`demo-2-dic.md`). Desmarcar y reenviar es lo que describió («aclarar instrucciones y reenviarla»). Se pregunta el 14-dic. | `[SUPUESTO]` · preguntar |
 | S-29 | «Disponibles un día» usa la disponibilidad semanal de R5: el día elegido toma el rango de su día de la semana. No hay disponibilidad por fecha exacta. | El cliente dio el ejemplo «lunes 3» y no dijo cómo se une cada estudiante a un día (`demo-2-dic.md`). Con lo que ya se guarda alcanza para un evento de pocos días; por fecha exacta cambiaría la base de datos. Se pregunta el 14-dic. | `[SUPUESTO]` · preguntar |
+| S-30 | En el mapa, cada lugar está donde lo ubica un administrador. Casa Blanca y el Teatro Calderón de la Barca empiezan donde los marca OpenStreetMap; los demás lugares empiezan sin ubicar. El mapa no muestra a personas ni usa GPS. | El cliente no dio la lista oficial de lugares ni sus posiciones. Usar OpenStreetMap donde el lugar existe y dejar el resto al administrador evita inventar posiciones. | `[SUPUESTO]` · preguntar |
 | S-25 | La disponibilidad es un solo rango de horas por día. | El cliente habló de «de qué hora a qué hora». Es lo más simple; dos bloques se pueden ampliar después. | `[SUPUESTO]` |
 
 ### Puntos abiertos (para el cliente el 2 de diciembre)
@@ -188,6 +189,8 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 ### Idea nuestra para proponer al cliente
 
 No es requisito todavía: un mapa esquemático de los lugares del evento donde el administrador ve cuántas tareas hay en cada lugar, en qué estado y quién las tiene. No es ubicación en tiempo real ni GPS. Está en el prototipo marcado como idea nuestra; entra al PRD solo si el cliente lo aprueba.
+
+Desde la spec 09 (10-dic) el mapa es 3D sobre el campus real de Cumbayá, con los edificios de OpenStreetMap, y cada lugar se ve en su sitio con el estado de sus tareas en vivo. Sigue siendo idea nuestra y lleva la marca «Por confirmar con el cliente»; si el cliente no lo quiere, se quita sin tocar las reglas R1 a R31 [SUPUESTO S-30].
 
 ### Prototipo al 1 de diciembre
 

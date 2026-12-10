@@ -1,6 +1,7 @@
 // Única capa que habla con Supabase. Devuelve datos del dominio y errores en español.
 import type { Paso, Tarea } from '../dominio/tareas'
 import type { Perfil, Rango, Usuario } from '../dominio/usuarios'
+import type { Punto } from '../dominio/mapa'
 import { supabase } from './cliente'
 import { aTareas, aUsuario, type FilasTodas } from './mapeo'
 
@@ -8,6 +9,7 @@ export interface Datos {
   tareas: Tarea[]
   usuarios: Usuario[]
   lugares: string[]
+  ubicaciones: Record<string, Punto> // spec 09: lugares ubicados en el mapa, por nombre
 }
 
 export class ErrorServicio extends Error {}
@@ -35,7 +37,7 @@ const ok = (e: { message?: string; code?: string } | null | undefined) => { if (
 export async function cargarTodo(ahora = Date.now()): Promise<Datos> {
   const [p, l, t, s, r] = await Promise.all([
     supabase.from('perfiles').select('id,nombre,correo,telefono,perfil,master,activo,disponibilidad,entrega,foto'),
-    supabase.from('lugares').select('id,nombre').order('nombre'),
+    supabase.from('lugares').select('id,nombre,lat,lng').order('nombre'),
     supabase.from('tareas').select('id,titulo,lugar_id,vence,urgente,ejecuta_por,completada_por,indicaciones,reabierta_veces,completada_antes_por,observaciones,eliminada,en_edicion_por,en_edicion_desde'),
     supabase.from('pasos').select('id,tarea_id,orden,texto,hecho,quitado'),
     supabase.from('tarea_responsables').select('tarea_id,usuario_id,quitado'),
@@ -47,7 +49,9 @@ export async function cargarTodo(ahora = Date.now()): Promise<Datos> {
   }
   const fotos = await urlsDeFotos(filas.perfiles.flatMap((x) => (x.foto ? [x.foto] : [])))
   const usuarios = filas.perfiles.map((x) => ({ ...aUsuario(x), foto: x.foto ? fotos.get(x.foto) ?? null : null }))
-  return { tareas: aTareas(filas, ahora), usuarios, lugares: filas.lugares.map((x) => x.nombre) }
+  const ubicaciones: Record<string, Punto> = {}
+  for (const x of filas.lugares) if (x.lat != null && x.lng != null) ubicaciones[x.nombre] = { lat: x.lat, lng: x.lng }
+  return { tareas: aTareas(filas, ahora), usuarios, lugares: filas.lugares.map((x) => x.nombre), ubicaciones }
 }
 
 // R2, N-21: las fotos están en un bucket privado. Se leen con URLs firmadas de 1 hora, que se reutilizan
@@ -125,6 +129,10 @@ export async function agregarLugar(nombre: string) {
   ok(error)
 }
 // R30, S-28: reabrir una completada con fecha nueva y aclaración opcional.
+// H-30: solo administradores (lo comprueba la base de datos). Con null se quita del mapa.
+export async function ubicarLugar(nombre: string, p: Punto | null) {
+  ok((await supabase.rpc('ubicar_lugar', { p_lugar: nombre, p_lat: p?.lat ?? null, p_lng: p?.lng ?? null })).error)
+}
 export async function reabrirTarea(id: string, vence: string, aclaracion: string) {
   ok((await supabase.rpc('reabrir_tarea', { p_tarea: id, p_vence: vence, p_aclaracion: aclaracion })).error)
 }

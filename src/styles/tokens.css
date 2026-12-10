@@ -102,6 +102,11 @@
   --tam-icono-grande: 20px;
   --alto-pila: 280px;
   --paso-pila: 52px;
+  --alto-mapa: min(70dvh, 560px); /* spec 09 */
+  --alto-minimo-mapa: 360px;
+  --ancho-marcador: 180px;
+  --punta-marcador: 12px;
+  --opacidad-edificios: 0.9;
 }
 
 [data-tema="oscuro"] {
