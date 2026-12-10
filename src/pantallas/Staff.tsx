@@ -180,7 +180,7 @@ function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volve
         {e !== 'completada' && (
           <div className="entra" style={escalon(2)}>
             <label htmlFor="obs">Observaciones (opcional)</label>
-            <textarea id="obs" rows={3} value={obs} disabled={e === 'vencida' || !c.conectado} maxLength={2000}
+            <textarea id="obs" rows={3} value={obs} disabled={e === 'vencida' || !c.conectado || (!!t.ejecutaPor && t.ejecutaPor !== c.usuario.id)} maxLength={2000}
               placeholder="Algo que el administrador deba saber"
               onChange={(ev) => setObs(ev.target.value)}
               onBlur={() => { if (obs !== t.observaciones) void accion(c, servicio.guardarObservaciones(t.id, obs)) }} />

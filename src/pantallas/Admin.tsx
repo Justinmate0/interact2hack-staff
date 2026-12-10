@@ -226,6 +226,7 @@ function aLocal(d: Date) {
 // Crear (tarea vacía) o editar una existente. Mientras se edita, la tarea queda marcada «en edición» (R13).
 function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuardada: (t: Tarea) => void }) {
   const editando = !!tarea
+  const [idNueva] = useState(() => crypto.randomUUID()) // el mismo id en cada intento: reintentar no duplica la tarea
   const [titulo, setTitulo] = useState(tarea?.titulo ?? '')
   const [lugar, setLugar] = useState(tarea?.lugar ?? c.datos.lugares[0] ?? '')
   const [vence, setVence] = useState(() => {
@@ -278,7 +279,7 @@ function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuarda
       if (!actual || !p.ok) { setError(p.motivo); return }
       guardada = aplicarEdicion(actual, cambios, c.ahora)
     } else {
-      guardada = { id: crypto.randomUUID(), ...cambios, ejecutaPor: null, completadaPor: null, observaciones: '', eliminada: false, enEdicionPor: null }
+      guardada = { id: idNueva, ...cambios, ejecutaPor: null, completadaPor: null, observaciones: '', eliminada: false, enEdicionPor: null }
     }
     setGuardando(true)
     const hecho = await accion(c, servicio.guardarTarea(guardada))

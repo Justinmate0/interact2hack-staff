@@ -9,8 +9,6 @@ import { escalon } from '../componentes/movimiento'
 import { Aviso } from '../componentes/Basicos'
 import { Campo, CampoContrasena, Franja, Logo } from './comunes'
 
-const MOSTRAR_CUENTAS = import.meta.env.VITE_CUENTAS_EJEMPLO === '1'
-
 export function Arranque() {
   return <div className="arranque" aria-label="Cargando Staff Interact2Hack"><Logo grande /></div>
 }
@@ -32,15 +30,6 @@ const EJEMPLOS: { estado: Estado; titulo: string; lugar: string }[] = [
   { estado: 'noAsignado', titulo: 'Decorar el patio', lugar: 'Patio del Da Vinci' },
   { estado: 'vencida', titulo: 'Entregar camisetas del staff', lugar: 'Salón Azul' },
   { estado: 'completada', titulo: 'Probar el proyector', lugar: 'Salón Azul' },
-]
-
-// Cuentas de ejemplo para la demo: tocar una llena el formulario.
-const CUENTAS = [
-  { etiqueta: 'Master', correo: 'master@usfq.edu.ec', clave: 'master123' },
-  { etiqueta: 'Carla (admin)', correo: 'carla.ruiz@usfq.edu.ec', clave: 'admin123' },
-  { etiqueta: 'Ana (staff)', correo: 'ana.torres@estud.usfq.edu.ec', clave: 'staff123' },
-  { etiqueta: 'Luis (staff)', correo: 'luis.vega@estud.usfq.edu.ec', clave: 'staff123' },
-  { etiqueta: 'Mía (staff)', correo: 'mia.salazar@estud.usfq.edu.ec', clave: 'staff123' },
 ]
 
 export function Bienvenida({ onEntro }: { onEntro: () => void }) {
@@ -105,14 +94,6 @@ function FormEntrar({ onEntro, onOlvide }: { onEntro: () => void; onOlvide: () =
       </button>
       {!listo && !cargando && <p className="suave centrado">Escribe tu correo y tu contraseña para entrar.</p>}
       <button type="button" className="enlace" onClick={onOlvide}>¿Olvidaste tu contraseña?</button>
-      {MOSTRAR_CUENTAS && <div className="cuentas-ejemplo">
-        <span className="etiqueta">Cuentas de ejemplo (solo demostración)</span>
-        <div className="resumen envuelve">
-          {CUENTAS.map((c) => (
-            <button key={c.correo} type="button" className="chip presionable" onClick={() => { setCorreo(c.correo); setClave(c.clave); setError('') }}>{c.etiqueta}</button>
-          ))}
-        </div>
-      </div>}
     </form>
   )
 }

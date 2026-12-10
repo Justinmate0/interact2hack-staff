@@ -15,12 +15,18 @@ export class ErrorServicio extends Error {}
 // Traduce lo que devuelve Supabase a un mensaje que el usuario entienda.
 function fallo(e: { message?: string; code?: string } | null | undefined, porDefecto = 'No se pudo completar la acción. Intenta de nuevo.'): ErrorServicio {
   const m = e?.message ?? ''
-  if (e?.code === 'P0001' || e?.code === '42501') return new ErrorServicio(m || porDefecto)
+  // P0001 y 42501 salen de nuestras funciones, que ya escriben el motivo en español.
+  if ((e?.code === 'P0001' || e?.code === '42501') && /[áéíóúñ¿¡]|^[A-ZÁÉÍÓÚ][a-záéíóúñ ]+\./.test(m) && !/row-level security/i.test(m)) return new ErrorServicio(m)
+  if (/banned/i.test(m)) return new ErrorServicio('Tu cuenta ya no está activa. Habla con un administrador.')
+  if (/row-level security|permission denied/i.test(m)) return new ErrorServicio('No tienes permiso para hacer eso.')
+  if (/duplicate key/i.test(m)) return new ErrorServicio('Eso ya existe.')
+  if (/session missing|JWT expired/i.test(m)) return new ErrorServicio('Tu sesión venció. Inicia sesión de nuevo.')
+  if (/Password should be at least/i.test(m)) return new ErrorServicio('Usa al menos 8 caracteres.')
   if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return new ErrorServicio('Sin conexión con el servidor. Revisa tu internet.')
   if (/Invalid login credentials/i.test(m)) return new ErrorServicio('Correo o contraseña incorrectos.')
   if (/Email rate limit|over_email_send_rate_limit|rate limit/i.test(m)) return new ErrorServicio('Demasiados intentos. Espera unos minutos.')
   if (/New password should be different/i.test(m)) return new ErrorServicio('La contraseña nueva debe ser distinta de la actual.')
-  return new ErrorServicio(m && !/^\{|JWT|PGRST/.test(m) ? m : porDefecto)
+  return new ErrorServicio(porDefecto)
 }
 const ok = (e: { message?: string; code?: string } | null | undefined) => { if (e) throw fallo(e) }
 
@@ -43,6 +49,8 @@ export async function cargarTodo(ahora = Date.now()): Promise<Datos> {
 }
 
 // H-17: avisa cuando cambia cualquier tabla. Junta los avisos seguidos en uno solo.
+// Además recarga cada 45 s y cada vez que el canal se cae o se reconecta: si una tarea deja de ser visible
+// para alguien (la eliminan o lo quitan de ella), la base no manda ningún aviso, y así se entera igual.
 export function escucharCambios(alCambiar: () => void): () => void {
   let id: ReturnType<typeof setTimeout> | undefined
   const aviso = () => { clearTimeout(id); id = setTimeout(alCambiar, 300) }
@@ -50,8 +58,9 @@ export function escucharCambios(alCambiar: () => void): () => void {
   for (const tabla of ['perfiles', 'lugares', 'tareas', 'pasos', 'tarea_responsables']) {
     canal = canal.on('postgres_changes', { event: '*', schema: 'public', table: tabla }, aviso)
   }
-  canal.subscribe()
-  return () => { clearTimeout(id); void supabase.removeChannel(canal) }
+  canal.subscribe((estado) => { if (estado === 'SUBSCRIBED' || estado === 'CHANNEL_ERROR' || estado === 'TIMED_OUT' || estado === 'CLOSED') aviso() })
+  const respaldo = setInterval(alCambiar, 45000)
+  return () => { clearTimeout(id); clearInterval(respaldo); void supabase.removeChannel(canal) }
 }
 
 // ---- Acceso ----------------------------------------------------------------------------------

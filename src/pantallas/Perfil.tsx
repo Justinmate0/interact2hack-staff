@@ -8,6 +8,7 @@ import { Avatar, CampoContrasena, EncabezadoCompacto, Titulo, type Comun, type T
 export function Perfil({ c }: { c: Comun }) {
   const [ref, fuera] = useFueraDeVista<HTMLHeadingElement>()
   const [clave, setClave] = useState(false)
+  const [reiniciando, setReiniciando] = useState(false)
   const u = c.usuario
   return (
     <>
@@ -41,8 +42,22 @@ export function Perfil({ c }: { c: Comun }) {
         </div>
       </fieldset>
       <button className="boton secundario presionable entra" style={escalon(3)} onClick={() => setClave(true)}>Cambiar mi contraseña</button>
-      {u.perfil === 'admin' && <button className="boton secundario presionable entra" style={escalon(4)} onClick={c.reiniciar}>Reiniciar datos de ejemplo</button>}
+      {u.perfil === 'admin' && import.meta.env.VITE_MODO_DEMO === '1' && (
+        <button className="boton secundario presionable entra" style={escalon(4)} onClick={() => setReiniciando(true)}>Reiniciar datos de ejemplo</button>
+      )}
       <button className="boton peligro presionable entra" style={escalon(5)} onClick={c.salir}>Cerrar sesión</button>
+      {reiniciando && (
+        <Hoja titulo="¿Reiniciar los datos de ejemplo?" onCerrar={() => setReiniciando(false)}>
+          {(cerrar) => (
+            <div className="confirmacion">
+              <p>Las tareas que no están completadas se ocultan y se cargan tareas de ejemplo nuevas. Las completadas se conservan.</p>
+              <p className="suave">Es solo para la demostración. No lo uses durante el evento.</p>
+              <button className="boton peligro presionable" disabled={!c.conectado} onClick={() => cerrar(c.reiniciar)}>Sí, reiniciar</button>
+              <button className="boton secundario presionable" onClick={() => cerrar()}>Cancelar</button>
+            </div>
+          )}
+        </Hoja>
+      )}
       {clave && (
         <Hoja titulo="Cambiar mi contraseña" onCerrar={() => setClave(false)}>
           {(cerrar) => <FormContrasenaPropia c={c} onListo={() => cerrar(() => c.avisar('Contraseña cambiada.'))} />}

@@ -103,7 +103,7 @@ function NuevoUsuario({ c, onListo }: { c: Comun; onListo: () => void }) {
           <span className="etiqueta">Contraseña inicial</span><code>{creado.contrasena}</code>
         </div>
         {creado.entrega === 'correo'
-          ? <p className="suave">En la versión final se le envían por correo. En el prototipo no se envían correos: cópialas si las necesitas.</p>
+          ? <p className="suave">Cópialas y envíaselas por correo: la herramienta todavía no manda correos.</p>
           : <p className="suave">Dáselas en persona. Al entrar, puede cambiar la contraseña desde su perfil (R4).</p>}
         <button className="boton primario presionable" onClick={onListo}>Listo</button>
       </div>

@@ -74,7 +74,7 @@ export function App() {
 
   // Carga inicial al tener sesión, y en vivo después (H-17.a, H-17.b).
   useEffect(() => {
-    if (!idSesion) { setDatos(null); return }
+    if (!idSesion) { setDatos(null); setErrorCarga(''); return }
     void recargar()
     const parar = servicio.escucharCambios(() => void recargar())
     const volver = () => { if (document.visibilityState === 'visible') void recargar() }
@@ -126,7 +126,7 @@ export function App() {
   const salir = useCallback(async () => {
     if (usuario?.perfil === 'admin') await servicio.soltarMisEdiciones()
     await servicio.salir()
-    setSesion(null); setDatos(null); setFase('bienvenida')
+    setSesion(null); setDatos(null); setErrorCarga(''); setFase('bienvenida')
   }, [usuario?.perfil])
   const reiniciar = useCallback(async () => {
     try { await servicio.reiniciarDemo(); await recargar(); avisar('Datos de ejemplo reiniciados.') }
@@ -144,7 +144,7 @@ export function App() {
   } else if (recuperando && sesion) {
     pantalla = <NuevaContrasena onListo={() => { setRecuperando(false); avisar('Contraseña cambiada.') }} />
   } else if (fase === 'arranque' || !listoSesion) pantalla = <Arranque />
-  else if (errorCarga && !datos) pantalla = <ErrorDeCarga texto={errorCarga} onReintentar={() => void recargar()} onSalir={() => void salir()} />
+  else if (sesion && errorCarga && !datos) pantalla = <ErrorDeCarga texto={errorCarga} onReintentar={() => void recargar()} onSalir={() => void salir()} />
   else if (fase === 'bienvenida' || !sesion) pantalla = <Bienvenida onEntro={alEntrar} />
   else if (fase === 'cargando' || !comun) pantalla = <Cargando nombre={usuario?.nombre ?? ''} />
   else pantalla = comun.usuario.perfil === 'staff' ? <VistaStaff c={comun} /> : <VistaAdmin c={comun} />
