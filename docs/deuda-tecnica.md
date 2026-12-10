@@ -32,6 +32,7 @@ Atajos que se tomaron para llegar a la presentación del 2 de diciembre de 2026,
 | D-24 | El servidor confía en el tipo de archivo que declara el navegador al subir una foto; no revisa el contenido. | Un archivo que no es imagen se ve como iniciales; no se ejecuta nada. | Baja | Validar la cabecera del archivo en una función de servidor. |
 | D-25 | Las fotos cambiadas o quitadas quedan en Storage (máximo 20 por persona; solo las ve su dueño). | Ocupa espacio del plan gratis. | Baja | Una tarea programada que borre lo que no esté en `perfiles.foto`. |
 | D-26 | Las funciones `security definer` anteriores a la spec 09 usan `set search_path = public` sin `pg_temp` al final. | Solo un usuario que pueda crear objetos temporales en la misma sesión podría aprovecharlo; en Supabase los clientes no ejecutan SQL libre. | Baja | `alter function … set search_path = public, pg_temp` en todas, en una migración propia. |
+| D-28 | «Necesita tu atención» no avisa de una tarea cuyos únicos responsables están desactivados hasta que está por vencer (spec 11). | La tarea queda pendiente sin nadie que la vea durante horas. | Media | Agregar el caso «Sus responsables están desactivados» a `atencionAdmin` con los usuarios. |
 | D-27 | El mapa 3D depende de OpenFreeMap (gratis, sin acuerdo de servicio). | Si se cae, el mapa vuelve a la lista con un aviso. | Baja | Tener a mano otro estilo gratuito o servir las teselas del campus desde el propio proyecto. |
 
 ## // Lo que no es deuda
