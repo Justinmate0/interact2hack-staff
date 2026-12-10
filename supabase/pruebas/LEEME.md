@@ -10,13 +10,13 @@
 
 Con `rls-supabase.sql`: pegarlo en el editor SQL de Supabase y ejecutarlo. Termina con un error a propósito, `RESULTADOS: ...`, y ese error deshace todo lo que probó. Las líneas que dicen `FALLO` son problemas.
 
-Con `rls-real.mjs`, desde la raíz del repositorio y con `.env.local` lleno:
+Con `rls-real.mjs`, desde la raíz del repositorio, con `.env.local` lleno y las variables `PASS_STAFF`, `PASS_ADMIN` y `PASS_MASTER` con las contraseñas de ejemplo (en Git Bash: `export PASS_STAFF=...`):
 
 ```
 node --env-file=.env.local supabase/pruebas/rls-real.mjs
 ```
 
-Al final debe decir `TODAS LAS PRUEBAS PASARON`. Deja los datos de ejemplo como estaban.
+Al final debe decir `TODAS LAS PRUEBAS PASARON`. Solo suelta los candados que toma; no reinicia los datos.
 
 ## // Qué se comprobó de verdad
 

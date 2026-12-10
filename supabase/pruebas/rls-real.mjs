@@ -1,9 +1,16 @@
 // Pruebas de RLS contra el Supabase REAL, con la clave pública y cuentas de ejemplo, como lo haría
-// alguien desde el navegador. Correr: node --env-file=.env.local supabase/pruebas/rls-real.mjs
+// alguien desde el navegador. Las contraseñas vienen de variables de entorno (nunca en el repositorio):
+// PASS_STAFF, PASS_ADMIN, PASS_MASTER. Correr: node --env-file=.env.local supabase/pruebas/rls-real.mjs
+// No reinicia los datos de ejemplo al final: solo suelta los candados que toma.
 import { createClient } from '@supabase/supabase-js'
 
 const url = process.env.VITE_SUPABASE_URL
 const clave = process.env.VITE_SUPABASE_PUBLISHABLE_KEY
+const { PASS_STAFF, PASS_ADMIN, PASS_MASTER } = process.env
+if (!url || !clave || !PASS_STAFF || !PASS_ADMIN || !PASS_MASTER) {
+  console.error('Faltan variables: VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY, PASS_STAFF, PASS_ADMIN, PASS_MASTER')
+  process.exit(2)
+}
 let fallos = 0
 const prueba = (id, ok, detalle = '') => { console.log(`${ok ? 'OK    ' : 'FALLO '} ${id} ${detalle}`); if (!ok) fallos++ }
 
@@ -20,13 +27,13 @@ prueba('H-19.a anon no ve tareas', (await n(anon.from('tareas').select('id'))) =
 prueba('H-19.a anon no ve perfiles', (await n(anon.from('perfiles').select('id'))) === 0)
 prueba('anon no ejecuta funciones', !!(await anon.rpc('es_admin')).error)
 
-const ana = await como('ana.torres@estud.usfq.edu.ec', 'staff123')
-const luis = await como('luis.vega@estud.usfq.edu.ec', 'staff123')
-const pablo = await como('pablo.mena@estud.usfq.edu.ec', 'staff123')
-const mia = await como('mia.salazar@estud.usfq.edu.ec', 'staff123')
-const carla = await como('carla.ruiz@usfq.edu.ec', 'admin123')
+const ana = await como('ana.torres@estud.usfq.edu.ec', PASS_STAFF)
+const luis = await como('luis.vega@estud.usfq.edu.ec', PASS_STAFF)
+const pablo = await como('pablo.mena@estud.usfq.edu.ec', PASS_STAFF)
+const mia = await como('mia.salazar@estud.usfq.edu.ec', PASS_STAFF)
+const carla = await como('carla.ruiz@usfq.edu.ec', PASS_ADMIN)
 
-const titulos = async (c) => ((await c.from('tareas').select('titulo')).data ?? []).map((t) => t.titulo).sort()
+const titulos = async (c) => ((await c.from('tareas').select('titulo').eq('eliminada', false)).data ?? []).map((t) => t.titulo).sort()
 const tAna = await titulos(ana)
 prueba('R24 Ana ve sus 2 tareas y la urgente', tAna.length === 3 && tAna.includes('Reponer agua en el teatro') && !tAna.includes('Decorar el patio'), JSON.stringify(tAna))
 prueba('R24 Pablo (sin tareas) solo ve la urgente', (await titulos(pablo)).join() === 'Reponer agua en el teatro')
@@ -57,7 +64,7 @@ prueba('R14 no finaliza con pasos sin marcar', /Faltan pasos/.test(fin.error?.me
 const edit = await carla.rpc('tomar_edicion', { p_tarea: tareaAna.id })
 prueba('R12 el administrador no puede editar una tarea en ejecución', /en ejecución/.test(edit.error?.message ?? ''), edit.error?.message)
 const patio = (await carla.from('tareas').select('id').eq('titulo', 'Decorar el patio')).data[0]
-const master = await como('master@usfq.edu.ec', 'master123')
+const master = await como('master@usfq.edu.ec', PASS_MASTER)
 prueba('R13 Carla toma el candado', !(await carla.rpc('tomar_edicion', { p_tarea: patio.id })).error)
 const otro = await master.rpc('tomar_edicion', { p_tarea: patio.id })
 prueba('H-19.c R13 el otro administrador no puede tomarlo', /editando/.test(otro.error?.message ?? ''), otro.error?.message)
@@ -65,7 +72,6 @@ await carla.rpc('soltar_edicion', { p_tarea: patio.id })
 prueba('R13 al soltar, el otro sí puede', !(await master.rpc('tomar_edicion', { p_tarea: patio.id })).error)
 await master.rpc('soltar_edicion', { p_tarea: patio.id })
 
-// Dejar los datos como estaban.
-await master.rpc('reiniciar_demo')
+// Los candados ya se soltaron arriba; no se reinician datos aquí.
 console.log(fallos === 0 ? '\nTODAS LAS PRUEBAS PASARON' : `\n${fallos} PRUEBA(S) FALLARON`)
 process.exit(fallos === 0 ? 0 : 1)

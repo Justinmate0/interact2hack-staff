@@ -37,7 +37,7 @@ No cambian. Lo nuevo es el formulario «Crea tu contraseña nueva» que aparece 
 | Archivo | Qué hace |
 | --- | --- |
 | `supabase/schema.sql` | Esquema completo tal como está en Supabase: tablas, RLS, funciones, Realtime. |
-| `supabase/semilla.sql` | Cuentas y tareas de ejemplo (`reiniciar_demo`). |
+| `supabase/pruebas/` | Pruebas de RLS: `rls-supabase.sql` (simula a cada persona dentro de la base) y `rls-real.mjs` (desde Node con la clave pública). |
 | `supabase/functions/admin-usuarios/index.ts` | Crear usuario, cambiar contraseña ajena, activar o desactivar. |
 | `src/datos/cliente.ts` | Cliente de Supabase con la URL y la clave pública de `.env.local`. |
 | `src/datos/mapeo.ts` | Convierte filas de la base de datos a los tipos del dominio (puro, con pruebas). |
@@ -54,12 +54,24 @@ No cambian. Lo nuevo es el formulario «Crea tu contraseña nueva» que aparece 
 
 ## // Resultados
 
-Pendiente.
+Verificado de verdad el 10 de diciembre de 2026:
+
+- Migraciones 001 a 008 aplicadas en el proyecto Supabase real; `supabase/schema.sql` refleja el estado final.
+- `rls-supabase.sql` en el Supabase real: todas las líneas dieron lo esperado (staff solo ve lo suyo, no escribe directo, R11, R12, R13 con vencimiento de 10 minutos, R14, R24).
+- `npm test` y `npm run build` limpios (ver el pull request).
+- Función `admin-usuarios` desplegada (versión 2).
+
+No verificado: la app contra Supabase real desde un navegador, ni `rls-real.mjs` (el contenedor de la IA no llega a `*.supabase.co`). Se prueba en el despliegue de Vercel y en la computadora de Justin.
 
 ## // Pendientes
 
-Pendiente.
+- En el panel de Supabase (lo hace Justin): apagar «Allow new users to sign up» y poner la URL de Vercel en Site URL y Redirect URLs, necesario para el enlace de recuperar contraseña.
+- Recorrido con dos navegadores (administrador y staff) en el despliegue.
+- Correr `rls-real.mjs` con las contraseñas en variables de entorno.
+- Correo de credenciales (R4): sigue sin enviarse (D-03).
 
 ## // Revisión adversarial
 
-Pendiente.
+Hallazgos corregidos: contraseñas de ejemplo fijas y botones de cuentas en la pantalla de acceso (ahora contraseñas nuevas entregadas aparte), carreras en R11 y R13 (bloqueo `for update` y bloqueo consultivo por persona), observaciones guardables por otra persona que ejecuta la tarea, lugares visibles sin sesión de staff o admin, `reiniciar_demo` que ocultaba tareas completadas, desactivar usuarios que no sacaba al usuario de las tareas pendientes ni bloqueaba su acceso, el botón de reinicio visible siempre (ahora solo con `VITE_MODO_DEMO=1` y con confirmación).
+
+Aceptado como deuda: ver D-15 a D-19 en `docs/deuda-tecnica.md`.

@@ -7,7 +7,7 @@
 -- Escritura: el navegador NO puede insertar ni cambiar filas de tareas, pasos, responsables ni
 -- perfiles directamente. Todo cambio pasa por una función de este archivo (que revisa las reglas)
 -- o por la función de servidor `admin-usuarios` (que usa la clave secreta dentro del servidor).
--- Las migraciones de las specs siguientes están en `supabase/migraciones/`.
+-- Este archivo es el estado final aplicado en Supabase (migraciones 001 a 008 aplicadas con el MCP).
 
 -- ---------------------------------------------------------------------------------------------
 -- Tablas
@@ -155,7 +155,7 @@ create policy perfiles_ver on perfiles for select to authenticated
   using (es_admin() or id = (select auth.uid()) or perfil_visible(id));
 
 -- lugares: R8.
-create policy lugares_ver on lugares for select to authenticated using (true);
+create policy lugares_ver on lugares for select to authenticated using (es_admin() or es_staff());
 create policy lugares_crear on lugares for insert to authenticated with check (es_admin());
 
 -- tareas, pasos y responsables: R24. Escritura solo por las funciones de abajo.
@@ -174,8 +174,10 @@ create policy responsables_ver on tarea_responsables for select to authenticated
 create function tomar_edicion(p_tarea uuid) returns void
 language plpgsql security definer set search_path = public as $$
 declare
-  v_motivo text := motivo_no_cambiar(p_tarea);
+  v_motivo text;
 begin
+  perform 1 from tareas where id = p_tarea for update; -- serializa a dos administradores que tocan a la vez
+  v_motivo := motivo_no_cambiar(p_tarea);
   if v_motivo is not null then raise exception '%', v_motivo using errcode = 'P0001'; end if;
   update tareas set en_edicion_por = auth.uid(), en_edicion_desde = now() where id = p_tarea;
 end $$;
@@ -272,6 +274,7 @@ declare
   v_tarea tareas%rowtype;
   v_uid uuid := auth.uid();
 begin
+  perform pg_advisory_xact_lock(hashtext(coalesce(v_uid::text, ''))); -- R11: una sola tarea en ejecución por persona
   select t.* into v_tarea from tareas t join pasos p on p.tarea_id = t.id where p.id = p_paso and not p.quitado for update of t;
   if not found or not staff_ve_tarea(v_tarea.id) then
     raise exception 'No tienes acceso a esta tarea.' using errcode = '42501';
@@ -314,6 +317,9 @@ begin
   if v_tarea.completada_por is not null then raise exception 'La tarea ya está completada.' using errcode = 'P0001'; end if;
   if v_tarea.vence <= now() then
     raise exception 'La tarea venció. Un administrador debe cambiarle la fecha.' using errcode = 'P0001';
+  end if;
+  if v_tarea.ejecuta_por is not null and v_tarea.ejecuta_por <> auth.uid() then
+    raise exception 'Otra persona la está ejecutando.' using errcode = 'P0001';
   end if;
   update tareas set observaciones = left(coalesce(p_texto, ''), 2000) where id = p_tarea;
 end $$;
@@ -386,7 +392,8 @@ begin
   if not es_admin() then
     raise exception 'Solo un administrador puede reiniciar los datos de ejemplo.' using errcode = '42501';
   end if;
-  update tareas set eliminada = true where not eliminada;
+  update tareas set eliminada = true, en_edicion_por = null, en_edicion_desde = null
+   where not eliminada and completada_por is null; -- las completadas se conservan
   insert into lugares (nombre) values ('Casa Blanca'), ('Salón Azul'), ('Patio del Da Vinci'), ('Teatro Calderón de la Barca'), ('Teatro Shakespeare')
   on conflict (lower(nombre)) do nothing;
   select id into v_casa from lugares where nombre = 'Casa Blanca';
