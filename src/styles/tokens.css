@@ -118,6 +118,12 @@
   --tam-punto-guia: 8px;
   --grosor-anillo: 5px;
   --alto-escena-guia: 204px;
+  --ancho-filtro-estado: 150px; /* spec 14: tarjetas de estado del tablero */
+  --alto-filtro-estado: 64px;
+  --texto-filtro-cifra: 28px;
+  --ancho-recorrido: 320px; /* spec 14: tarjeta del recorrido guiado */
+  --margen-foco-recorrido: 6px;
+  --color-velo-recorrido: rgb(5 3 7 / 0.72);
   --espaciado-mayusculas: .08em;
   --borde-enfasis: 2px;
 }

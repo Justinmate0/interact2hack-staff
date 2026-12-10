@@ -6,9 +6,8 @@ import {
 import { buscarPorNombre, disponiblesEnDia, disponiblesPara } from '../dominio/usuarios'
 import * as servicio from '../datos/servicio'
 import { Aviso, Insignia, Marca, formatoHora, nombreEstado, textoReabierta } from '../componentes/Basicos'
-import { IconoCirculo } from '../componentes/iconos'
+import { IconoCirculo, type Icono } from '../componentes/iconos'
 import { Hoja } from '../componentes/Hoja'
-import { Plegable } from '../componentes/Plegable'
 import { ms, useCuenta, useFueraDeVista } from '../componentes/movimiento'
 import { accion, reflejarTarea, Avatar, Campo, EncabezadoCompacto, EstadoVacio, nombreDe, Titulo, type Comun } from './comunes'
 import { Marco } from './Marco'
@@ -22,6 +21,10 @@ import { Atencion, BotonAyuda, useAyuda } from './Orientacion'
 const TITULOS: Record<Grupo, string> = {
   vencidas: 'Vencidas', atrasadas: 'Atrasadas', porVencer: 'Próximas a vencer', enEjecucion: 'En ejecución',
   pendientes: 'Pendientes', sinAsignar: 'Sin asignar', completadas: 'Completadas',
+}
+const ICONO_GRUPO: Record<Grupo, Icono> = {
+  vencidas: 'vencida', atrasadas: 'atrasada', porVencer: 'porVencer', enEjecucion: 'enEjecucion',
+  pendientes: 'pendiente', sinAsignar: 'noAsignado', completadas: 'completada',
 }
 const INDICADORES: { estado: Estado; grupo: Grupo }[] = [
   { estado: 'completada', grupo: 'completadas' }, { estado: 'enEjecucion', grupo: 'enEjecucion' },
@@ -118,18 +121,21 @@ function Tablero({ c, recien, onCrear, onAbrir, onEquipo, onAyuda }: {
 }) {
   const vivas = c.datos.tareas.filter((t) => !t.eliminada)
   const grupos = gruposTablero(vivas, c.ahora)
-  const [abiertos, setAbiertos] = useState<Record<Grupo, boolean>>({
-    vencidas: true, atrasadas: true, porVencer: true, enEjecucion: true, pendientes: true, sinAsignar: true, completadas: false,
-  })
+  // H-49: un toque filtra por estado; «Mostrar todas» vuelve a la lista agrupada.
+  const [filtro, setFiltro] = useState<Grupo | 'todas'>('todas')
   const [ref, fuera] = useFueraDeVista<HTMLHeadingElement>()
   const total = vivas.length
   const hechas = grupos.completadas.length
   const cuenta = (e: Estado) => vivas.filter((t) => estadoDe(t, c.ahora) === e).length
   const suave = () => (ms('--duracion-hoja') ? 'smooth' : 'auto') as ScrollBehavior
   const ir = (g: Grupo) => {
-    setAbiertos((a) => ({ ...a, [g]: true }))
-    requestAnimationFrame(() => document.getElementById(`grupo-${g}`)?.scrollIntoView({ behavior: suave(), block: 'start' }))
+    setFiltro(g)
+    requestAnimationFrame(() => document.getElementById('filtro-estados')?.scrollIntoView({ behavior: suave(), block: 'start' }))
   }
+  // H-49.d: si el estado elegido se queda sin tareas, vuelve a «Mostrar todas».
+  const filtroVivo = filtro !== 'todas' && grupos[filtro].length === 0 ? 'todas' : filtro
+  const conTareas = ORDEN_GRUPOS.filter((g) => grupos[g].length > 0)
+  const mostrados = filtroVivo === 'todas' ? conTareas : [filtroVivo]
   useEffect(() => {
     if (recien) requestAnimationFrame(() => document.getElementById(`tarjeta-${recien}`)?.scrollIntoView({ behavior: suave(), block: 'center' }))
   }, [recien])
@@ -153,14 +159,37 @@ function Tablero({ c, recien, onCrear, onAbrir, onEquipo, onAyuda }: {
           <button className="boton primario presionable" onClick={onCrear}>Crear tarea</button>
         </>
       )}
-      {ORDEN_GRUPOS.filter((g) => grupos[g].length > 0).map((g) => (
-        <Plegable key={g} id={`grupo-${g}`} titulo={TITULOS[g]} cuenta={grupos[g].length} abierto={abiertos[g]}
-          onCambiar={(a) => setAbiertos((x) => ({ ...x, [g]: a }))}>
-          <div className="rejilla">
-            {grupos[g].map((t) => <TarjetaAdmin key={t.id} c={c} t={t} i={n++} recien={t.id === recien} onAbrir={() => onAbrir(t.id)} />)}
+      {total > 0 && (
+        <section id="filtro-estados" className="filtro-estados-zona" aria-labelledby="filtro-estados-t" data-recorrido="estados">
+          <h2 id="filtro-estados-t" className="subtitulo-lista">Tareas por estado</h2>
+          <div className="filtro-estados" role="group" aria-label="Filtrar por estado">
+            {conTareas.map((g) => (
+              <button key={g} className={`filtro-estado g-${g} presionable`} aria-pressed={filtroVivo === g} onClick={() => setFiltro(filtroVivo === g ? 'todas' : g)}>
+                <IconoCirculo tipo={ICONO_GRUPO[g]} />
+                <span className="filtro-cifra">{grupos[g].length}</span>
+                <span className="filtro-nombre">{TITULOS[g]}</span>
+              </button>
+            ))}
+            <button className="filtro-estado g-todas presionable" aria-pressed={filtroVivo === 'todas'} onClick={() => setFiltro('todas')}>
+              <IconoCirculo tipo="tablero" />
+              <span className="filtro-cifra">{total}</span>
+              <span className="filtro-nombre">Mostrar todas</span>
+            </button>
           </div>
-        </Plegable>
-      ))}
+        </section>
+      )}
+      <div key={filtroVivo} className="grupos-filtrados">
+        {mostrados.map((g) => (
+          <section key={g} className="grupo" id={`grupo-${g}`} aria-labelledby={`grupo-${g}-t`}>
+            <h2 className="grupo-titulo" id={`grupo-${g}-t`}>
+              <span className={`punto-grupo g-${g}`} aria-hidden="true" />{TITULOS[g]} <span className="cuenta">{grupos[g].length}</span>
+            </h2>
+            <div className="rejilla">
+              {grupos[g].map((t) => <TarjetaAdmin key={t.id} c={c} t={t} i={n++} recien={t.id === recien} onAbrir={() => onAbrir(t.id)} />)}
+            </div>
+          </section>
+        ))}
+      </div>
     </>
   )
 }

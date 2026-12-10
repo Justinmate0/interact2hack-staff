@@ -3,7 +3,7 @@ import {
   esAtrasada, estadoDe, esPorVencer, marcarPaso, puedeDesmarcar, puedeFinalizar, puedeFinalizarComo, puedeMarcar, tareasVisiblesAlStaff, textoRestante, type Tarea,
 } from '../dominio/tareas'
 import { Insignia, Marca, TarjetaTarea, formatoHora } from '../componentes/Basicos'
-import { IconoCirculo } from '../componentes/iconos'
+import { IconoCirculo, type Icono } from '../componentes/iconos'
 import { Hoja } from '../componentes/Hoja'
 import { escalon, ms, useFueraDeVista } from '../componentes/movimiento'
 import { accion, reflejarTarea, AvisosSuperiores, Avatar, EncabezadoCompacto, EstadoVacio, nombreDe, Titulo, type Comun } from './comunes'
@@ -14,12 +14,13 @@ import { Marco, PantallaPush } from './Marco'
 import { Perfil } from './Perfil'
 
 type Filtro = 'todas' | 'porVencer' | 'enEjecucion' | 'pendientes' | 'vencidas'
-const FILTROS: { id: Filtro; nombre: string; cumple: (t: Tarea, ahora: number) => boolean }[] = [
-  { id: 'todas', nombre: 'Todas', cumple: () => true },
-  { id: 'porVencer', nombre: 'Por vencer', cumple: (t, a) => esPorVencer(t, a) },
-  { id: 'enEjecucion', nombre: 'En ejecución', cumple: (t, a) => estadoDe(t, a) === 'enEjecucion' },
-  { id: 'pendientes', nombre: 'Pendientes', cumple: (t, a) => estadoDe(t, a) === 'pendiente' },
-  { id: 'vencidas', nombre: 'Vencidas y atrasadas', cumple: (t, a) => estadoDe(t, a) === 'vencida' },
+// H-50: cada filtro con el icono y el color de su estado.
+const FILTROS: { id: Filtro; nombre: string; icono: Icono; clase: string; cumple: (t: Tarea, ahora: number) => boolean }[] = [
+  { id: 'todas', nombre: 'Mostrar todas', icono: 'misTareas', clase: 'g-todas', cumple: () => true },
+  { id: 'porVencer', nombre: 'Por vencer', icono: 'porVencer', clase: 'g-porVencer', cumple: (t, a) => esPorVencer(t, a) },
+  { id: 'enEjecucion', nombre: 'En ejecución', icono: 'enEjecucion', clase: 'g-enEjecucion', cumple: (t, a) => estadoDe(t, a) === 'enEjecucion' },
+  { id: 'pendientes', nombre: 'Pendientes', icono: 'pendiente', clase: 'g-pendientes', cumple: (t, a) => estadoDe(t, a) === 'pendiente' },
+  { id: 'vencidas', nombre: 'Vencidas y atrasadas', icono: 'vencida', clase: 'g-vencidas', cumple: (t, a) => estadoDe(t, a) === 'vencida' },
 ]
 
 export function VistaStaff({ c }: { c: Comun }) {
@@ -92,10 +93,10 @@ function MisTareas({ c, mias, despedida, onAbrir, filtro, setFiltro, onAyuda }: 
       <TarjetaAhora s={siguienteAccion(c.datos.tareas, c.usuario.id, c.ahora)} onAbrir={onAbrir} />
       {activas.length > 0 && <h2 id="lista-tareas" className="subtitulo-lista">Todas tus tareas</h2>}
       {activas.length > 0 && (
-        <div className="resumen" role="group" aria-label="Filtrar mis tareas">
+        <div className="resumen" role="group" aria-label="Filtrar mis tareas" data-recorrido="filtros">
           {filtros.map((f) => (
-            <button key={f.id} className="chip presionable" aria-pressed={actual.id === f.id} onClick={() => setFiltro(f.id)}>
-              {f.nombre} <span className="chip-cuenta">{activas.filter((t) => f.cumple(t, c.ahora)).length}</span>
+            <button key={f.id} className={`chip presionable ${f.clase}`} aria-pressed={actual.id === f.id} onClick={() => setFiltro(f.id)}>
+              <IconoCirculo tipo={f.icono} />{f.nombre} <span className="chip-cuenta">{activas.filter((t) => f.cumple(t, c.ahora)).length}</span>
             </button>
           ))}
         </div>
