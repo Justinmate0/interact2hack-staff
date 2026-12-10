@@ -284,7 +284,6 @@ input[readonly] { color: var(--color-texto-suave); background: var(--color-super
 .chip.no-disponible { border-style: dashed; }
 
 /* Supuestos que se preguntan al cliente (PRD §8) e ideas nuestras */
-.por-confirmar { align-self: flex-start; display: inline-flex; align-items: center; gap: var(--espacio-1); padding: 2px var(--espacio-2); border: 1px dashed var(--color-borde-control); border-radius: var(--radio-pildora); color: var(--color-texto-suave); font: 600 var(--texto-navegacion)/16px var(--fuente-texto); }
 .nota-idea { display: flex; gap: var(--espacio-2); align-items: flex-start; margin-top: var(--espacio-2); padding: var(--espacio-2) var(--espacio-3); border: 1px dashed var(--color-borde-control); border-radius: var(--radio-control); color: var(--color-texto-suave); font-size: var(--texto-pequeno); line-height: 20px; }
 .nota-idea svg { flex: none; margin-top: 2px; }
 .motivo { display: flex; gap: var(--espacio-2); align-items: flex-start; padding: var(--espacio-3); border-radius: var(--radio-control); background: var(--color-superficie-alta); line-height: 20px; }

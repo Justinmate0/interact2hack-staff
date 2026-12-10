@@ -6,7 +6,7 @@ import { Aviso } from '../componentes/Basicos'
 import { IconoCirculo } from '../componentes/iconos'
 import { Hoja } from '../componentes/Hoja'
 import { escalon, useFueraDeVista } from '../componentes/movimiento'
-import { accion, Avatar, Campo, CampoContrasena, EncabezadoCompacto, PorConfirmar, Titulo, type Comun, type Tema } from './comunes'
+import { accion, Avatar, Campo, CampoContrasena, EncabezadoCompacto, Titulo, type Comun, type Tema } from './comunes'
 
 export function Perfil({ c, onGuia, onEstados }: { c: Comun; onGuia: () => void; onEstados: () => void }) {
   const [ref, fuera] = useFueraDeVista<HTMLHeadingElement>()
@@ -57,7 +57,6 @@ export function Perfil({ c, onGuia, onEstados }: { c: Comun; onGuia: () => void;
       <div className="tarjeta perfil-foto entra" style={escalon(1)}>
         <h2>Mi nombre y mi foto</h2>
         <p className="suave">El equipo los ve en las tareas y en Equipo. El correo y el teléfono los cambia un administrador.</p>
-        <PorConfirmar id="S-18" />
         <input ref={archivo} id="archivo-foto" type="file" accept="image/*" hidden onChange={(e) => void elegirFoto(e.target.files?.[0])} />
         <button className="boton secundario presionable" onClick={() => setNombre(true)}>Cambiar nombre</button>
         <button className="boton secundario presionable" disabled={!c.conectado || subiendo} onClick={() => archivo.current?.click()}>
@@ -73,7 +72,7 @@ export function Perfil({ c, onGuia, onEstados }: { c: Comun; onGuia: () => void;
         <div className="tarjeta entra" style={escalon(1)}>
           <h2>Mi disponibilidad</h2>
           <p className="suave">{resumenDisponibilidad(u)}</p>
-          <p className="suave">La define un administrador. Si no puedes asistir, avísale para que la cambie (R6).</p>
+          <p className="suave">La define un administrador. Si no puedes asistir, avísale para que la cambie.</p>
         </div>
       )}
       <fieldset className="tarjeta entra" style={escalon(2)}>

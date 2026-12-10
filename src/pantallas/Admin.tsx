@@ -10,7 +10,7 @@ import { IconoCirculo } from '../componentes/iconos'
 import { Hoja } from '../componentes/Hoja'
 import { Plegable } from '../componentes/Plegable'
 import { ms, useCuenta, useFueraDeVista } from '../componentes/movimiento'
-import { accion, reflejarTarea, Avatar, Campo, PorConfirmar, EncabezadoCompacto, EstadoVacio, nombreDe, Titulo, type Comun } from './comunes'
+import { accion, reflejarTarea, Avatar, Campo, EncabezadoCompacto, EstadoVacio, nombreDe, Titulo, type Comun } from './comunes'
 import { Marco } from './Marco'
 import { Perfil } from './Perfil'
 import { Equipo } from './Equipo'
@@ -179,7 +179,7 @@ function DetalleAdmin({ c, t, onEditar, onEliminada, onReabierta }: { c: Comun; 
     return (
       <div className="confirmacion">
         <p><strong>«{t.titulo}»</strong> deja de verse en el tablero y en las listas del staff.</p>
-        <p className="suave">No se pierde: queda guardada en el registro (S-06).</p>
+        <p className="suave">No se pierde: queda guardada en el registro.</p>
         {!borrado.ok && <Aviso tipo="error" icono="error">{borrado.motivo}</Aviso>}
         <button className="boton peligro presionable" disabled={!borrado.ok || !c.conectado} onClick={() => {
           const actual = c.datos.tareas.find((x) => x.id === t.id)
@@ -249,9 +249,8 @@ function DetalleAdmin({ c, t, onEditar, onEliminada, onReabierta }: { c: Comun; 
       )}
       {e === 'completada' && (
         <div className="acciones-detalle">
-          <p className="suave">Las completadas no se editan ni se borran: quedan como registro (R23). Si quedó mal hecha, puedes reabrirla (R30).</p>
+          <p className="suave">Las completadas no se editan ni se borran: quedan como registro. Si quedó mal hecha, puedes reabrirla.</p>
           <button className="boton secundario presionable" disabled={!puedeReabrir(t).ok || !c.conectado} onClick={() => setModo('reabrir')}>Reabrir</button>
-          <PorConfirmar id="S-28" />
         </div>
       )}
     </div>
@@ -315,7 +314,7 @@ function aLocal(d: Date) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
 }
 
-// Crear (tarea vacía) o editar una existente. Mientras se edita, la tarea queda marcada «en edición» (R13).
+// Crear (tarea vacía) o editar una existente. Mientras se edita, la tarea queda marcada «en edición».
 function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuardada: (t: Tarea) => void }) {
   const editando = !!tarea
   const [idNueva] = useState(() => crypto.randomUUID()) // el mismo id en cada intento: reintentar no duplica la tarea
@@ -392,7 +391,7 @@ function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuarda
 
   return (
     <form className="formulario" onSubmit={(e) => { e.preventDefault(); void guardar() }}>
-      {editando && <p className="suave">Mientras editas, los demás administradores la ven «en edición» y no la pueden cambiar (R13).</p>}
+      {editando && <p className="suave">Mientras editas, los demás administradores la ven «en edición» y no la pueden cambiar.</p>}
       {error && <Aviso tipo="error" icono="error">{error}</Aviso>}
       <Campo id="titulo" etiqueta="Título" valor={titulo} onCambiar={setTitulo} error={errTitulo} />
       <div className="campo">
@@ -406,7 +405,7 @@ function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuarda
       {esOtro && (
         <Campo id="otro-lugar" etiqueta="Nombre del lugar" valor={otroLugar} onCambiar={setOtroLugar} error={errLugar} autoFocus maxLength={60} />
       )}
-      {esOtro && lugarResuelto?.ok && lugarResuelto.nuevo && <p className="suave ayuda">Queda guardado en la lista de lugares (S-26).</p>}
+      {esOtro && lugarResuelto?.ok && lugarResuelto.nuevo && <p className="suave ayuda">Queda guardado en la lista de lugares.</p>}
       <Campo id="vence" etiqueta="Vence" tipo="datetime-local" valor={vence} onCambiar={setVence} error={errFecha} />
       <div>
         <span className="etiqueta">Pasos del checklist</span>
@@ -423,7 +422,7 @@ function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuarda
             )}
           </div>
         ))}
-        {pasos.some((p) => p.hecho) && <p className="suave ayuda">Los pasos ya marcados se conservan (S-22).</p>}
+        {pasos.some((p) => p.hecho) && <p className="suave ayuda">Los pasos ya marcados se conservan.</p>}
         {errPasos && <p id="e-pasos" className="error-campo">{errPasos}</p>}
         <button type="button" className="boton secundario presionable" onClick={() => setPasos([...pasos, { texto: '', hecho: false }])}>Agregar paso</button>
       </div>
@@ -436,7 +435,7 @@ function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuarda
       </div>
       <fieldset className="grupo-campos">
         <legend className="etiqueta">Responsables (opcional)</legend>
-        <p className="suave">Solo aparece el staff disponible el día y la hora en que vence (R5).</p>
+        <p className="suave">Solo aparece el staff disponible el día y la hora en que vence.</p>
         {candidatos.length === 0 && <Aviso tipo="atencion" icono="atencion">Nadie está disponible a esa hora. Puedes guardarla sin asignar o cambiar la hora.</Aviso>}
         {candidatos.length > 0 && (
           <div className="campo">
@@ -463,7 +462,7 @@ function FormTarea({ c, tarea, onGuardada }: { c: Comun; tarea?: Tarea; onGuarda
         {errResp && <p className="error-campo">{errResp}</p>}
         {choques.map(({ id, otra }) => (
           <Aviso key={id} tipo="atencion" icono="atencion">
-            {nombreDe(c, id)} ya tiene «{otra!.titulo}», que vence a la misma hora (R29).
+            {nombreDe(c, id)} ya tiene «{otra!.titulo}», que vence a la misma hora.
           </Aviso>
         ))}
       </fieldset>

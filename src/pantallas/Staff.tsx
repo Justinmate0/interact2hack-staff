@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react'
 import {
-  MOTIVO_OTRA_PERSONA, PREFIJO_TERMINA_PRIMERO, esAtrasada, estadoDe, esPorVencer, marcarPaso, puedeDesmarcar, puedeFinalizar, puedeFinalizarComo, puedeMarcar, tareasVisiblesAlStaff, textoRestante, type Tarea,
+  esAtrasada, estadoDe, esPorVencer, marcarPaso, puedeDesmarcar, puedeFinalizar, puedeFinalizarComo, puedeMarcar, tareasVisiblesAlStaff, textoRestante, type Tarea,
 } from '../dominio/tareas'
 import { Insignia, Marca, TarjetaTarea, formatoHora } from '../componentes/Basicos'
 import { IconoCirculo } from '../componentes/iconos'
 import { Hoja } from '../componentes/Hoja'
 import { escalon, ms, useFueraDeVista } from '../componentes/movimiento'
-import { accion, reflejarTarea, AvisosSuperiores, Avatar, EncabezadoCompacto, EstadoVacio, nombreDe, PorConfirmar, Titulo, type Comun } from './comunes'
+import { accion, reflejarTarea, AvisosSuperiores, Avatar, EncabezadoCompacto, EstadoVacio, nombreDe, Titulo, type Comun } from './comunes'
 import * as servicio from '../datos/servicio'
 import { indiceSiguientePaso, mostrarFinalizar, MOTIVO_SIN_CONEXION, queHacerSi, siguienteAccion } from '../dominio/guia'
 import { BotonAyuda, TarjetaAhora, useAyuda } from './Orientacion'
@@ -136,9 +136,7 @@ function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volve
   const hechos = t.pasos.filter((p) => p.hecho).length
   const faltan = t.pasos.length - hechos
   const motivo = !c.conectado ? MOTIVO_SIN_CONEXION : permiso.motivo
-  // Marca qué supuesto del PRD explica el bloqueo, para preguntarlo al cliente.
   const atrasada = esAtrasada(t, c.ahora)
-  const supuesto = !c.conectado ? '' : permiso.motivo.startsWith(PREFIJO_TERMINA_PRIMERO) ? 'S-19' : atrasada ? 'S-27' : e === 'vencida' ? 'S-02' : permiso.motivo === MOTIVO_OTRA_PERSONA ? 'S-12' : ''
   const finalizarOk = c.conectado && puedeFinalizarComo(t, c.usuario.id, c.ahora).ok // N-17: R11 no impide cerrar una atrasada completa
   const companeros = c.datos.usuarios.filter((u) => u.activo && t.responsables.includes(u.id) && u.id !== c.usuario.id) // R26
   const activas = tareasVisiblesAlStaff(tareas, c.usuario.id).filter((x) => x.id === t.id)
@@ -188,7 +186,6 @@ function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volve
               <div>
                 <p className="negrita">{motivo}</p>
                 {queHacer && <p className="suave">{queHacer}</p>}
-                {supuesto && <PorConfirmar id={supuesto} />}
               </div>
             </div>
           )}
@@ -238,7 +235,6 @@ function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volve
           {(cerrar) => (
             <div className="confirmacion">
               <p>Pasa a tu historial. Si quedó algo mal, solo un administrador la puede reabrir.</p>
-              <PorConfirmar id="S-28" />
               <button className="boton primario presionable" onClick={() => cerrar(() => {
                 void accion(c, servicio.finalizarTarea(t.id, obs), 'Tarea finalizada. ¡Buen trabajo!').then((hecho) => {
                   if (hecho) setTimeout(() => volver(t.id), 700)

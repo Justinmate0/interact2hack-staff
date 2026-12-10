@@ -10,7 +10,7 @@ import { IconoCirculo } from '../componentes/iconos'
 import { Hoja } from '../componentes/Hoja'
 import { Plegable } from '../componentes/Plegable'
 import { escalon, useFueraDeVista } from '../componentes/movimiento'
-import { accion, Avatar, Campo, EncabezadoCompacto, PorConfirmar, Titulo, type Comun } from './comunes'
+import { accion, Avatar, Campo, EncabezadoCompacto, Titulo, type Comun } from './comunes'
 
 type Hojas = { tipo: 'nuevo' } | { tipo: 'ficha'; id: string } | null
 
@@ -29,7 +29,7 @@ export function Equipo({ c }: { c: Comun }) {
       <EncabezadoCompacto titulo="Equipo" fuera={fuera} />
       <Titulo texto="Equipo" refTitulo={ref}
         accion={<button className="boton primario chico presionable" onClick={() => setHoja({ tipo: 'nuevo' })}><IconoCirculo tipo="crear" /> Nuevo usuario</button>}>
-        <p className="suave">Las cuentas las crea un administrador: no hay registro abierto (R2).</p>
+        <p className="suave">Las cuentas las crea un administrador: no hay registro abierto.</p>
       </Titulo>
 
       <DisponiblesPorDia c={c} onAbrir={(id) => setHoja({ tipo: 'ficha', id })} />
@@ -128,7 +128,7 @@ function NuevoUsuario({ c, onListo }: { c: Comun; onListo: () => void }) {
         </div>
         {creado.entrega === 'correo'
           ? <p className="suave">Cópialas y envíaselas por correo: la herramienta todavía no manda correos.</p>
-          : <p className="suave">Dáselas en persona. Al entrar, puede cambiar la contraseña desde su perfil (R4).</p>}
+          : <p className="suave">Dáselas en persona. Al entrar, puede cambiar la contraseña desde su perfil.</p>}
         <button className="boton primario presionable" onClick={onListo}>Listo</button>
       </div>
     )
@@ -181,12 +181,12 @@ function FormUsuario({ c, u, onGuardar, onCancelar }: { c: Comun; u?: Usuario; o
               </label>
             ))}
           </div>
-          <p className="suave">Cada usuario tiene un solo perfil (R1).</p>
+          <p className="suave">Cada usuario tiene un solo perfil.</p>
         </fieldset>
       )}
       <Campo id="u-nombre" etiqueta="Nombre completo" valor={b.nombre} onCambiar={(v) => set('nombre', v)} error={ver(errores.nombre)} autoComplete="off" maxLength={80} />
       <Campo id="u-correo" etiqueta="Correo institucional" tipo="email" valor={b.correo} onCambiar={(v) => set('correo', v)} error={ver(errores.correo)} autoComplete="off" inputMode="email" />
-      <Campo id="u-tel" etiqueta="Celular" tipo="tel" valor={b.telefono} onCambiar={(v) => set('telefono', v)} error={ver(errores.telefono)} autoComplete="off" inputMode="tel" ayuda="10 dígitos. El staff lo ve para coordinar (R26)." />
+      <Campo id="u-tel" etiqueta="Celular" tipo="tel" valor={b.telefono} onCambiar={(v) => set('telefono', v)} error={ver(errores.telefono)} autoComplete="off" inputMode="tel" ayuda="10 dígitos. El staff lo ve para coordinar." />
       {!u && (
         <>
           <div className="campo">
@@ -198,7 +198,7 @@ function FormUsuario({ c, u, onGuardar, onCancelar }: { c: Comun; u?: Usuario; o
             {ver(errClave) && <p className="error-campo">{errClave}</p>}
           </div>
           <fieldset className="grupo-campos">
-            <legend className="etiqueta">¿Cómo le entregas las credenciales? (R4)</legend>
+            <legend className="etiqueta">¿Cómo le entregas las credenciales?</legend>
             <div className="segmentos dos">
               {(['correo', 'persona'] as const).map((x) => (
                 <label key={x} className="segmento">
@@ -282,7 +282,7 @@ function FichaUsuario({ c, u, onCerrar }: { c: Comun; u: Usuario; onCerrar: (des
           if (hecho) { setModo('ver'); setClave('') }
         })
       }}>
-        <p className="suave">Úsalo cuando alguien olvidó su contraseña (R4). Dísela en persona.</p>
+        <p className="suave">Úsalo cuando alguien olvidó su contraseña. Dísela en persona.</p>
         <div className="campo">
           <label htmlFor="f-clave">Contraseña nueva</label>
           <div className="campo-con-boton">
@@ -304,7 +304,6 @@ function FichaUsuario({ c, u, onCerrar }: { c: Comun; u: Usuario; onCerrar: (des
           <li>Sus {hechas.length} tareas completadas se conservan con su nombre.</li>
           <li>Sale de {suyas.length} {suyas.length === 1 ? 'tarea pendiente' : 'tareas pendientes'}{quedanSolas ? `; ${quedanSolas} quedan sin asignar` : ''}.</li>
         </ul>
-        <PorConfirmar id="S-24" />
         <button className="boton peligro presionable" disabled={!borrar.ok || !c.conectado} onClick={() => onCerrar(() => {
           void accion(c, servicio.ponerActivo(u.id, false), `${u.nombre} quedó desactivado.`)
         })}>Sí, desactivar</button>
@@ -402,7 +401,6 @@ function DisponiblesPorDia({ c, onAbrir }: { c: Comun; onAbrir: (id: string) => 
             ))}
           </ul>
         )}
-      <PorConfirmar id="S-29" />
     </section>
   )
 }

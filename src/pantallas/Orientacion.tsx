@@ -7,7 +7,6 @@ import { Hoja } from '../componentes/Hoja'
 import { IconoCirculo, type Icono } from '../componentes/iconos'
 import { curva, ms, px } from '../componentes/movimiento'
 import { guiaVista, marcarGuiaVista } from '../datos/preferencias'
-import { PorConfirmar } from './comunes'
 
 type Perfil = 'admin' | 'staff'
 const entrada = () => ({
@@ -186,7 +185,6 @@ function Guia({ perfil, onListo }: { perfil: Perfil; onListo: () => void }) {
       </div>
       <button className="boton primario presionable" onClick={() => (ultimo ? onListo() : setI(i + 1))}>{ultimo ? 'Entendido' : 'Siguiente'}</button>
       {!ultimo && <button className="boton secundario presionable" onClick={onListo}>Saltar</button>}
-      <PorConfirmar id="S-32" />
     </div>
   )
 }

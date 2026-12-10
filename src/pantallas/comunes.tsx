@@ -53,11 +53,6 @@ export function Avatar({ nombre, foto, tam = '' }: { nombre: string; foto?: stri
   return <span className={`avatar ${tam}`} aria-hidden="true">{iniciales(nombre)}</span>
 }
 
-// Marca los comportamientos que todavía son supuesto y se preguntan al cliente (PRD §8).
-export function PorConfirmar({ id }: { id: string }) {
-  return <span className="por-confirmar">Por confirmar con el cliente · {id}</span>
-}
-
 export function Franja({ titulo, compacto, nombre }: { titulo: string; compacto: boolean; nombre: string }) {
   return (
     <header className="franja">
