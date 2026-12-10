@@ -222,6 +222,8 @@ Todos los iconos son **círculos** de 16 px, dibujados en SVG con trazo de 1,6 p
 | En edición | Círculo con una raya | Marca |
 | Urgente | Círculo relleno | Marca |
 | Sin responsables | Círculo de contorno punteado | Marca |
+| Atrasada | Círculo con manecillas y un punto al centro | Marca (v1.4, N-17) |
+| Reabierta | Círculo con una flecha que vuelve | Marca (v1.4, R30) |
 | Por vencer | Círculo con manecillas | Aviso |
 | Sin conexión | Círculo con una diagonal | Aviso |
 | Atención al asignar | Círculo con exclamación | Aviso |
@@ -248,7 +250,7 @@ Solo parpadea el punto de «En ejecución» (`--pulso`, ver §5.5): es lo único
 
 Márgenes laterales: `--espacio-4` en celular y `--espacio-6` en escritorio. Sin desplazamiento horizontal a 390 px.
 
-**Tablero del administrador (PRD R22).** Grupos en este orden, cada uno con un encabezado que lleva su nombre y la cantidad: Vencidas, Próximas a vencer, En ejecución, Pendientes, Sin asignar y Completadas. Completadas va al final, plegado, y se abre al tocarlo. Una tarea sin asignar a la que le falta menos de 1 hora va en Próximas a vencer, y una vencida sin responsables va en Vencidas con su marca (PRD R22, S-11, S-15).
+**Tablero del administrador (PRD R22).** Grupos en este orden, cada uno con un encabezado que lleva su nombre y la cantidad: Vencidas, Atrasadas (v1.4: vencidas que el estudiante ya empezó y puede terminar, S-27), Próximas a vencer, En ejecución, Pendientes, Sin asignar y Completadas. Completadas va al final, plegado, y se abre al tocarlo. Una tarea sin asignar a la que le falta menos de 1 hora va en Próximas a vencer, y una vencida sin responsables va en Vencidas con su marca (PRD R22, S-11, S-15).
 
 ## 7. Componentes
 
@@ -278,7 +280,7 @@ Estados: normal, foco (anillo), con error (borde y mensaje en `--color-vencida`,
 
 ### 7.3 Insignia de estado
 
-Píldora (`--radio-pildora`) con icono y texto, en los colores de §5.1. Una por tarea. Estados: No asignado, Pendiente, En ejecución, Completada, Vencida. Marcas adicionales: «En edición» (círculo con raya), «Urgente» (círculo relleno) y «Sin responsables» (círculo punteado, con borde `--color-borde-control`). El texto siempre está visible; el icono es decorativo (`aria-hidden`).
+Píldora (`--radio-pildora`) con icono y texto, en los colores de §5.1. Una por tarea. Estados: No asignado, Pendiente, En ejecución, Completada, Vencida. Marcas adicionales: «En edición» (círculo con raya), «Urgente» (círculo relleno), «Sin responsables» (círculo punteado, con borde `--color-borde-control`), «Atrasada» (v1.4: fondo `--color-por-vencer` con texto `--color-sobre-aviso`, va junto a la insignia «Vencida» cuando el estudiante ya había empezado; N-17, S-27) y «Reabierta» (v1.4: superficie con borde `--color-borde-control`; dice «Reabierta N veces» si pasó más de una vez y se queda aunque se vuelva a completar, como rastro; R30). El texto siempre está visible; el icono es decorativo (`aria-hidden`).
 
 ### 7.4 Tarjeta de tarea
 
@@ -379,7 +381,7 @@ Plano de bloques dentro de un marco punteado, uno por lugar del evento (PRD R8).
 
 ### 7.20 Detalle del administrador (v1.3)
 
-Hoja con la insignia, las marcas, el título, el lugar, la hora y el tiempo restante; los responsables con su teléfono (enlace `tel:`); los pasos en solo lectura (círculo con visto o vacío); las observaciones del staff con borde izquierdo y en cursiva; y quién la completó. Abajo, «Editar» (o «Cambiar fecha o reasignar» si está vencida) y «Eliminar». Si no se puede (en ejecución, completada u otro administrador la está editando), los botones quedan deshabilitados y se escribe el motivo. «Eliminar» cambia la misma Hoja a una confirmación; no se abre una segunda Hoja encima.
+Hoja con la insignia, las marcas, el título, el lugar, la hora y el tiempo restante; los responsables con su teléfono (enlace `tel:`); los pasos en solo lectura (círculo con visto o vacío); las observaciones del staff con borde izquierdo y en cursiva; y quién la completó. Abajo, «Editar» (o «Cambiar fecha o reasignar» si está vencida) y «Eliminar». En una completada va «Reabrir» (v1.4, R30): cambia la misma Hoja a un formulario con «Nueva fecha y hora límite» (obligatoria, futura) y «Aclaración para el staff» (opcional, se agrega a las indicaciones), y los botones «Reabrir tarea» y «Cancelar» (S-28). Arriba de los botones van, como Aviso de atención, los responsables desactivados que salen, si queda sin responsables, quién no está disponible a la nueva hora (R5) y los choques de hora (R29); avisan, no bloquean. Si no se puede (en ejecución, completada u otro administrador la está editando), los botones quedan deshabilitados y se escribe el motivo. «Eliminar» cambia la misma Hoja a una confirmación; no se abre una segunda Hoja encima.
 
 Mientras un administrador edita, la tarjeta lleva la marca «En edición por [nombre]» (`--color-en-edicion`, icono de círculo con una raya) para los demás, y «La estás editando» para él (R13).
 
@@ -541,3 +543,5 @@ Además:
 | D-36 | Con dos administradores, el que no edita ve la marca «En edición por [nombre]» y no puede editar. | Abrir dos pestañas con administradores distintos; editar en una: en la otra aparece la marca y «Editar» está deshabilitado con el motivo. |
 | D-37 | El Mapa dice que es idea nuestra y no ubicación en tiempo real. | En la pantalla Mapa se ve la nota de §7.18 debajo del título. |
 | D-38 | Al asignar, solo aparece el staff disponible a la hora de vencimiento. | Con una tarea que vence a las 03:00, no aparece nadie y se ve «Nadie está disponible a esa hora». |
+| D-39 | Una vencida que el estudiante ya empezó lleva la marca «Atrasada» y él puede seguir marcando y finalizar; los demás no (v1.4). | Con una tarea en ejecución que vence, el que la empezó ve «Atrasada» y casillas activas; otro responsable ve el motivo escrito y las casillas deshabilitadas. |
+| D-40 | Una completada se puede reabrir con fecha futura y vuelve a pendiente con la marca «Reabierta» (v1.4). | En el detalle de una completada, «Reabrir» abre el formulario; con una fecha pasada sale el error en el campo; con una futura la tarjeta queda Pendiente con «Reabierta». |

@@ -36,7 +36,7 @@ export async function cargarTodo(ahora = Date.now()): Promise<Datos> {
   const [p, l, t, s, r] = await Promise.all([
     supabase.from('perfiles').select('id,nombre,correo,telefono,perfil,master,activo,disponibilidad,entrega'),
     supabase.from('lugares').select('id,nombre').order('nombre'),
-    supabase.from('tareas').select('id,titulo,lugar_id,vence,urgente,ejecuta_por,completada_por,indicaciones,observaciones,eliminada,en_edicion_por,en_edicion_desde'),
+    supabase.from('tareas').select('id,titulo,lugar_id,vence,urgente,ejecuta_por,completada_por,indicaciones,reabierta_veces,completada_antes_por,observaciones,eliminada,en_edicion_por,en_edicion_desde'),
     supabase.from('pasos').select('id,tarea_id,orden,texto,hecho,quitado'),
     supabase.from('tarea_responsables').select('tarea_id,usuario_id,quitado'),
   ])
@@ -104,6 +104,10 @@ export async function agregarLugar(nombre: string) {
   const { error } = await supabase.from('lugares').insert({ nombre })
   if (error?.code === '23505') throw new ErrorServicio('Ese lugar ya está en la lista.')
   ok(error)
+}
+// R30, S-28: reabrir una completada con fecha nueva y aclaración opcional.
+export async function reabrirTarea(id: string, vence: string, aclaracion: string) {
+  ok((await supabase.rpc('reabrir_tarea', { p_tarea: id, p_vence: vence, p_aclaracion: aclaracion })).error)
 }
 export async function reiniciarDemo() { ok((await supabase.rpc('reiniciar_demo')).error) }
 

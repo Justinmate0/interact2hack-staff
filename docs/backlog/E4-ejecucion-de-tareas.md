@@ -17,7 +17,7 @@ Como persona del staff, quiero marcar los pasos y confirmar al terminar, para qu
 - **H-11.b** DADO que tengo una tarea en ejecución, CUANDO intento marcar pasos de otra, ENTONCES no me deja y me dice cuál terminar primero (R11).
 - **H-11.c** DADO que quedan pasos sin marcar, ENTONCES «Finalizar tarea» está deshabilitado y dice cuántos faltan (R14).
 - **H-11.d** DADO que marqué todos los pasos, CUANDO presiono finalizar, ENTONCES la app pide confirmación y, si acepto, queda completada con mi nombre (R14, R16).
-- **H-11.e** DADO una tarea completada, ENTONCES no se reabre ni se desmarca (R14, S-16).
+- **H-11.e** DADO una tarea completada, ENTONCES el staff no la reabre ni la desmarca; solo un administrador la puede reabrir (R14, R30, S-16, H-25).
 - **H-11.f** DADO que escribo observaciones, ENTONCES las ve el administrador en el detalle de la tarea (R15).
 
 ## // H-12 · Tareas compartidas, vencidas y mi historial

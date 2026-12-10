@@ -21,8 +21,10 @@ export interface Tarea {
   completadaPor: string | null
   indicaciones: string // R7, N-16: indicación extra del administrador; no es un paso (las observaciones son del staff, R15)
   observaciones: string
+  reabiertaVeces?: number // R30, S-28: cuántas veces un administrador la reabrió
   eliminada?: boolean // R23, S-06: se oculta pero no se pierde
   enEdicionPor?: string | null // R13: administrador que la está editando
+  completadaAntesPor?: string | null // S-28: quién la había completado antes de reabrirla (registro)
 }
 
 export type { Usuario } from './usuarios'
@@ -50,6 +52,11 @@ export function estadoDe(t: Tarea, ahora: number): Estado {
   return 'noAsignado'
 }
 
+// R9, R20, N-17, S-27: vencida que quien la ejecuta ya había empezado. Esa persona la puede terminar.
+export function esAtrasada(t: Tarea, ahora: number): boolean {
+  return estadoDe(t, ahora) === 'vencida' && !!t.ejecutaPor && t.pasos.some((p) => p.hecho)
+}
+
 // R19: próxima a vencer = falta menos de 1 hora (y no está completada ni vencida).
 export function esPorVencer(t: Tarea, ahora: number): boolean {
   const e = estadoDe(t, ahora)
@@ -57,10 +64,11 @@ export function esPorVencer(t: Tarea, ahora: number): boolean {
   return new Date(t.vence).getTime() - ahora < HORA
 }
 
-export type Grupo = 'vencidas' | 'porVencer' | 'enEjecucion' | 'pendientes' | 'sinAsignar' | 'completadas'
+export type Grupo = 'vencidas' | 'atrasadas' | 'porVencer' | 'enEjecucion' | 'pendientes' | 'sinAsignar' | 'completadas'
 
 export const ORDEN_GRUPOS: Grupo[] = [
   'vencidas',
+  'atrasadas',
   'porVencer',
   'enEjecucion',
   'pendientes',
@@ -71,7 +79,7 @@ export const ORDEN_GRUPOS: Grupo[] = [
 export function grupoDe(t: Tarea, ahora: number): Grupo {
   const e = estadoDe(t, ahora)
   if (e === 'completada') return 'completadas'
-  if (e === 'vencida') return 'vencidas'
+  if (e === 'vencida') return esAtrasada(t, ahora) ? 'atrasadas' : 'vencidas'
   if (esPorVencer(t, ahora)) return 'porVencer'
   if (e === 'enEjecucion') return 'enEjecucion'
   if (e === 'pendiente') return 'pendientes'
@@ -82,6 +90,7 @@ export function grupoDe(t: Tarea, ahora: number): Grupo {
 export function gruposTablero(tareas: Tarea[], ahora: number): Record<Grupo, Tarea[]> {
   const res: Record<Grupo, Tarea[]> = {
     vencidas: [],
+    atrasadas: [],
     porVencer: [],
     enEjecucion: [],
     pendientes: [],
@@ -108,18 +117,50 @@ export interface Permiso {
   motivo: string
 }
 
-// R10, R11, R16, R20: cuándo un estudiante puede marcar un paso.
-export function puedeMarcar(t: Tarea, tareas: Tarea[], usuarioId: string, ahora: number): Permiso {
+export const MOTIVO_VENCIDA = 'La tarea venció. Un administrador debe cambiarle la fecha.'
+export const MOTIVO_ATRASADA_AJENA = 'Está atrasada: solo la puede terminar quien la empezó.'
+
+// R10, R16, R20, N-17: permiso sobre la tarea misma, sin mirar las otras tareas (R11).
+function permisoPropio(t: Tarea, usuarioId: string, ahora: number): Permiso {
   const e = estadoDe(t, ahora)
   if (e === 'completada') return { ok: false, motivo: 'La tarea ya está completada.' }
-  if (e === 'vencida') return { ok: false, motivo: 'La tarea venció. Un administrador debe cambiarle la fecha.' }
+  if (e === 'vencida') {
+    if (!esAtrasada(t, ahora)) return { ok: false, motivo: MOTIVO_VENCIDA }
+    if (t.ejecutaPor !== usuarioId) return { ok: false, motivo: MOTIVO_ATRASADA_AJENA }
+    // Mientras un administrador le cambia la fecha, no se marca: si no, al guardar se perderían los pasos nuevos (S-22).
+    if (t.enEdicionPor) return { ok: false, motivo: 'Un administrador le está cambiando la fecha. Espera un momento.' }
+  }
   if (t.ejecutaPor && t.ejecutaPor !== usuarioId && e === 'enEjecucion') {
     return { ok: false, motivo: 'Otra persona la está ejecutando.' }
   }
+  return { ok: true, motivo: '' }
+}
+
+// R10, R11, R16, R20: cuándo un estudiante puede marcar un paso.
+export function puedeMarcar(t: Tarea, tareas: Tarea[], usuarioId: string, ahora: number): Permiso {
+  const propio = permisoPropio(t, usuarioId, ahora)
+  if (!propio.ok) return propio
   const otra = tareaEnEjecucionDe(tareas, usuarioId, ahora)
   if (otra && otra.id !== t.id) {
     return { ok: false, motivo: `Termina primero «${otra.titulo}».` }
   }
+  return { ok: true, motivo: '' }
+}
+
+// N-17, S-27: en una atrasada no se desmarca el último paso marcado; si no, la persona perdería
+// el permiso de terminarla y la tarea quedaría vencida sin vuelta atrás.
+export function puedeDesmarcar(t: Tarea, indice: number, ahora: number): boolean {
+  if (!t.pasos[indice]?.hecho || !esAtrasada(t, ahora)) return true
+  return t.pasos.filter((p) => p.hecho).length > 1
+}
+
+// R14, N-17: puede finalizar si tiene todo marcado y la tarea es suya. R11 no aplica aquí: la base de datos
+// deja cerrar una atrasada aunque la persona ya tenga otra en ejecución (S-27), porque ya no marca nada.
+export function puedeFinalizarComo(t: Tarea, usuarioId: string, ahora: number): Permiso {
+  if (!puedeFinalizar(t)) return { ok: false, motivo: 'Faltan pasos por marcar.' }
+  const propio = permisoPropio(t, usuarioId, ahora)
+  if (!propio.ok) return propio
+  if (t.ejecutaPor !== usuarioId) return { ok: false, motivo: 'Solo quien la está ejecutando puede finalizarla.' }
   return { ok: true, motivo: '' }
 }
 
@@ -161,8 +202,9 @@ export function choqueDeHora(tareas: Tarea[], usuarioId: string, vence: string, 
 
 // R21: texto del contador de tiempo restante.
 export function textoRestante(t: Tarea, ahora: number): string {
+  if (new Date(t.vence).getTime() <= ahora) return esAtrasada(t, ahora) ? 'Atrasada: la termina quien la empezó' : 'Venció'
   const min = minutosRestantes(t, ahora)
-  if (min <= 0) return 'Venció'
+  if (min < 1) return 'Falta menos de 1 min'
   if (min < 60) return `Faltan ${min} min`
   const h = Math.floor(min / 60)
   const m = min % 60
@@ -230,4 +272,41 @@ export function validarIndicaciones(texto: string): { ok: boolean; motivo: strin
   const limpio = texto.trim()
   if ([...limpio].length > MAX_INDICACIONES) return { ok: false, motivo: `Las indicaciones tienen como máximo ${MAX_INDICACIONES} caracteres.`, texto: limpio }
   return { ok: true, motivo: '', texto: limpio }
+}
+
+// R30, S-28: reabrir una tarea completada.
+export function puedeReabrir(t: Tarea): Permiso {
+  if (t.eliminada) return { ok: false, motivo: 'La tarea ya no existe.' }
+  if (!t.completadaPor) return { ok: false, motivo: 'Solo se reabre una tarea completada.' }
+  return { ok: true, motivo: '' }
+}
+
+// Recorta solo espacios, tabuladores y saltos de línea, igual que `btrim(x, E' \t\r\n')` en la base de datos.
+export const recortar = (s: string) => s.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '')
+
+// Une la aclaración a las indicaciones, igual que la función `reabrir_tarea` de la base de datos.
+export function indicacionesConAclaracion(indicaciones: string, aclaracion: string): string {
+  const a = recortar(aclaracion)
+  if (!a) return indicaciones
+  return indicaciones ? `${indicaciones}\n\nAclaración: ${a}` : `Aclaración: ${a}`
+}
+
+// `activo` dice si un responsable sigue activo: los desactivados salen de la tarea al reabrirla (C-08, S-24).
+export function reabrir(
+  t: Tarea, vence: string, aclaracion: string, ahora: number, activo: (id: string) => boolean = () => true,
+): { ok: boolean; motivo: string; tarea: Tarea } {
+  const p = puedeReabrir(t)
+  if (!p.ok) return { ...p, tarea: t }
+  const fecha = new Date(vence).getTime()
+  if (Number.isNaN(fecha) || fecha <= ahora) return { ok: false, motivo: 'Elige una fecha y hora futuras.', tarea: t }
+  const indicaciones = indicacionesConAclaracion(t.indicaciones, aclaracion)
+  if ([...indicaciones].length > MAX_INDICACIONES) return { ok: false, motivo: `Las indicaciones con la aclaración pasan de ${MAX_INDICACIONES} caracteres.`, tarea: t }
+  return {
+    ok: true, motivo: '',
+    tarea: {
+      ...t, vence, indicaciones, completadaPor: null, completadaAntesPor: t.completadaPor, ejecutaPor: null, enEdicionPor: null,
+      responsables: t.responsables.filter(activo),
+      pasos: t.pasos.map((x) => ({ ...x, hecho: false })), reabiertaVeces: (t.reabiertaVeces ?? 0) + 1,
+    },
+  }
 }
