@@ -7,13 +7,14 @@ import type { Tarea } from '../dominio/tareas'
 
 // Estructura común: franja arriba, contenido y barra de navegación.
 // En celular la barra flota abajo; en escritorio es un menú lateral (DESIGN.md §6).
-export function Marco({ c, destinos, actual, onElegir, onCrear, tareasStaff, sinCompactar, children, encima }: {
+export function Marco({ c, destinos, actual, onElegir, onCrear, tareasStaff, onPorVencer, sinCompactar, children, encima }: {
   c: Comun
   destinos: Destino[]
   actual: string
   onElegir: (id: string) => void
   onCrear?: () => void
   tareasStaff?: Tarea[]
+  onPorVencer?: () => void
   sinCompactar?: boolean
   children: ReactNode
   encima?: ReactNode
@@ -36,7 +37,7 @@ export function Marco({ c, destinos, actual, onElegir, onCrear, tareasStaff, sin
       <div className="app">
         <Franja titulo={franja.titulo} compacto={franja.fuera && !sinCompactar} nombre={c.usuario.nombre} />
         <main className="contenido">
-          <AvisosSuperiores c={c} tareasStaff={tareasStaff} />
+          <AvisosSuperiores c={c} tareasStaff={tareasStaff} onPorVencer={onPorVencer} />
           <m.div key={actual} className="vista" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
             transition={{ duration: ms('--duracion-hoja') / 1000, ease: curva() }}>{children}</m.div>
         </main>
