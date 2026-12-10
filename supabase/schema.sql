@@ -493,11 +493,12 @@ grant insert (nombre) on lugares to authenticated;
 grant execute on function
   es_admin(), es_staff(), staff_ve_tarea(uuid), perfil_visible(uuid), motivo_no_cambiar(uuid),
   tomar_edicion(uuid), soltar_edicion(uuid), soltar_mis_ediciones(),
-  guardar_tarea(uuid, text, text, timestamptz, boolean, jsonb, uuid[]),
   guardar_tarea_v2(uuid, text, text, timestamptz, boolean, jsonb, uuid[], text), eliminar_tarea(uuid),
   marcar_paso(uuid, boolean), guardar_observaciones(uuid, text), finalizar_tarea(uuid, text),
   reabrir_tarea(uuid, timestamptz, text)
 to authenticated;
+
+-- D-20 (migración 018): guardar_tarea de 7 parámetros queda sin permiso; la app usa guardar_tarea_v2.
 
 -- Tablas nuevas o funciones nuevas no quedan abiertas por defecto.
 alter default privileges in schema public revoke all on tables from anon, authenticated;
