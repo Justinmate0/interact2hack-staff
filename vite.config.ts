@@ -8,8 +8,9 @@ export default defineConfig({
     // Spec 17 (H-59.a): la interfaz queda guardada en el celular y abre sin conexión.
     // Solo se precachea la app; Supabase y los mapas siempre van a la red. El manifiesto es public/manifest.webmanifest.
     VitePWA({
+      // autoUpdate con injectRegister 'auto': la versión nueva entra sola (skipWaiting + clientsClaim), no queda pegada la vieja.
       registerType: 'autoUpdate',
-      injectRegister: 'script-defer',
+      injectRegister: 'auto',
       manifest: false,
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,svg,webmanifest}'],

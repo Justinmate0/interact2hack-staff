@@ -13,15 +13,24 @@ export interface Datos {
   referencias: Record<string, string> // spec 15: cómo llegar a cada lugar, por nombre
 }
 
-export class ErrorServicio extends Error {}
-// Spec 17: falló la red o la sesión, no la regla. El cambio se puede volver a intentar.
+export class ErrorServicio extends Error {
+  // Spec 17: true cuando lo dijo una regla de nuestras funciones (P0001, 42501 con motivo propio). Ese cambio no se reintenta.
+  constructor(mensaje: string, readonly deRegla = false) { super(mensaje) }
+}
+// Spec 17: falló la red, la sesión o el servidor, no una regla. El cambio se puede volver a intentar.
 export class ErrorDeRed extends ErrorServicio {}
 
+// Códigos pasajeros: PostgREST sin base (PGRST000-003), tiempo agotado, conflictos, sin recursos, conexión.
+const PASAJERO = /^(PGRST00[0-3]|57014|40001|40P01|53\d{3}|08\w{3})$/
+
 // Traduce lo que devuelve Supabase a un mensaje que el usuario entienda.
-function fallo(e: { message?: string; code?: string } | null | undefined, porDefecto = 'No se pudo completar la acción. Intenta de nuevo.'): ErrorServicio {
+export function fallo(e: { message?: string; code?: string } | null | undefined, porDefecto = 'No se pudo completar la acción. Intenta de nuevo.'): ErrorServicio {
   const m = e?.message ?? ''
   // P0001 y 42501 salen de nuestras funciones, que ya escriben el motivo en español.
-  if ((e?.code === 'P0001' || e?.code === '42501') && /[áéíóúñ¿¡]|^[A-ZÁÉÍÓÚ][a-záéíóúñ ]+\./.test(m) && !/row-level security/i.test(m)) return new ErrorServicio(m)
+  if ((e?.code === 'P0001' || e?.code === '42501') && /[áéíóúñ¿¡]|^[A-ZÁÉÍÓÚ][a-záéíóúñ ]+\./.test(m) && !/row-level security/i.test(m)) return new ErrorServicio(m, true)
+  if (PASAJERO.test(e?.code ?? '')) return new ErrorDeRed('El servidor no responde ahora. Se vuelve a intentar.')
+  // Sin sesión las llamadas van como anónimo y la función no se deja ejecutar: es la sesión, no la regla.
+  if (/permission denied for function/i.test(m)) return new ErrorDeRed('Tu sesión venció. Inicia sesión de nuevo.')
   if (/banned/i.test(m)) return new ErrorServicio('Tu cuenta ya no está activa. Habla con un administrador.')
   if (/row-level security|permission denied/i.test(m)) return new ErrorServicio('No tienes permiso para hacer eso.')
   if (/duplicate key/i.test(m)) return new ErrorServicio('Eso ya existe.')
@@ -98,7 +107,16 @@ export async function entrar(correo: string, clave: string) {
   const { error } = await supabase.auth.signInWithPassword({ email: correo.trim().toLowerCase(), password: clave })
   ok(error)
 }
-export async function salir() { await supabase.auth.signOut() }
+// Sin red el cierre global falla y no borra nada: entonces se cierra al menos en este celular.
+export async function salir() {
+  const { error } = await supabase.auth.signOut()
+  if (error) await supabase.auth.signOut({ scope: 'local' })
+}
+
+// Spec 17: sin sesión no se envía la cola (iría como anónimo y se rechazaría todo).
+export async function haySesion(): Promise<boolean> {
+  try { return !!(await supabase.auth.getSession()).data.session } catch { return false }
+}
 
 export async function pedirRecuperacion(correo: string) {
   const { error } = await supabase.auth.resetPasswordForEmail(correo.trim().toLowerCase(), { redirectTo: window.location.origin })

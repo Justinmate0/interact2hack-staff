@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agregarACola, aplicarCola, contarPorTarea, type Cambio } from './cola'
+import { agregarACola, aplicarCola, vigentes, VIDA_CAMBIO, type Cambio } from './cola'
 import type { Tarea } from './tareas'
 
 function tarea(p: Partial<Tarea> = {}): Tarea {
@@ -53,6 +53,11 @@ describe('aplicarCola (H-58.a)', () => {
     expect(r[0]).toEqual(tarea())
     expect(r[1]).toBe(otra)
   })
+  it('no pone mis cambios encima de una tarea que ya ejecuta otra persona', () => {
+    const base = tarea({ ejecutaPor: 'luis', pasos: [{ id: 'p1', texto: 'a', hecho: true }, { id: 'p2', texto: 'b', hecho: false }] })
+    const [t] = aplicarCola([base], [paso('p2', true)], 'ana')
+    expect(t).toBe(base)
+  })
   it('una completada en el servidor no cambia', () => {
     const base = tarea({ completadaPor: 'luis', pasos: [{ id: 'p1', texto: 'a', hecho: true }, { id: 'p2', texto: 'b', hecho: true }] })
     const [t] = aplicarCola([base], [paso('p1', false)], 'ana')
@@ -60,8 +65,27 @@ describe('aplicarCola (H-58.a)', () => {
   })
 })
 
-describe('contarPorTarea (H-58.c)', () => {
-  it('cuenta los cambios pendientes de cada tarea', () => {
-    expect(contarPorTarea([paso('p1', true), obs('x'), paso('p3', true, 't2')])).toEqual({ t1: 2, t2: 1 })
+describe('agregarACola anula y respeta lo que se está enviando (H-58.b)', () => {
+  const conAntes = (pasoId: string, hecho: boolean, id = `${pasoId}-${hecho}`): Extract<Cambio, { tipo: 'paso' }> => ({ tipo: 'paso', id, tareaId: 't1', pasoId, hecho, antes: !hecho, cuando: 1 })
+  it('marcar y desmarcar el mismo paso no deja nada que enviar', () => {
+    const c = agregarACola(agregarACola([], conAntes('p1', true)), { ...conAntes('p1', false), antes: true })
+    expect(c).toEqual([])
+  })
+  it('volver a escribir lo mismo de antes en observaciones no deja nada', () => {
+    const o1: Cambio = { tipo: 'observaciones', id: 'o1', tareaId: 't1', texto: 'nuevo', antes: 'viejo', cuando: 1 }
+    const o2: Cambio = { tipo: 'observaciones', id: 'o2', tareaId: 't1', texto: 'viejo', antes: 'nuevo', cuando: 2 }
+    expect(agregarACola(agregarACola([], o1), o2)).toEqual([])
+  })
+  it('si el primero ya se está enviando, el nuevo va detrás aunque vuelva al valor de antes', () => {
+    const c = agregarACola(agregarACola([], conAntes('p1', true, 'a')), { ...conAntes('p1', false, 'b'), antes: true }, 'a')
+    expect(c.map((x) => x.id)).toEqual(['a', 'b'])
+  })
+})
+
+describe('vigentes (H-58.d)', () => {
+  it('deja fuera los cambios de hace más de un día', () => {
+    const viejo: Cambio = { ...paso('p1', true), cuando: 0 }
+    const nuevo: Cambio = { ...paso('p2', true), cuando: VIDA_CAMBIO }
+    expect(vigentes([viejo, nuevo], VIDA_CAMBIO + 1).map((c) => c.id)).toEqual([nuevo.id])
   })
 })

@@ -218,8 +218,8 @@ function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volve
                 <input type="checkbox" checked={p.hecho} disabled={bloqueado || e === 'completada' || !puedeDesmarcar(t, i, c.ahora)}
                   onChange={() => {
                     const paso = t.pasos[i]
+                    if (paso.id) c.encolar({ tipo: 'paso', tareaId: t.id, pasoId: paso.id, hecho: !paso.hecho, antes: paso.hecho })
                     reflejarTarea(c, marcarPaso(t, i, c.usuario.id))
-                    if (paso.id) c.encolar({ tipo: 'paso', id: crypto.randomUUID(), tareaId: t.id, pasoId: paso.id, hecho: !paso.hecho, cuando: Date.now() })
                   }} />
                 <span className="casilla" aria-hidden="true">
                   {p.hecho && <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path className="visto" d="M2.5 7.4l3 3 6-6.4" /></svg>}
@@ -239,8 +239,8 @@ function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volve
               onChange={(ev) => setObs(ev.target.value)}
               onBlur={() => {
                 if (obs === t.observaciones) return
+                c.encolar({ tipo: 'observaciones', tareaId: t.id, texto: obs, antes: t.observaciones })
                 reflejarTarea(c, { ...t, observaciones: obs })
-                c.encolar({ tipo: 'observaciones', id: crypto.randomUUID(), tareaId: t.id, texto: obs, cuando: Date.now() })
               }} />
             <p className="suave ayuda">{t.reabiertaVeces && t.observaciones ? 'Trae lo que se anotó antes de reabrirla: agrega lo tuyo sin borrarlo.' : 'El administrador la ve en el tablero.'}</p>
           </div>

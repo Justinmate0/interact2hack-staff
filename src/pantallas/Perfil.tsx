@@ -10,6 +10,7 @@ import { escalon, useFueraDeVista } from '../componentes/movimiento'
 import { accion, Avatar, Campo, CampoContrasena, EncabezadoCompacto, Titulo, type Comun, type Tema } from './comunes'
 
 export function Perfil({ c, onGuia, onEstados }: { c: Comun; onGuia: () => void; onEstados: () => void }) {
+  const [confirmarSalir, setConfirmarSalir] = useState(false)
   const [ref, fuera] = useFueraDeVista<HTMLHeadingElement>()
   const [clave, setClave] = useState(false)
   const [reiniciando, setReiniciando] = useState(false)
@@ -97,10 +98,17 @@ export function Perfil({ c, onGuia, onEstados }: { c: Comun; onGuia: () => void;
       {u.perfil === 'admin' && import.meta.env.VITE_MODO_DEMO === '1' && (
         <button className="boton secundario presionable entra" style={escalon(4)} onClick={() => setReiniciando(true)}>Reiniciar datos de ejemplo</button>
       )}
-      {c.pendientes > 0 && !c.conectado && (
-        <p className="suave centrado" role="status">Tienes {textoPendientes(c.pendientes)}. Si cierras sesión sin conexión, se pierden.</p>
+      {/* H-59.c: con cambios sin enviar, cerrar sesión pide confirmación (se intentan mandar antes; lo que quede se pierde). */}
+      {c.pendientes > 0 && <Aviso tipo="atencion" icono="atencion">Tienes {textoPendientes(c.pendientes)}. Si cierras sesión antes de que se envíen, se pierden.</Aviso>}
+      {!confirmarSalir && (
+        <button className="boton peligro presionable entra" style={escalon(5)} onClick={() => (c.pendientes > 0 ? setConfirmarSalir(true) : c.salir())}>Cerrar sesión</button>
       )}
-      <button className="boton peligro presionable entra" style={escalon(5)} onClick={c.salir}>Cerrar sesión</button>
+      {confirmarSalir && (
+        <div className="confirmacion">
+          <button className="boton peligro presionable" onClick={c.salir}>Cerrar sesión igual</button>
+          <button className="boton secundario presionable" onClick={() => setConfirmarSalir(false)}>Cancelar</button>
+        </div>
+      )}
       {reiniciando && (
         <Hoja titulo="¿Reiniciar los datos de ejemplo?" onCerrar={() => setReiniciando(false)}>
           {(cerrar) => (
