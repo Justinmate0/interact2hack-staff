@@ -24,3 +24,5 @@ Una historia por necesidad, con criterios DADO / CUANDO / ENTONCES. Cada histori
 | E16 Pulido, carga más rápida e icono de la app | `E16-pulido-y-rendimiento.md` | Should | `13-pulido-y-rendimiento` |
 
 Lo que pidió el cliente en la demo del 2 de diciembre (`docs/cliente/demo-2-dic.md`) no está aquí todavía: pasa primero al PRD y después a historias nuevas.
+| E17 Rediseño tipo ClickUp y recorrido guiado | `E17-rediseno-y-recorrido.md` | Must | `14-rediseno-y-recorrido` |
+| E16
