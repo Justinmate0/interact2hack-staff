@@ -19,6 +19,7 @@
   --color-sobre-franja-suave: #B8AFC8;
   --color-acento-franja: #5CF000;
   --color-riel-franja: #2A2236;
+  --color-resaltado: #050307; /* contorno del lugar que se busca en el mapa (spec 12) */
 
   --color-no-asignado-fondo: #ECEAF0;
   --color-no-asignado: #4A4358;
@@ -144,6 +145,7 @@
   --color-urgente: #F5F2FA;
   --color-sobre-urgente: #0B0612;
   --color-sin-responsables: #231A30;
+  --color-resaltado: #5CF000;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -170,6 +172,7 @@
     --color-urgente: #F5F2FA;
     --color-sobre-urgente: #0B0612;
     --color-sin-responsables: #231A30;
+    --color-resaltado: #5CF000;
   }
 }
 

@@ -57,5 +57,5 @@ export function IconoCirculo({ tipo, clase, relleno = false }: { tipo: Icono; cl
 // Icono de la urgencia de un lugar del mapa (spec 09 y 12).
 export const ICONO_URGENCIA: Record<Urgencia, Icono> = {
   vencida: 'vencida', atrasada: 'atrasada', porVencer: 'porVencer', enEjecucion: 'enEjecucion',
-  pendiente: 'pendiente', noAsignado: 'noAsignado', completadas: 'completada', sinTareas: 'noAsignado',
+  pendiente: 'pendiente', noAsignado: 'noAsignado', completadas: 'completada', sinTareas: 'sinResponsables', // aro punteado: no hay nada
 }

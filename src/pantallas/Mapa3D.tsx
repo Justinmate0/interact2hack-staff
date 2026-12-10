@@ -110,20 +110,46 @@ export default function Mapa3D({ ubicaciones, tareasDe, ahora, ubicando, resalta
     setElementos(nuevos)
   }, [ubicaciones, listo])
 
-  // H-41.c, H-41.d: vuela al lugar elegido en la lista y lo deja encima de los demás.
+  // H-41.c, H-41.d: vuela al lugar elegido en la lista, lo deja encima de los demás y le pasa el foco.
+  // `vezVista` evita volver a volar al montar otra vez el mapa (al volver de la lista o tras Reintentar).
   const posiciones = useRef(ubicaciones)
   posiciones.current = ubicaciones
-  useEffect(() => {
-    for (const [nombre, mk] of marcadores.current) mk.getElement().classList.toggle('resaltado', nombre === resaltado?.lugar)
-  }, [resaltado, elementos])
+  const vezVista = useRef(resaltado?.vez ?? 0)
+  const [marcado, setMarcado] = useState<string | null>(null)
   useEffect(() => {
     const m = mapa.current
     const p = resaltado ? posiciones.current[resaltado.lugar] : undefined
-    if (!m || !listo || !p) return
+    if (!m || !listo || !resaltado || !p || resaltado.vez <= vezVista.current) return
+    vezVista.current = resaltado.vez
+    setMarcado(resaltado.lugar)
+    caja.current?.parentElement?.scrollIntoView({ behavior: ms('--duracion-hoja') ? 'smooth' : 'auto', block: 'center' })
     const destino = { center: [p.lng, p.lat] as [number, number], zoom: 17.4 }
     if (ms('--duracion-hoja') > 0) m.easeTo({ ...destino, duration: ms('--duracion-hoja') * 2 })
     else m.jumpTo(destino) // con movimiento reducido, salta
+    marcadores.current.get(resaltado.lugar)?.getElement().querySelector('button')?.focus({ preventScroll: true })
   }, [resaltado, listo])
+  useEffect(() => {
+    for (const [nombre, mk] of marcadores.current) {
+      const el = mk.getElement()
+      if (nombre !== marcado) { el.classList.remove('resaltado'); continue }
+      el.classList.remove('resaltado')
+      void el.offsetWidth // vuelve a empezar la animación si se pide el mismo lugar otra vez
+      el.classList.add('resaltado')
+    }
+  }, [marcado, resaltado?.vez, elementos])
+  // El resaltado se quita cuando la persona mueve el mapa o empieza a ubicar.
+  useEffect(() => {
+    const m = mapa.current
+    if (!m || !listo) return
+    const soltar = () => setMarcado(null)
+    m.on('dragstart', soltar)
+    return () => { m.off('dragstart', soltar) }
+  }, [listo])
+  useEffect(() => {
+    if (!ubicando) return
+    setMarcado(null)
+    caja.current?.parentElement?.scrollIntoView({ block: 'center' })
+  }, [ubicando])
 
   useEffect(() => {
     const lienzo = mapa.current?.getCanvas()
@@ -159,10 +185,11 @@ export default function Mapa3D({ ubicaciones, tareasDe, ahora, ubicando, resalta
         const r = resumenLugar(tareasDe(nombre), ahora)
         return createPortal(
           <button className={`marcador u-${r.urgencia}`} onClick={(e) => { e.stopPropagation(); if (!ubicando) onElegir(nombre) }}
-            aria-label={`${nombre}: ${r.activas} ${r.activas === 1 ? 'tarea activa' : 'tareas activas'}, ${r.texto}. Ver tareas`}>
-            <span className="marcador-nombre">{nombre}{r.activas > 0 && <span className="marcador-activas"> · {r.activas}</span>}</span>
+            aria-label={`${nombre}. ${r.texto}${r.activas > r.cuantasUrgentes ? `, ${r.activas} tareas activas en total` : ''}. Ver tareas`}>
+            <span className="marcador-nombre">{nombre}</span>
             <span className="marcador-estado" aria-hidden="true">
-              <IconoCirculo tipo={ICONO_URGENCIA[r.urgencia]} />{r.texto}
+              <IconoCirculo tipo={ICONO_URGENCIA[r.urgencia]} />
+              <span>{r.texto}{r.activas > r.cuantasUrgentes && <> <span className="marcador-activas">{`· ${r.activas} activas`}</span></>}</span>
             </span>
           </button>,
           el, nombre,

@@ -4,7 +4,7 @@ import { Aviso } from '../componentes/Basicos'
 import { dentroDelCampus, desgloseLugar, lugaresPorUrgencia, type Punto, type ResumenLugar, type Urgencia } from '../dominio/mapa'
 import { ICONO_URGENCIA, IconoCirculo } from '../componentes/iconos'
 import { Hoja } from '../componentes/Hoja'
-import { escalon, ms, useFueraDeVista } from '../componentes/movimiento'
+import { escalon, useFueraDeVista } from '../componentes/movimiento'
 import { accion, Avatar, Campo, EncabezadoCompacto, EstadoVacio, nombreDe, PorConfirmar, Titulo, type Comun } from './comunes'
 import { TarjetaAdmin } from './TarjetaAdmin'
 import * as servicio from '../datos/servicio'
@@ -44,10 +44,7 @@ export function Mapa({ c, onAbrir }: { c: Comun; onAbrir: (id: string) => void }
   useEffect(() => { if (c.conectado && webgl) setFalla((f) => (f.startsWith('Sin conexión') ? '' : f)) }, [c.conectado, webgl])
   const [ubicando, setUbicando] = useState<string | null>(null)
   const [resaltado, setResaltado] = useState<{ lugar: string; vez: number } | null>(null)
-  const verEnMapa = (l: string) => {
-    setResaltado((r) => ({ lugar: l, vez: (r?.vez ?? 0) + 1 }))
-    document.querySelector('.mapa-3d')?.scrollIntoView({ behavior: ms('--duracion-hoja') ? 'smooth' : 'auto', block: 'center' })
-  }
+  const verEnMapa = (l: string) => setResaltado((r) => ({ lugar: l, vez: (r?.vez ?? 0) + 1 }))
   const [errorUbicar, setErrorUbicar] = useState('')
   const ubicar = async (p: Punto) => {
     if (!ubicando) return
@@ -107,7 +104,7 @@ export function Mapa({ c, onAbrir }: { c: Comun; onAbrir: (id: string) => void }
           </SiFallaElMapa>
           <LeyendaColores />
           <ListaLugares c={c} lugares={ordenados} onAbrir={setLugar} onVer={verEnMapa}
-            onUbicar={(l) => { setUbicando(l); setErrorUbicar(''); document.querySelector('.mapa-3d')?.scrollIntoView({ block: 'center' }) }} />
+            onUbicar={(l) => { setUbicando(l); setErrorUbicar('') }} />
           <p className="suave atribucion-mapa">Mapa: OpenFreeMap · © OpenMapTiles · © colaboradores de OpenStreetMap. Los edificios salen de OpenStreetMap.</p>
         </>
       )}
@@ -123,7 +120,7 @@ export function Mapa({ c, onAbrir }: { c: Comun; onAbrir: (id: string) => void }
           return (
             <div role="listitem" key={l} className="zona-celda" style={escalon(i)}>
               <button className={`zona presionable u-${resumen.urgencia} ${ts.length === 0 ? 'vacia' : ''}`} onClick={() => setLugar(l)}
-                aria-label={`${l}: ${resumen.activas} ${resumen.activas === 1 ? 'tarea activa' : 'tareas activas'}${partes.length ? `: ${partes.map((p) => p.texto).join(', ')}` : `, ${resumen.texto}`}${enCurso ? '. Alguien está ejecutando una tarea ahí' : ''}`}>
+                aria-label={`${l}. ${resumen.activas} ${resumen.activas === 1 ? 'tarea activa' : 'tareas activas'}${partes.length ? `: ${partes.map((p) => p.texto).join(', ')}` : `, ${resumen.texto}`}${enCurso ? '. Alguien está ejecutando una tarea ahí' : ''}`}>
                 <span className="zona-cabeza">
                   <strong>{l}</strong>
                   {enCurso && <span className="zona-pulso" aria-hidden="true" />}
@@ -187,8 +184,9 @@ function Leyenda() {
 
 // H-41.a: qué significa cada color de los marcadores.
 const COLORES: { u: Urgencia; texto: string }[] = [
-  { u: 'vencida', texto: 'Vencida' }, { u: 'porVencer', texto: 'Por vencer o atrasada' }, { u: 'enEjecucion', texto: 'En ejecución' },
-  { u: 'pendiente', texto: 'Pendiente' }, { u: 'noAsignado', texto: 'Sin asignar' }, { u: 'completadas', texto: 'Todo completado' },
+  { u: 'vencida', texto: 'Vencida' }, { u: 'atrasada', texto: 'Atrasada' }, { u: 'porVencer', texto: 'Por vencer' },
+  { u: 'enEjecucion', texto: 'En ejecución' }, { u: 'pendiente', texto: 'Pendiente' }, { u: 'noAsignado', texto: 'Sin asignar' },
+  { u: 'completadas', texto: 'Todo completado' }, { u: 'sinTareas', texto: 'Sin tareas' },
 ]
 function LeyendaColores() {
   return (
@@ -211,6 +209,8 @@ function ListaLugares({ c, lugares, onAbrir, onVer, onUbicar }: {
   return (
     <section className="lista-lugares" aria-labelledby="titulo-lugares">
       <h2 id="titulo-lugares" className="subtitulo">Lugares</h2>
+      {lugares.length === 0 && <EstadoVacio texto="Todavía no hay lugares. Agrega el primero con «Agregar lugar»." />}
+      {lugares.length > 0 && <p className="suave">Del más urgente al menos urgente. Toca un lugar para ver sus tareas.</p>}
       <ul>
         {lugares.map(({ lugar, resumen }) => {
           const ubicado = !!c.datos.ubicaciones[lugar]
@@ -227,9 +227,11 @@ function ListaLugares({ c, lugares, onAbrir, onVer, onUbicar }: {
               </button>
               {ubicado ? (
                 <button className="boton secundario chico presionable" onClick={() => onVer(lugar)} aria-label={`Ver ${lugar} en el mapa`}><IconoCirculo tipo="mapa" /> Ver</button>
-              ) : (
-                <button className="boton secundario chico presionable" disabled={!c.conectado || !c.datos.lugares.includes(lugar)} onClick={() => onUbicar(lugar)}
+              ) : c.datos.lugares.includes(lugar) ? (
+                <button className="boton secundario chico presionable" disabled={!c.conectado} onClick={() => onUbicar(lugar)}
                   aria-label={`Ubicar ${lugar} en el mapa`}>Ubicar</button>
+              ) : (
+                <span className="suave lugar-nota">Escrito en la tarea: no se ubica</span>
               )}
             </li>
           )
