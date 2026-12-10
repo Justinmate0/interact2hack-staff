@@ -89,6 +89,7 @@ Los valores de esta sección son del **tema claro**. Los del tema oscuro están 
 | `--color-sobre-franja-suave` | `#B8AFC8` | Texto secundario sobre negro |
 | `--color-acento-franja` | `#5CF000` | Lima de acento sobre negro (cifras, opción activa) |
 | `--color-riel-franja` | `#2A2236` | Riel de barras de progreso sobre negro |
+| `--color-resaltado` | `#050307` (oscuro: `#5CF000`) | Contorno del lugar que se busca en el mapa (v1.9) |
 
 **Estados de una tarea (PRD R9)**
 
@@ -431,17 +432,17 @@ La app propone la siguiente acción en vez de solo listar (S-32). Todo lleva ico
 
 ### 7.23 Mapa más claro y tablet (v1.9, spec 12)
 
-**Leyenda de colores.** Debajo del mapa 3D, «Qué significa cada color» con una píldora por urgencia (`.pildora-lugar`, mismos colores que el marcador, icono y nombre): Vencida, Por vencer o atrasada, En ejecución, Pendiente, Sin asignar, Todo completado. Debajo: «Cada marcador muestra el estado más urgente de ese lugar.».
+**Leyenda de colores.** Debajo del mapa 3D, «Qué significa cada color» con una píldora por urgencia (`.pildora-lugar`, mismos colores que el marcador, icono y nombre): Vencida, Atrasada, Por vencer, En ejecución, Pendiente, Sin asignar, Todo completado y Sin tareas (borde punteado y aro punteado). Debajo: «Cada marcador muestra el estado más urgente de ese lugar.».
 
-**Lugares.** Debajo de la leyenda, la lista «Lugares» ordenada del más urgente al menos urgente (R22). Cada fila de 48 px o más: el nombre en negrita y debajo la píldora del estado más urgente («1 vencida») con las activas en `--color-texto-suave` («4 activas», «· sin ubicar»). Tocar la fila abre la Hoja del lugar. A la derecha, el botón secundario chico «Ver» con el icono del mapa (vuela al marcador en `--duracion-hoja` × 2, o salta con movimiento reducido, y lo resalta con un contorno `--borde-enfasis` de `--color-franja` y queda encima de los demás) o «Ubicar» si todavía no está en el mapa. En tablet vertical, la lista va en dos columnas. Reemplaza la sección «Sin ubicar en el mapa».
+**Lugares.** Debajo de la leyenda, la lista «Lugares» ordenada del más urgente al menos urgente (R22; a igual estado, primero el lugar cuya tarea vence antes), con la línea suave «Del más urgente al menos urgente. Toca un lugar para ver sus tareas.». Sin lugares, el estado vacío «Todavía no hay lugares.». Cada fila de 48 px o más: el nombre en negrita y debajo la píldora del estado más urgente («1 vencida») con las activas en `--color-texto-suave` («4 activas», «· sin ubicar»). Tocar la fila abre la Hoja del lugar. A la derecha, el botón secundario chico «Ver» con el icono del mapa (vuela al marcador en `--duracion-hoja` × 2, o salta con movimiento reducido, lo resalta con un contorno `--borde-enfasis` de `--color-resaltado`, queda encima de los demás y recibe el foco; el resaltado se quita al arrastrar el mapa) o «Ubicar» si todavía no está en el mapa. Un lugar escrito a mano en una tarea dice «Escrito en la tarea: no se ubica». El anillo de foco gana sobre el resaltado. En tablet vertical, la lista va en dos columnas. Reemplaza la sección «Sin ubicar en el mapa».
 
-**Marcadores.** El nombre largo se lee en hasta dos líneas. El marcador con foco o resaltado queda encima.
+**Marcadores.** El nombre largo se lee en hasta dos líneas; las activas van en la línea del estado («1 vencida · 4 activas»). «Sin asignar» usa `--color-no-asignado-fondo` y «Sin tareas» fondo de superficie con borde punteado. El marcador con foco o resaltado queda encima.
 
-**Vista «Lista».** Los lugares van del más urgente al menos urgente; el primero ocupa dos columnas. El borde izquierdo `--borde-estado` toma el color del estado más urgente. Los estados se leen con texto («1 vencida · 2 por vencer»), en píldoras del mismo color. La leyenda va en una fila: el punto que late (alguien ejecutando) y el borde.
+**Vista «Lista».** Los lugares van del más urgente al menos urgente; el primero ocupa dos columnas. El borde izquierdo `--borde-estado` toma el color del estado más urgente. Los estados se leen con texto («1 vencida · 2 por vencer»), en píldoras del mismo color. La leyenda va en una fila: el punto que late (alguien ejecutando) y el borde (muestra de tres colores). «Sin asignar» lleva borde `--color-no-asignado` y «Sin tareas» borde punteado.
 
 **Encabezado del mapa.** Una sola línea en `--color-texto-suave` («Muestra dónde están las tareas, no dónde está cada persona.») y la marca «Por confirmar con el cliente · S-30»; ya no lleva el recuadro de idea nuestra.
 
-**Tablet vertical (641 a 1023 px).** El detalle del staff ocupa toda la pantalla; su contenido mide como máximo `--ancho-detalle` y va centrado. **Tablet horizontal y escritorio (1024 px o más).** Detrás del panel del detalle, un fondo `--color-fondo-ventana` que entra con un fundido y cierra el panel al tocarlo. El botón de la tarjeta «Ahora» deja de ocupar todo el ancho desde 641 px.
+**Tablet vertical (641 a 1023 px).** El detalle del staff ocupa toda la pantalla; su contenido mide como máximo `--ancho-detalle` y va centrado. **Tablet horizontal y escritorio (1024 px o más).** Detrás del panel del detalle, un fondo `--color-fondo-ventana` que entra con un fundido y cierra el panel al tocarlo. El panel se comporta como ventana: al abrir, el foco va a «Volver»; Escape lo cierra, Tab no se sale y al cerrar el foco vuelve a la tarjeta. El botón de la tarjeta «Ahora» deja de ocupar todo el ancho desde 641 px.
 
 ## 8. Accesibilidad
 
