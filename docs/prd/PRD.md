@@ -117,6 +117,7 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 | R25 | El estudiante ve su historial de tareas realizadas. Ahí solo salen las que él completó, no las que completó otro responsable [SUPUESTO S-23]. |
 | R26 | En la tarea se muestran los compañeros asignados con su teléfono, y tocar el número inicia una llamada. |
 | R27 | Si el dispositivo pierde la conexión, la herramienta lo avisa. El staff puede seguir marcando pasos y escribiendo observaciones: quedan guardados en el celular, se ve cuántos faltan por enviar y se envían solos al volver; si el servidor no acepta alguno, se avisa el motivo y se descarta. Finalizar y todo lo del administrador necesitan conexión [SUPUESTO S-34]. |
+| R32 | El staff puede avisar de un problema en una tarea que ve y no ha completado (por ejemplo «falta un cable»), con un texto corto de hasta 300 caracteres [SUPUESTO S-35]. El aviso llega al administrador, que lo ve en «Necesita tu atención» y en el detalle de la tarea y lo marca como visto. No cambia el estado de la tarea. Reportar necesita conexión. |
 | R28 | (Could) Al completar una tarea se puede adjuntar una evidencia, como una foto o un PDF. Nunca es obligatoria. |
 | R29 | Al asignar una tarea, si el estudiante ya tiene otra que vence a la misma hora, la pantalla avisa al administrador. El aviso no impide asignarla: el administrador decide [SUPUESTO S-05]. |
 | R30 | Un administrador puede **reabrir** una tarea completada que quedó mal hecha: elige una fecha nueva y puede agregar una aclaración. La tarea vuelve a pendiente con sus responsables y pasos desmarcados (N-18) [SUPUESTO S-28]. |
@@ -175,6 +176,7 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 | S-32 | La app propone la siguiente acción: al staff, una tarjeta «Ahora» con la tarea que le toca; al administrador, «Necesita tu atención». La primera vez en cada dispositivo sale una guía de tres pasos. | Justin pidió el 9-dic que se entienda qué toca, qué no y qué falta. No cambia reglas; el orden sigue R11, R20 y R22. | `[SUPUESTO]` · preguntar |
 | S-33 | Cada tarea tiene prioridad alta, normal (por defecto) o baja. La alta lleva marca con icono y texto y se puede filtrar en el tablero; la baja solo se indica en el detalle. No reordena las listas ni impide hacerlas en otro orden. Es distinta de «Urgente» (R17), que abre la tarea a todo el staff. | El cliente dijo en P-09 que todas tienen la misma prioridad. El 10-dic Justin informó que ya no hay sesiones con el cliente y que el equipo decide; la investigación UX (Asana, ClickUp, Todoist) mostró que marcar lo importante sin forzar el orden ayuda a un equipo pequeño. Cambia el texto de R18. | `[SUPUESTO]` · decidido por el equipo el 10-dic |
 | S-34 | Sin conexión se pueden marcar pasos y escribir observaciones; se guardan en el celular con el aviso «N cambios por enviar» y se envían solos al volver. La base de datos vuelve a revisar cada regla al recibirlos y, si no acepta uno, se avisa el motivo. Finalizar necesita conexión. | La investigación UX del 10-dic encontró que la queja más repetida en apps de staff es que fallan sin señal, y en el campus la conexión puede fallar (§1). El aviso con la cuenta evita que alguien crea que ya se guardó en el servidor, que era la razón de S-21. | `[SUPUESTO]` · decidido por el equipo el 10-dic |
+| S-35 | «Reportar un problema» es un aviso de texto con autor, hora y «Visto» por un administrador. No hay hilo de respuestas ni chat (§5). Un mismo staff puede mandar hasta 5 avisos abiertos por tarea. No cambia el estado de la tarea ni bloquea nada. | El cliente descartó el chat; la investigación UX (Connecteam, Deputy) muestra que las apps de staff necesitan una forma barata de decir «algo está mal» sin llamar. Un aviso de una vía no es un chat. | `[SUPUESTO]` · decidido por el equipo el 11-dic |
 | S-25 | La disponibilidad es un solo rango de horas por día. | El cliente habló de «de qué hora a qué hora». Es lo más simple; dos bloques se pueden ampliar después. | `[SUPUESTO]` |
 
 ### Puntos abiertos (para el cliente el 2 de diciembre)
@@ -234,6 +236,7 @@ Implementa R1 a R27 y R29 con datos de ejemplo guardados en el navegador, sin se
 | R26 | N-04 (teléfono y llamada) |
 | R27 | P-25, S-08 y S-21 |
 | R28 | N-08 (evidencia opcional) |
+| R32 | S-35 |
 | R29 | P-04 y S-05 |
 | R30 | N-18 y S-28 |
 | R31 | N-20, S-25 y S-29 |

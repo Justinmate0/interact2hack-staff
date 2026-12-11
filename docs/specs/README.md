@@ -23,6 +23,7 @@ Una spec por funcionalidad, con la historia y las reglas del PRD que cubre, sus 
 | `15-ficha-de-lugar-y-bienvenida.md` | H-52, H-53 | E18 |
 | `16-prioridad-busqueda-mi-dia.md` | H-54 a H-57 | E19 |
 | `17-sin-conexion.md` | H-58, H-59 | E20 |
+| `18-reportar-un-problema.md` | H-60, H-61 | E21 |
 
 ## // Nota sobre el orden
 

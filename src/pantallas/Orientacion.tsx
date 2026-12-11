@@ -61,7 +61,7 @@ export function TarjetaAhora({ s, onAbrir }: { s: SiguienteAccion; onAbrir: (id:
   )
 }
 
-const ICONO_ATENCION: Record<TipoAtencion, Icono> = { vencida: 'vencida', sinResponsables: 'sinResponsables', sinEmpezar: 'porVencer', atrasada: 'atrasada' }
+const ICONO_ATENCION: Record<TipoAtencion, Icono> = { problema: 'problema', vencida: 'vencida', sinResponsables: 'sinResponsables', sinEmpezar: 'porVencer', atrasada: 'atrasada' }
 const VISIBLES = 3
 
 // H-39: lo que necesita una decisión del administrador.
@@ -77,16 +77,17 @@ export function Atencion({ items, onAbrir }: { items: ItemAtencion[]; onAbrir: (
       </m.section>
     )
   }
+  const distintas = new Set(items.map((i) => i.tarea.id)).size // una tarea con dos motivos cuenta una vez
   return (
     <m.section className="atencion" aria-labelledby={id} data-recorrido="atencion" {...entrada()}>
       <div className="fila separada">
         <h2 id={id}><IconoCirculo tipo="atencion" /> Necesita tu atención</h2>
-        <span className="cuenta-atencion"><span aria-hidden="true">{items.length}</span><span className="solo-lector">{items.length === 1 ? '1 tarea' : `${items.length} tareas`}</span></span>
+        <span className="cuenta-atencion"><span aria-hidden="true">{distintas}</span><span className="solo-lector">{distintas === 1 ? '1 tarea' : `${distintas} tareas`}</span></span>
       </div>
       <ul className="atencion-lista">
         <AnimatePresence initial={false}>
           {lista.map((i) => (
-            <m.li key={i.tarea.id} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
+            <m.li key={`${i.tarea.id}-${i.tipo}`} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
               transition={{ duration: ms('--duracion-media') / 1000, ease: curva() }}>
               <button className={`atencion-item presionable a-${i.tipo}`} onClick={() => onAbrir(i.tarea.id)}>
                 <IconoCirculo tipo={ICONO_ATENCION[i.tipo]} />

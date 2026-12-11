@@ -1,5 +1,6 @@
 // Spec 11 (E14): capa de orientación encima de las reglas. Funciones puras, sin red ni almacenamiento.
 // No cambia ninguna regla: solo elige y explica, siguiendo R11, R19, R20, R22 y R24.
+import { reportesDe, sinVer, type Reporte } from './reportes'
 import {
   MOTIVO_ATRASADA_AJENA, MOTIVO_EN_EDICION, MOTIVO_OTRA_PERSONA, MOTIVO_VENCIDA, PREFIJO_TERMINA_PRIMERO,
   esAtrasada, esPorVencer, estadoDe, minutosRestantes, puedeFinalizarComo, puedeMarcar, tareaEnEjecucionDe, tareasVisiblesAlStaff, textoRestante, type Tarea,
@@ -95,7 +96,7 @@ export function resumenPorVencer(tareas: Tarea[], ahora: number): ResumenPorVenc
   return { cantidad: lista.length, texto: `${lista.length} tareas vencen en menos de 1 hora. La primera, en ${Math.max(1, minutosRestantes(lista[0], ahora))} min.` }
 }
 
-export type TipoAtencion = 'vencida' | 'sinResponsables' | 'sinEmpezar' | 'atrasada'
+export type TipoAtencion = 'problema' | 'vencida' | 'sinResponsables' | 'sinEmpezar' | 'atrasada'
 
 export interface ItemAtencion {
   tarea: Tarea
@@ -104,14 +105,17 @@ export interface ItemAtencion {
   accion: string
 }
 
-const ORDEN_ATENCION: TipoAtencion[] = ['vencida', 'sinResponsables', 'sinEmpezar', 'atrasada']
+const ORDEN_ATENCION: TipoAtencion[] = ['problema', 'vencida', 'sinResponsables', 'sinEmpezar', 'atrasada']
 
 // H-39: lo que necesita una decisión del administrador, con qué hacer en cada caso.
-export function atencionAdmin(tareas: Tarea[], ahora: number): ItemAtencion[] {
+export function atencionAdmin(tareas: Tarea[], ahora: number, reportes: Reporte[] = [], nombreDe: (id: string) => string | undefined = () => ''): ItemAtencion[] {
   const items: ItemAtencion[] = []
   for (const t of tareas) {
     if (t.eliminada) continue
     const e = estadoDe(t, ahora)
+    // H-61.a (R32): un aviso del staff sin ver pide atención sea cual sea el estado, mientras la tarea siga abierta.
+    const nuevo = e === 'completada' ? undefined : reportesDe(sinVer(reportes, t.id), t.id)[0]
+    if (nuevo) items.push({ tarea: t, tipo: 'problema', motivo: `${nombreDe(nuevo.autorId) || 'Alguien del staff'} reportó un problema: «${nuevo.texto}»`, accion: 'Léelo y márcalo como visto.' })
     if (e === 'vencida' && !esAtrasada(t, ahora)) {
       items.push({ tarea: t, tipo: 'vencida', motivo: 'Venció sin terminarse', accion: 'Cámbiale la fecha o reasígnala.' })
     } else if (e === 'noAsignado') {

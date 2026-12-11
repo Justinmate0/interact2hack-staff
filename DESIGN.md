@@ -1,6 +1,6 @@
 # DESIGN.md · Staff Interact2Hack
 
-Sistema de diseño **«Claro y directo»**, versión 1.14 (10 de diciembre de 2026). Es el de la herramienta de organización del staff del Interact2Hack, con la identidad visual del evento (morado, lima y negro). Viene en dos temas: **claro** (el de siempre, con bloques negros y lima para que se sienta del evento) y **oscuro** (negro de fondo, morado y lima neón).
+Sistema de diseño **«Claro y directo»**, versión 1.15 (11 de diciembre de 2026). Es el de la herramienta de organización del staff del Interact2Hack, con la identidad visual del evento (morado, lima y negro). Viene en dos temas: **claro** (el de siempre, con bloques negros y lima para que se sienta del evento) y **oscuro** (negro de fondo, morado y lima neón).
 
 Este archivo es la fuente de verdad de cómo se **ve** y se **siente** la herramienta. No define funcionalidad (eso lo dice el PRD, `docs/prd/PRD.md`). Cuando una tarea toque la interfaz, el agente lee este archivo antes de escribir código.
 
@@ -472,6 +472,12 @@ La app propone la siguiente acción en vez de solo listar (S-32). Todo lleva ico
 
 **Detalle de la tarea.** Sin conexión los pasos y las observaciones siguen activos y responden al instante. El botón fijo dice «Para finalizar necesitas conexión» y queda desactivado. Si el servidor no acepta un cambio al enviarlo, aviso flotante de error «No se guardó un cambio: motivo». En Perfil, con cambios pendientes, un aviso `atencion` dice cuántos son y «Cerrar sesión» pide confirmar («Cerrar sesión igual» / «Cancelar»).
 
+### 7.28 Reportar un problema (v1.15, spec 18)
+
+**Staff.** En el detalle de la tarea, debajo de «Finalizar», el botón secundario «Reportar un problema» (con el icono `problema`) abre una `Hoja` con un campo «Qué pasó», un contador «N de 300» que cuenta lo que se va a mandar (sin espacios de más) y los botones «Enviar aviso» y «Cancelar». Si algo no se puede (sin conexión o ya hay 5 avisos sin ver) el botón queda desactivado y una línea debajo dice por qué. Arriba de ese botón, «Tus avisos» lista cada aviso con borde rojo si no lo han visto, con icono y texto: «Todavía sin ver» o «Visto por un administrador».
+
+**Administrador.** La marca `problema` («Con problema», fondo rojo, icono y texto) aparece en la tarjeta y en el encabezado del detalle mientras haya un aviso sin ver y la tarea no esté completada. En «Necesita tu atención» el aviso va primero y dice quién lo escribió y qué dijo. En el detalle, «Problemas reportados» muestra cada aviso con el nombre, la hora y el botón «Marcar como visto» (44 px).
+
 ## 8. Accesibilidad
 
 Todos los valores se calcularon con la fórmula de contraste de WCAG 2.1, para los dos temas.
@@ -661,4 +667,7 @@ Además:
 | D-71 | Sin conexión se sigue marcando y se ve cuánto falta enviar (v1.14). | Con el modo avión, marcar un paso: queda marcado y arriba dice «1 cambio por enviar», con icono, en una sola fila. |
 | D-72 | Finalizar dice por qué no se puede sin conexión (v1.14). | Sin conexión y con todos los pasos marcados, el botón dice «Para finalizar necesitas conexión» y está desactivado. |
 | D-73 | La app abre sin conexión (v1.14). | Abrir la app una vez con internet, activar el modo avión y volver a abrirla: carga y muestra las tareas de la última vez. |
+| D-74 | Un problema se avisa con texto corto y no cambia la tarea (v1.15). | En una tarea en ejecución, tocar «Reportar un problema», escribir y enviar: el estado de la tarea sigue igual y el aviso aparece en «Tus avisos». |
+| D-75 | El administrador ve el problema sin buscarlo (v1.15). | Tras un aviso, el tablero muestra «Con problema» en la tarjeta y el aviso primero en «Necesita tu atención». |
+| D-76 | Reportar pide conexión y lo dice (v1.15). | En modo avión, el botón «Reportar un problema» está desactivado y debajo dice «Para reportar un problema necesitas conexión.» |
 | D-61 | La app tiene su icono «I2H» en la pestaña y al agregarla a la pantalla de inicio (v1.10). | `index.html` enlaza `favicon-32.png`, `apple-touch-icon.png` y `manifest.webmanifest`; el manifiesto se llama «Staff I2H» y trae los iconos de 192 y 512 px. |

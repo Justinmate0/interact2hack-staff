@@ -48,6 +48,7 @@ export function filas() {
       { id: 'p3', tarea_id: 't3', orden: 1, texto: 'Poner el mantel', hecho: true, quitado: false },
       { id: 'p4', tarea_id: 't3', orden: 2, texto: 'Dejar las credenciales', hecho: false, quitado: false },
     ],
+    reportes: [] as object[],
     tarea_responsables: ['t1', 't2', 't3'].map((t) => ({ tarea_id: t, usuario_id: STAFF, quitado: false })),
   }
 }
@@ -55,8 +56,8 @@ export function filas() {
 // Mapa base sin internet: un estilo vacío con solo el fondo, para no depender de OpenFreeMap.
 const ESTILO_VACIO = { version: 8, sources: {}, layers: [{ id: 'fondo', type: 'background', paint: { 'background-color': '#EDE8F7' } }] }
 
-export async function entrarComo(page: Page, quien: 'admin' | 'staff', { recorrido = false } = {}) {
-  const datos = filas()
+export async function entrarComo(page: Page, quien: 'admin' | 'staff', { recorrido = false, extra = {} }: { recorrido?: boolean; extra?: Partial<ReturnType<typeof filas>> } = {}) {
+  const datos = { ...filas(), ...extra }
   await page.route(`${SUPABASE}/rest/v1/**`, async (ruta) => {
     const tabla = new URL(ruta.request().url()).pathname.split('/').pop() as keyof ReturnType<typeof filas>
     if (ruta.request().method() !== 'GET' || !(tabla in datos)) return ruta.fulfill({ status: 204, body: '' })
