@@ -4,6 +4,7 @@ import {
 } from '../dominio/tareas'
 import { ComoLlegar, Insignia, Marca, MarcaPrioridad, TarjetaTarea, formatoHora } from '../componentes/Basicos'
 import { Buscador, SinResultados } from '../componentes/Buscador'
+import { ListaReportes, ReportarProblema } from './Reportes'
 import { agruparPorTiempo, buscarTareas, enlacesComoLlegar, TITULO_TIEMPO } from '../dominio/organizar'
 import { IconoCirculo, type Icono } from '../componentes/iconos'
 import { Hoja } from '../componentes/Hoja'
@@ -254,6 +255,10 @@ function DetalleStaff({ c, t, volver, textoVolver }: { c: Comun; t: Tarea; volve
             {puedeFinalizar(t) && c.conectado && !finalizarOk && !bloqueado && <p className="suave centrado">{finalizarPermiso.motivo}</p>}
           </div>
         )}
+        <div className="entra" style={escalon(3)}>
+          <ListaReportes c={c} t={t} />
+        </div>
+        <ReportarProblema c={c} t={t} />
         {e === 'completada' && t.completadaPor && <p className="suave centrado">Completada por {nombreDe(c, t.completadaPor)}.</p>}
         {e === 'completada' && t.observaciones && <div className="tarjeta"><h2>Observaciones</h2><p>{t.observaciones}</p></div>}
       </div>
