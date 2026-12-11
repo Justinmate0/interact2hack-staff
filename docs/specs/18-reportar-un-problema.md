@@ -29,4 +29,8 @@ Agrega R32 y el supuesto S-35 (decidido por el equipo el 11-dic, anotado en `doc
 
 ## // Resultados
 
-Pendiente.
+- `npx tsc -b` sin errores. Vitest: 168 pruebas pasan. Playwright: 44 pruebas pasan (4 nuevas en `e2e/reportar-problema.spec.ts`).
+- Migración 021 aplicada en el Supabase real y `supabase/pruebas/spec-18.sql` corrida allí: todas las líneas dieron OK (incluye el límite de 5, RLS de lectura, que el staff no marque visto y que anon no pueda nada).
+- Capturas a 390 px en `docs/specs/18-reportar-un-problema/capturas/` (detalle del staff, la hoja, tablero del administrador y su detalle), hechas con sesión y datos simulados.
+
+No verificado: el envío real de un aviso desde la app en producción con dos sesiones (staff y administrador a la vez) ni cómo se ve en un celular real. Quedan para una spec posterior los comentarios con hilo y la foto de evidencia (R28).

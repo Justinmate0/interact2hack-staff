@@ -26,3 +26,5 @@ Al final debe decir `TODAS LAS PRUEBAS PASARON`. Solo suelta los candados que to
 ## // Pruebas por spec
 
 `spec-06.sql` a `spec-09.sql` y `spec-16.sql` se corren igual que `rls-supabase.sql`: se pegan en el editor SQL, terminan con `RESULTADOS: ...` y deshacen todo. `spec-16.sql` (prioridad, H-54.d) se corrió el 10-dic-2026 en el Supabase real: todas las líneas dieron OK.
+
+`spec-18.sql` (reportar un problema, H-60 y H-61) se corrió el 11-dic-2026 en el Supabase real: todas las líneas dieron OK (la persona reporta en su tarea; no en una ajena, completada, vacío ni de más de 300; el sexto aviso sin ver se rechaza; la tabla no se escribe directo; solo un administrador marca visto; anon no puede nada).
