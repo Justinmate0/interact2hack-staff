@@ -42,7 +42,7 @@ test('el administrador ve «Con problema», el aviso en atención y lo marca vis
   await entrarComo(page, 'admin', { extra: { reportes: [aviso()] } })
   const tarjeta = page.locator('main [id^="tarjeta-"]').filter({ hasText: 'Armar la mesa de registro' })
   await expect(tarjeta.getByText('Con problema')).toBeVisible()
-  await expect(page.getByText(/Reportó un problema: «Falta un cable HDMI»/)).toBeVisible()
+  await expect(page.getByText(/Ana reportó un problema: «Falta un cable HDMI»/)).toBeVisible()
   await tarjeta.click()
   const detalle = page.getByRole('dialog', { name: 'Detalle de la tarea' })
   await expect(detalle.getByRole('region', { name: 'Problemas reportados' }).getByText('Ana')).toBeVisible()

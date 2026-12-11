@@ -13,11 +13,16 @@ export interface Reporte {
 export const LARGO_REPORTE = 300 // H-60.a
 export const MAX_SIN_VER = 5 // H-60.d
 
+// Largo igual al de `char_length` de Postgres: cuenta caracteres, no unidades UTF-16 (un emoji es uno).
+export function largoReporte(texto: string): number {
+  return [...texto.trim().replace(/\s+/g, ' ')].length
+}
+
 // H-60.a y H-60.b: texto limpio, de 1 a 300 caracteres.
 export function validarReporte(texto: string): { ok: true; texto: string } | { ok: false; motivo: string } {
   const limpio = texto.trim().replace(/\s+/g, ' ')
   if (!limpio) return { ok: false, motivo: 'Escribe qué pasó.' }
-  if (limpio.length > LARGO_REPORTE) return { ok: false, motivo: `Máximo ${LARGO_REPORTE} caracteres.` }
+  if (largoReporte(limpio) > LARGO_REPORTE) return { ok: false, motivo: `Máximo ${LARGO_REPORTE} caracteres.` }
   return { ok: true, texto: limpio }
 }
 

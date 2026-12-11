@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Tarea } from '../dominio/tareas'
 import { estadoDe } from '../dominio/tareas'
-import { LARGO_REPORTE, puedeReportarMas, reportesDe, validarReporte } from '../dominio/reportes'
+import { LARGO_REPORTE, largoReporte, puedeReportarMas, reportesDe, validarReporte } from '../dominio/reportes'
 import * as servicio from '../datos/servicio'
 import { Aviso, formatoHora } from '../componentes/Basicos'
 import { Hoja } from '../componentes/Hoja'
@@ -48,7 +48,7 @@ export function ReportarProblema({ c, t }: { c: Comun; t: Tarea }) {
   const [enviando, setEnviando] = useState(false)
   if (estadoDe(t, c.ahora) === 'completada') return null
   const limite = puedeReportarMas(c.datos.reportes, t.id, c.usuario.id)
-  const largo = texto.trim().replace(/\s+/g, ' ').length
+  const largo = largoReporte(texto)
   return (
     <>
       <button className="boton secundario presionable" disabled={!c.conectado || !limite.ok} onClick={() => { setTexto(''); setError(''); setAbierto(true) }}>

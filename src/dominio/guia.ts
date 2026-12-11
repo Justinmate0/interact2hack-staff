@@ -108,14 +108,14 @@ export interface ItemAtencion {
 const ORDEN_ATENCION: TipoAtencion[] = ['problema', 'vencida', 'sinResponsables', 'sinEmpezar', 'atrasada']
 
 // H-39: lo que necesita una decisión del administrador, con qué hacer en cada caso.
-export function atencionAdmin(tareas: Tarea[], ahora: number, reportes: Reporte[] = []): ItemAtencion[] {
+export function atencionAdmin(tareas: Tarea[], ahora: number, reportes: Reporte[] = [], nombreDe: (id: string) => string | undefined = () => ''): ItemAtencion[] {
   const items: ItemAtencion[] = []
   for (const t of tareas) {
     if (t.eliminada) continue
     const e = estadoDe(t, ahora)
     // H-61.a (R32): un aviso del staff sin ver pide atención sea cual sea el estado, mientras la tarea siga abierta.
     const nuevo = e === 'completada' ? undefined : reportesDe(sinVer(reportes, t.id), t.id)[0]
-    if (nuevo) items.push({ tarea: t, tipo: 'problema', motivo: `Reportó un problema: «${nuevo.texto}»`, accion: 'Léelo y márcalo como visto.' })
+    if (nuevo) items.push({ tarea: t, tipo: 'problema', motivo: `${nombreDe(nuevo.autorId) || 'Alguien del staff'} reportó un problema: «${nuevo.texto}»`, accion: 'Léelo y márcalo como visto.' })
     if (e === 'vencida' && !esAtrasada(t, ahora)) {
       items.push({ tarea: t, tipo: 'vencida', motivo: 'Venció sin terminarse', accion: 'Cámbiale la fecha o reasígnala.' })
     } else if (e === 'noAsignado') {

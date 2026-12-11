@@ -160,7 +160,7 @@ function Tablero({ c, recien, onCrear, onAbrir, onEquipo, onAyuda }: {
     <>
       <EncabezadoCompacto titulo="Tablero" fuera={fuera} />
       <Titulo texto="Tablero" refTitulo={ref} accion={<BotonAyuda onClick={onAyuda} />} />
-      {total > 0 && <Atencion items={atencionAdmin(vivas, c.ahora, c.datos.reportes)} onAbrir={onAbrir} />}
+      {total > 0 && <Atencion items={atencionAdmin(vivas, c.ahora, c.datos.reportes, (id) => nombreDe(c, id))} onAbrir={onAbrir} />}
       <section className="panel entra" aria-label="Indicadores">
         <div className="indicadores">
           {INDICADORES.map(({ estado, grupo }) => <Indicador key={estado} estado={estado} n={cuenta(estado)} onIr={() => ir(grupo === 'vencidas' && grupos.vencidas.length === 0 ? 'atrasadas' : grupo)} />)}

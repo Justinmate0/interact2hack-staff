@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LARGO_REPORTE, MAX_SIN_VER, puedeReportarMas, reportesDe, sinVer, validarReporte, type Reporte } from './reportes'
+import { LARGO_REPORTE, MAX_SIN_VER, largoReporte, puedeReportarMas, reportesDe, sinVer, validarReporte, type Reporte } from './reportes'
 
 const r = (p: Partial<Reporte> = {}): Reporte => ({
   id: Math.random().toString(36), tareaId: 't1', autorId: 'ana', texto: 'Falta un cable', creado: '2026-12-14T10:00:00.000Z', vistoPor: null, vistoEn: null, ...p,
@@ -44,5 +44,14 @@ describe('puedeReportarMas (H-60.d)', () => {
   it('los vistos y los de otra persona u otra tarea no cuentan', () => {
     const lista = [...Array.from({ length: MAX_SIN_VER }, () => r({ vistoPor: 'admin', vistoEn: '2026-12-14T11:00:00.000Z' })), r({ autorId: 'luis' }), r({ tareaId: 't2' })]
     expect(puedeReportarMas(lista, 't1', 'ana').ok).toBe(true)
+  })
+})
+
+describe('largoReporte (R32)', () => {
+  it('cuenta caracteres como Postgres: un emoji vale uno', () => {
+    expect(largoReporte('  a  b ')).toBe(3)
+    expect(largoReporte('🔌'.repeat(300))).toBe(300)
+    expect(validarReporte('🔌'.repeat(300)).ok).toBe(true)
+    expect(validarReporte('🔌'.repeat(301)).ok).toBe(false)
   })
 })

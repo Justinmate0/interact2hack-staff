@@ -77,11 +77,12 @@ export function Atencion({ items, onAbrir }: { items: ItemAtencion[]; onAbrir: (
       </m.section>
     )
   }
+  const distintas = new Set(items.map((i) => i.tarea.id)).size // una tarea con dos motivos cuenta una vez
   return (
     <m.section className="atencion" aria-labelledby={id} data-recorrido="atencion" {...entrada()}>
       <div className="fila separada">
         <h2 id={id}><IconoCirculo tipo="atencion" /> Necesita tu atención</h2>
-        <span className="cuenta-atencion"><span aria-hidden="true">{items.length}</span><span className="solo-lector">{items.length === 1 ? '1 tarea' : `${items.length} tareas`}</span></span>
+        <span className="cuenta-atencion"><span aria-hidden="true">{distintas}</span><span className="solo-lector">{distintas === 1 ? '1 tarea' : `${distintas} tareas`}</span></span>
       </div>
       <ul className="atencion-lista">
         <AnimatePresence initial={false}>

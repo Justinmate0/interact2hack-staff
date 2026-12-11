@@ -91,7 +91,8 @@ export function guardarCopia(usuario: string, datos: Datos) {
 export function leerCopia(usuario: string): Datos | null {
   try {
     const v = JSON.parse(localStorage.getItem(claveDatos(usuario)) ?? 'null') as Datos | null
-    return v && Array.isArray(v.tareas) && Array.isArray(v.usuarios) ? v : null
+    // Una copia de una versión anterior no trae `reportes`: se completa vacío.
+    return v && Array.isArray(v.tareas) && Array.isArray(v.usuarios) ? { ...v, reportes: Array.isArray(v.reportes) ? v.reportes : [] } : null
   } catch { return null }
 }
 

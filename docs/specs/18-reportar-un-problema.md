@@ -15,7 +15,7 @@ Agrega R32 y el supuesto S-35 (decidido por el equipo el 11-dic, anotado en `doc
 | Tema | Decisión |
 | --- | --- |
 | Base de datos | Migración `021_reportes.sql`: tabla `reportes` (`tarea_id`, `autor_id`, `texto` de 1 a 300, `creado_en`, `visto_por`, `visto_en`) con RLS: un administrador activo ve todo; el staff solo los suyos (`autor_id = auth.uid()`). Sin permisos de escritura directa. `reportar_problema(p_tarea, p_texto)` (`security definer`, `search_path = public, pg_temp`): solo staff que ve la tarea (`staff_ve_tarea`), tarea abierta, texto limpio de 1 a 300, máximo 5 sin ver por tarea y persona. `marcar_reporte_visto(p_reporte)`: solo administrador. Se agrega a la publicación Realtime. |
-| Reglas | `src/dominio/reportes.ts` con pruebas: `validarReporte(texto)`, `LARGO_REPORTE`, `MAX_SIN_VER`, `reportesDe(reportes, tareaId)`, `sinVer(reportes, tareaId?)`. `atencionAdmin` suma el tipo `problema` (va primero, antes de `vencida`). |
+| Reglas | `src/dominio/reportes.ts` con pruebas: `validarReporte(texto)`, `largoReporte(texto)` (cuenta como `char_length`), `LARGO_REPORTE`, `MAX_SIN_VER`, `puedeReportarMas`, `reportesDe(reportes, tareaId)`, `sinVer(reportes, tareaId?)`. `atencionAdmin` suma el tipo `problema` (va primero, antes de `vencida`). |
 | Datos | `Datos.reportes: Reporte[]`; `cargarTodo` los lee; `reportarProblema` y `marcarReporteVisto` en `servicio.ts`. |
 | Interfaz | Marca `problema` («Con problema», icono de atención) en `TarjetaAdmin` y en el detalle del admin; sección «Problemas reportados» con «Marcar como visto». En el detalle del staff, botón «Reportar un problema» (`Hoja` con campo y contador) y la lista de sus avisos. |
 | Diseño | DESIGN v1.15 §7.28 y D-74 a D-76. |
