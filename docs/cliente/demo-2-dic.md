@@ -77,3 +77,4 @@ El 10-dic Justin informó que ya no hay más sesiones con el cliente, así que e
 
 - **Prioridad de las tareas** (spec 16): en P-09 el cliente dijo que todas tienen la misma prioridad (R18). Se agrega una prioridad alta, normal o baja que solo marca y filtra; el staff las sigue haciendo en el orden que quiera y el orden por urgencia (R22) no cambia. Queda en el PRD como S-33.
 - **Trabajo sin conexión** (spec 17): en el PRD (R27, S-21) no se guardaba nada sin conexión. Se cambia: el staff marca pasos y anota sin señal, con el aviso «N cambios por enviar», y se envían al volver. Queda en el PRD como S-34.
+- **Reportar un problema** (spec 18): el cliente descartó el chat (§5). Se agrega un aviso de una sola vía del staff al administrador, con «Visto», sin respuestas ni hilo. Queda en el PRD como R32 y S-35.
