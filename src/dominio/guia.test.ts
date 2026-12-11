@@ -102,6 +102,14 @@ describe('atencionAdmin (H-39)', () => {
     expect(items[1].accion).toMatch(/Asígnala/)
     expect(items[2].motivo).toBe('Vence en 20 min y nadie la empezó')
   })
+  it('H-61.a un aviso del staff sin ver va primero, con su texto; uno visto no cuenta', () => {
+    const rep = (p: Record<string, unknown>) => ({ id: 'r', tareaId: 'a', autorId: 'ana', texto: 'Falta un cable', creado: '2026-12-14T10:00:00.000Z', vistoPor: null, vistoEn: null, ...p })
+    const tareas = [tarea({ id: 'a', vence: en(300) }), tarea({ id: 'ven', vence: en(-30) }), tarea({ id: 'b', vence: en(300) })]
+    const items = atencionAdmin(tareas, AHORA, [rep({}), rep({ id: 'r2', tareaId: 'b', vistoPor: 'admin', vistoEn: '2026-12-14T11:00:00.000Z' })])
+    expect(items.map((i) => `${i.tarea.id}:${i.tipo}`)).toEqual(['a:problema', 'ven:vencida'])
+    expect(items[0].motivo).toBe('Reportó un problema: «Falta un cable»')
+    expect(items[0].accion).toMatch(/visto/)
+  })
   it('una urgente sin responsables no pide atención: cualquiera la puede tomar (R24)', () => {
     expect(atencionAdmin([tarea({ responsables: [], urgente: true })], AHORA)).toEqual([])
   })

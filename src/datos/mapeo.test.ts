@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aTareas, aUsuario, type FilasTodas } from './mapeo'
+import { aReportes, aTareas, aUsuario, type FilasTodas } from './mapeo'
 
 const base = (): FilasTodas => ({
   perfiles: [],
@@ -52,5 +52,16 @@ describe('aUsuario (R1, R2, R5)', () => {
     expect(u.master).toBeUndefined()
     expect(u.disponibilidad).toBeUndefined()
     expect('contrasena' in u).toBe(false)
+  })
+})
+
+describe('aReportes (R32)', () => {
+  it('convierte las filas y deja los más nuevos primero', () => {
+    const r = aReportes([
+      { id: 'r1', tarea_id: 't1', autor_id: 'u1', texto: 'Falta un cable', creado_en: '2026-12-10T10:00:00Z', visto_por: null, visto_en: null },
+      { id: 'r2', tarea_id: 't1', autor_id: 'u1', texto: 'Ya llegó', creado_en: '2026-12-10T11:00:00Z', visto_por: 'a1', visto_en: '2026-12-10T11:05:00Z' },
+    ])
+    expect(r.map((x) => x.id)).toEqual(['r2', 'r1'])
+    expect(r[0]).toEqual({ id: 'r2', tareaId: 't1', autorId: 'u1', texto: 'Ya llegó', creado: '2026-12-10T11:00:00Z', vistoPor: 'a1', vistoEn: '2026-12-10T11:05:00Z' })
   })
 })
