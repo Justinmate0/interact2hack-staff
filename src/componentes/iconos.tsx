@@ -6,7 +6,7 @@ const p = { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', stroke: '
 
 export type Icono = Estado | 'porVencer' | 'sinConexion' | 'atencion' | 'urgente' | 'sinResponsables' | 'exito' | 'error'
   | 'misTareas' | 'historial' | 'perfil' | 'tablero' | 'equipo' | 'crear' | 'cerrar' | 'plegar' | 'cargando' | 'mapa' | 'enEdicion' | 'atrasada' | 'reabierta' | 'desactivado' | 'ayuda'
-  | 'prioridadAlta' | 'prioridadBaja' | 'buscar' | 'externo'
+  | 'prioridadAlta' | 'prioridadBaja' | 'buscar' | 'externo' | 'problema'
 
 // Spec 10 (H-34): los destinos de la barra tienen un dibujo propio dentro del aro y una versión
 // rellena para el destino activo: el aro se llena con el color del texto y el dibujo toma `--fondo-icono`.
@@ -52,6 +52,7 @@ export function IconoCirculo({ tipo, clase, relleno = false }: { tipo: Icono; cl
     case 'ayuda': return <svg {...q}>{aro}<path d="M6.3 6.3a1.8 1.8 0 1 1 2.4 1.7c-.4.2-.7.5-.7 1v.4" /><path d="M8 11.2v.1" /></svg>
     case 'prioridadAlta': return <svg {...q}>{aro}<path d="M5.4 8.6L8 6l2.6 2.6" /><path d="M5.4 11L8 8.4l2.6 2.6" /></svg>
     case 'prioridadBaja': return <svg {...q}>{aro}<path d="M5.4 7L8 9.6 10.6 7" /></svg>
+    case 'problema': return <svg {...q}>{aro}<path d="M6 11.4V4.6h4.2l-.9 1.8.9 1.8H6" /></svg>
     case 'buscar': return <svg {...q}>{aro}<circle cx="7.4" cy="7.4" r="2.1" /><path d="M9 9l1.8 1.8" /></svg>
     case 'externo': return <svg {...q}>{aro}<path d="M6.4 9.6l3.6-3.6" /><path d="M7.4 6h2.6v2.6" /></svg>
     case 'enEdicion': return <svg {...q}>{aro}<path d="M5 8h6" /></svg>

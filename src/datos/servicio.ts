@@ -3,7 +3,8 @@ import type { Paso, Tarea } from '../dominio/tareas'
 import type { Perfil, Rango, Usuario } from '../dominio/usuarios'
 import type { Punto } from '../dominio/mapa'
 import { supabase } from './cliente'
-import { aTareas, aUsuario, type FilasTodas } from './mapeo'
+import type { Reporte } from '../dominio/reportes'
+import { aReportes, aTareas, aUsuario, type FilaReporte, type FilasTodas } from './mapeo'
 
 export interface Datos {
   tareas: Tarea[]
@@ -11,6 +12,7 @@ export interface Datos {
   lugares: string[]
   ubicaciones: Record<string, Punto> // spec 09: lugares ubicados en el mapa, por nombre
   referencias: Record<string, string> // spec 15: cómo llegar a cada lugar, por nombre
+  reportes: Reporte[] // spec 18 (R32): avisos de problema; el administrador ve todos y el staff los suyos
 }
 
 export class ErrorServicio extends Error {
@@ -48,14 +50,15 @@ const ok = (e: { message?: string; code?: string } | null | undefined) => { if (
 // ---- Lectura ---------------------------------------------------------------------------------
 
 export async function cargarTodo(ahora = Date.now()): Promise<Datos> {
-  const [p, l, t, s, r] = await Promise.all([
+  const [p, l, t, s, r, rp] = await Promise.all([
     supabase.from('perfiles').select('id,nombre,correo,telefono,perfil,master,activo,disponibilidad,entrega,foto'),
     supabase.from('lugares').select('id,nombre,lat,lng,referencia').order('nombre'),
     supabase.from('tareas').select('id,titulo,lugar_id,vence,urgente,prioridad,ejecuta_por,completada_por,indicaciones,reabierta_veces,completada_antes_por,observaciones,eliminada,en_edicion_por,en_edicion_desde'),
     supabase.from('pasos').select('id,tarea_id,orden,texto,hecho,quitado'),
     supabase.from('tarea_responsables').select('tarea_id,usuario_id,quitado'),
+    supabase.from('reportes').select('id,tarea_id,autor_id,texto,creado_en,visto_por,visto_en'),
   ])
-  for (const x of [p, l, t, s, r]) ok(x.error)
+  for (const x of [p, l, t, s, r, rp]) ok(x.error)
   const filas: FilasTodas = {
     perfiles: (p.data ?? []) as FilasTodas['perfiles'], lugares: l.data ?? [], tareas: (t.data ?? []) as FilasTodas['tareas'],
     pasos: s.data ?? [], responsables: r.data ?? [],
@@ -66,7 +69,7 @@ export async function cargarTodo(ahora = Date.now()): Promise<Datos> {
   for (const x of filas.lugares) if (x.lat != null && x.lng != null) ubicaciones[x.nombre] = { lat: x.lat, lng: x.lng }
   const referencias: Record<string, string> = {}
   for (const x of filas.lugares) if (x.referencia) referencias[x.nombre] = x.referencia
-  return { tareas: aTareas(filas, ahora), usuarios, lugares: filas.lugares.map((x) => x.nombre), ubicaciones, referencias }
+  return { tareas: aTareas(filas, ahora), usuarios, lugares: filas.lugares.map((x) => x.nombre), ubicaciones, referencias, reportes: aReportes((rp.data ?? []) as FilaReporte[]) }
 }
 
 // R2, N-21: las fotos están en un bucket privado. Se leen con URLs firmadas de 1 hora, que se reutilizan
@@ -93,7 +96,7 @@ export function escucharCambios(alCambiar: () => void): () => void {
   let id: ReturnType<typeof setTimeout> | undefined
   const aviso = () => { clearTimeout(id); id = setTimeout(alCambiar, 300) }
   let canal = supabase.channel('cambios')
-  for (const tabla of ['perfiles', 'lugares', 'tareas', 'pasos', 'tarea_responsables']) {
+  for (const tabla of ['perfiles', 'lugares', 'tareas', 'pasos', 'tarea_responsables', 'reportes']) {
     canal = canal.on('postgres_changes', { event: '*', schema: 'public', table: tabla }, aviso)
   }
   canal.subscribe((estado) => { if (estado === 'SUBSCRIBED' || estado === 'CHANNEL_ERROR' || estado === 'TIMED_OUT' || estado === 'CLOSED') aviso() })
@@ -166,6 +169,9 @@ export async function describirLugar(nombre: string, referencia: string) {
 export async function reabrirTarea(id: string, vence: string, aclaracion: string) {
   ok((await supabase.rpc('reabrir_tarea', { p_tarea: id, p_vence: vence, p_aclaracion: aclaracion })).error)
 }
+// Spec 18 (R32, H-60, H-61): avisar de un problema y marcarlo como visto.
+export async function reportarProblema(tareaId: string, texto: string) { ok((await supabase.rpc('reportar_problema', { p_tarea: tareaId, p_texto: texto })).error) }
+export async function marcarReporteVisto(id: string) { ok((await supabase.rpc('marcar_reporte_visto', { p_reporte: id })).error) }
 export async function reiniciarDemo() { ok((await supabase.rpc('reiniciar_demo')).error) }
 
 // ---- Tareas (staff) --------------------------------------------------------------------------

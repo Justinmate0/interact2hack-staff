@@ -2,6 +2,7 @@
 // Es una función pura: sin red. Tiene pruebas en mapeo.test.ts.
 import type { Paso, Tarea } from '../dominio/tareas'
 import type { Perfil, Rango, Usuario } from '../dominio/usuarios'
+import type { Reporte } from '../dominio/reportes'
 
 export interface FilaPerfil {
   id: string
@@ -71,4 +72,12 @@ export function aTareas(f: FilasTodas, ahora: number): Tarea[] {
       enEdicionPor: vigente ? t.en_edicion_por : null,
     }
   })
+}
+
+// Spec 18 (R32): filas de `reportes` al dominio, del más nuevo al más viejo.
+export interface FilaReporte { id: string; tarea_id: string; autor_id: string; texto: string; creado_en: string; visto_por: string | null; visto_en: string | null }
+export function aReportes(filas: FilaReporte[]): Reporte[] {
+  return filas
+    .map((f) => ({ id: f.id, tareaId: f.tarea_id, autorId: f.autor_id, texto: f.texto, creado: f.creado_en, vistoPor: f.visto_por, vistoEn: f.visto_en }))
+    .sort((a, b) => Date.parse(b.creado) - Date.parse(a.creado))
 }

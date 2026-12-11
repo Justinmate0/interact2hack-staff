@@ -658,3 +658,13 @@ img.avatar.con-foto { object-fit: cover; background: var(--color-superficie-alta
 
 /* Spec 17: el aviso «atencion» chocaba con el panel .atencion («Necesita tu atención») y salía en columna con borde. */
 .aviso.atencion { flex-direction: row; gap: var(--espacio-2); padding: var(--espacio-3) var(--espacio-4); border: 0; background: var(--color-por-vencer); color: var(--color-sobre-aviso); }
+
+/* Spec 18 (H-61.a): «Con problema» y el aviso del staff en «Necesita tu atención» (DESIGN §7.28). */
+.marca-problema { background: var(--color-vencida); color: var(--color-sobre-vencida); }
+.a-problema > svg:first-child { color: var(--color-vencida); }
+.problemas { display: flex; flex-direction: column; gap: var(--espacio-2); }
+.problema-item { display: flex; flex-direction: column; gap: var(--espacio-1); padding: var(--espacio-3) var(--espacio-4); border: var(--borde) var(--color-borde-control); border-left: var(--borde-estado) solid var(--color-vencida); border-radius: var(--radio-control); background: var(--color-superficie); }
+.problema-item.visto { border-left-color: var(--color-borde-control); }
+.problema-item p { margin: 0; overflow-wrap: anywhere; }
+.problema-item .fila { flex-wrap: wrap; }
+.contador-campo { margin: var(--espacio-1) 0 0; font-size: var(--texto-pequeno); text-align: right; }

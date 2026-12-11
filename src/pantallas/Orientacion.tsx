@@ -61,7 +61,7 @@ export function TarjetaAhora({ s, onAbrir }: { s: SiguienteAccion; onAbrir: (id:
   )
 }
 
-const ICONO_ATENCION: Record<TipoAtencion, Icono> = { vencida: 'vencida', sinResponsables: 'sinResponsables', sinEmpezar: 'porVencer', atrasada: 'atrasada' }
+const ICONO_ATENCION: Record<TipoAtencion, Icono> = { problema: 'problema', vencida: 'vencida', sinResponsables: 'sinResponsables', sinEmpezar: 'porVencer', atrasada: 'atrasada' }
 const VISIBLES = 3
 
 // H-39: lo que necesita una decisión del administrador.
@@ -86,7 +86,7 @@ export function Atencion({ items, onAbrir }: { items: ItemAtencion[]; onAbrir: (
       <ul className="atencion-lista">
         <AnimatePresence initial={false}>
           {lista.map((i) => (
-            <m.li key={i.tarea.id} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
+            <m.li key={`${i.tarea.id}-${i.tipo}`} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
               transition={{ duration: ms('--duracion-media') / 1000, ease: curva() }}>
               <button className={`atencion-item presionable a-${i.tipo}`} onClick={() => onAbrir(i.tarea.id)}>
                 <IconoCirculo tipo={ICONO_ATENCION[i.tipo]} />

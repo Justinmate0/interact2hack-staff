@@ -31,6 +31,7 @@ const MARCAS = {
   porVencer: { clase: 'marca-porvencer', texto: 'Por vencer' }, // R19, spec 11 (leyenda)
   prioridadAlta: { clase: 'marca-prioridad-alta', texto: 'Prioridad alta' }, // spec 16 (H-54.b)
   prioridadBaja: { clase: 'marca-prioridad-baja', texto: 'Prioridad baja' },
+  problema: { clase: 'marca-problema', texto: 'Con problema' }, // spec 18 (H-61.a)
 } as const
 
 // R30: «Reabierta» o «Reabierta N veces» (DESIGN §7.3).
