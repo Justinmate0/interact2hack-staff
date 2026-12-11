@@ -30,7 +30,20 @@ Agrega R32 y el supuesto S-35 (decidido por el equipo el 11-dic, anotado en `doc
 ## // Resultados
 
 - `npx tsc -b` sin errores. Vitest: 168 pruebas pasan. Playwright: 44 pruebas pasan (4 nuevas en `e2e/reportar-problema.spec.ts`).
-- Migración 021 aplicada en el Supabase real y `supabase/pruebas/spec-18.sql` corrida allí: todas las líneas dieron OK (incluye el límite de 5, RLS de lectura, que el staff no marque visto y que anon no pueda nada).
+- Migraciones 021 y 022 aplicadas en el Supabase real y `supabase/pruebas/spec-18.sql` corrida allí tras la 022: todas las líneas dieron OK (incluye el límite de 5, RLS de lectura, que el staff no marque visto, que un staff desactivado no lea y que anon no pueda nada).
+- Vitest: 171 pruebas pasan; Playwright: 44.
 - Capturas a 390 px en `docs/specs/18-reportar-un-problema/capturas/` (detalle del staff, la hoja, tablero del administrador y su detalle), hechas con sesión y datos simulados.
 
-No verificado: el envío real de un aviso desde la app en producción con dos sesiones (staff y administrador a la vez) ni cómo se ve en un celular real. Quedan para una spec posterior los comentarios con hilo y la foto de evidencia (R28).
+No verificado: el límite de 5 con dos llamadas realmente simultáneas (el candado se probó solo en secuencia), el envío real de un aviso desde la app en producción con dos sesiones (staff y administrador a la vez) ni cómo se ve en un celular real. Quedan para una spec posterior los comentarios con hilo y la foto de evidencia (R28).
+
+## // Revisión adversarial
+
+Hecha el 11-dic-2026 con el agente `revisor-adversarial`: sin bloqueantes, 1 importante y 6 menores. Corregido en `fix(18)`:
+
+- Importante: una copia sin conexión guardada antes de esta spec no traía `reportes` y rompía el detalle; `leerCopia` ahora la completa (prueba en `src/datos/cola.test.ts`).
+- «Necesita tu atención» ahora dice quién escribió el aviso; la cuenta de tareas ya no repite una tarea con dos motivos.
+- El contador y la validación cuentan caracteres como `char_length` de Postgres (`largoReporte`).
+- Migración 022: un staff desactivado ya no lee sus avisos y el límite de 5 usa un candado por tarea y persona.
+- Se quitó un contenedor vacío en el detalle del staff y la spec lista `puedeReportarMas`.
+
+Queda sin cubrir con prueba de interfaz: el límite de 5 en pantalla y «Enviar aviso» desactivado si se pierde la conexión con la hoja abierta.

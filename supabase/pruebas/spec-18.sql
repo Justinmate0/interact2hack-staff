@@ -57,6 +57,14 @@ begin
   set local role authenticated;
   begin perform reportar_problema(v_t, 'Otro'); v_res := v_res || 'OK al verse uno, entra otro' || E'\n';
   exception when others then v_res := v_res || 'FALLO no entró otro tras ver uno: ' || sqlerrm || E'\n'; end;
+  -- Migración 022: si Ana se desactiva, deja de leer sus propios avisos.
+  select count(*) into v_n from reportes where autor_id = v_ana;
+  v_res := v_res || case when v_n > 0 then 'OK' else 'FALLO' end || ' Ana activa lee sus avisos (' || v_n || ')' || E'\n';
+  reset role;
+  update perfiles set activo = false where id = v_ana;
+  set local role authenticated;
+  select count(*) into v_n from reportes;
+  v_res := v_res || case when v_n = 0 then 'OK' else 'FALLO' end || ' Ana desactivada ve ' || v_n || ' avisos' || E'\n';
   reset role;
   perform set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
   set local role anon;
