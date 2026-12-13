@@ -59,17 +59,34 @@ Presentación del prototipo al cliente en clase (miércoles 2 de diciembre de 20
 - **Medidas de éxito con cifra** (S-10): sigue sin respuesta.
 - **Pago de algún servicio:** el cliente dijo que sería solo por un mes. No se resolvió.
 
+## // Cómo se resolvió cada pedido
+
+Cada pedido pasó al PRD como decisión (id N-xx o supuesto S-xx) antes de su spec. Estado al 13 de diciembre, con la app publicada en Vercel.
+
+| Id | Resuelto en | Cómo |
+| --- | --- | --- |
+| C-01 | Spec 06 (H-20) | Borde en desplegables y tarjetas. |
+| C-02 | Spec 06 (H-21), R8 y S-26 | Opción «Otro» con nombre escrito; el lugar nuevo queda en la lista. |
+| C-03 | Spec 06 (H-22), R5 | Buscador al elegir responsables. |
+| C-04 | Spec 06 (H-23), R7 | Campo opcional de indicaciones adicionales. |
+| C-05 | Spec 08 (H-26), R31 y S-29 | Selector de día y lista «Disponibles ese día». |
+| C-06 | Spec 07 (H-24), S-03 y S-27 | Tareas atrasadas que se pueden terminar si se empezaron a tiempo. |
+| C-07 | Spec 07 (H-25), R30 y S-28 | El administrador reabre una completada con fecha nueva. |
+| C-08 | Spec 08 (H-27), R23 | Usuarios se desactivan y se reactivan; nunca se borran. |
+| C-09 | Spec 08 (H-26) | Tarjeta «Hoy en el evento» en el tablero. |
+| C-10 | Spec 08 (H-28), S-18 | Cada usuario cambia su nombre y su foto. |
+
 ## // Qué cambia en el PRD
 
-No se cambió el PRD ni la app para esta entrega. Estos pedidos son el insumo de las últimas specs para la presentación final del 14 de diciembre. Los que chocan con reglas escritas son:
+Los pedidos que chocaban con reglas escritas ya están en el PRD como decisiones:
 
-- C-02 contra R8 (lugar solo de lista).
-- C-06 contra S-03 y S-19 (la tarea que vence en ejecución).
-- C-07 contra S-16 y R14 (completada definitiva).
-- C-08 contra R23, S-06 y S-24 (eliminar usuarios).
-- C-10 contra R2 y S-18 (hoy solo un administrador cambia el nombre; el pedido es que cada usuario lo cambie en su perfil).
+- C-02 contra R8: R8 incluye «Otro» (S-26).
+- C-06 contra S-03 y S-19: S-03 pasa a confirmado y S-27 define la atrasada.
+- C-07 contra S-16 y R14: S-16 pasa a confirmado y R30 y S-28 definen reabrir.
+- C-08 contra R23, S-06 y S-24: R23 desactiva en lugar de borrar.
+- C-10 contra R2 y S-18: cada usuario cambia nombre y foto.
 
-Cada uno se pasa al PRD como nueva decisión confirmada (con id N-xx y esta fecha) antes de su spec.
+Las preguntas de la sección anterior que siguen abiertas se resolvieron con el supuesto escrito en el PRD (S-19, S-26 a S-29) porque no hubo más sesiones con el cliente. Siguen marcadas como supuesto en el PRD; la presentación del 14 de diciembre es la última oportunidad de confirmarlas.
 
 ## // Decisiones del equipo sin el cliente (10-dic)
 

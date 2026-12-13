@@ -32,6 +32,13 @@ H-29.a a H-29.e, H-30.a a H-30.e y H-31.a a H-31.d. Los criterios de las specs 0
 
 ## // Pantallas
 
+Wireframes dibujados el 13-dic a partir de esta sección, después del código (deuda D-04): muestran la estructura, no el diseño final.
+
+| Pantalla | Wireframe | Captura |
+| --- | --- | --- |
+| Mapa 3D y lugares sin ubicar | `wireframes/01-mapa-3d.svg` | `mapa-390.png`, `sin-mapa-390.png` |
+| Modo ubicar | `wireframes/02-ubicar.svg` | `ubicar-390.png` |
+
 - **Mapa:** segmentos «Mapa 3D» y «Lista» arriba. En 3D: el mapa ocupa el ancho, inclinado 55°, con controles de zoom y brújula, y la atribución de OpenStreetMap y OpenFreeMap. Debajo, «Sin ubicar en el mapa» con un botón «Ubicar» por lugar. En modo ubicar, una franja arriba del mapa dice «Toca el mapa donde está «X»» con «Cancelar», y el botón «Usar el centro del mapa».
 - **Hoja del lugar:** la misma de la lista, más «Mover en el mapa» (o «Ubicar en el mapa») y «Quitar del mapa».
 
