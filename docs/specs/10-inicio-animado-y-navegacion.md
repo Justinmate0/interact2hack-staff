@@ -28,6 +28,13 @@ H-32.a a H-32.e, H-33.a a H-33.e, H-34.a y H-34.b, H-35.a a H-35.c. Los criterio
 
 ## // Pantallas
 
+Wireframes dibujados el 13-dic a partir de esta sección, después del código (deuda D-04): muestran la estructura, no el diseño final.
+
+| Pantalla | Wireframe | Captura |
+| --- | --- | --- |
+| Inicio | `wireframes/01-inicio.svg` | `inicio-cayendo-390.png`, `inicio-final-390.png` |
+| Barra inferior | `wireframes/02-barra-inferior.svg` | `barra-activa-390.png`, `barra-oculta-390.png` |
+
 - **Inicio:** fondo negro, tarjetas que caen y se apilan, el logo que se enfoca.
 - **Barra inferior:** icono relleno en el destino activo, se esconde al bajar y vuelve al subir.
 - **Cambio de destino:** fundido corto.

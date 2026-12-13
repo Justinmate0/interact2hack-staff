@@ -1,6 +1,6 @@
 # PRD · Herramienta de organización del staff del Interact2Hack
 
-**Versión:** 3 (revisado con las decisiones del 25 de noviembre, ver `docs/prd/revision.md`) · **Fecha:** 25 de noviembre de 2026 · **Equipo:** Justin Peñafiel
+**Versión:** 4 (v3 del 25 de noviembre, `docs/prd/revision.md`, más lo que dijo el cliente el 2 de diciembre y las decisiones del equipo hasta el 13 de diciembre) · **Fecha:** 13 de diciembre de 2026 · **Equipo:** Justin Peñafiel
 **Fuentes:** descripción del proyecto (`docs/fuentes/descripcion-proyecto.md`) y respuestas del cliente de la sesión del 11 de noviembre (`docs/cliente/preguntas.md`)
 
 Este documento dice qué debe hacer la herramienta y qué no, o sea, el qué. El cómo se construye se decide después, en las specs.
@@ -179,7 +179,13 @@ El cliente no dio cifras de éxito. Las medidas de arriba se pueden comprobar en
 | S-35 | «Reportar un problema» es un aviso de texto con autor, hora y «Visto» por un administrador. No hay hilo de respuestas ni chat (§5). Un mismo staff puede mandar hasta 5 avisos abiertos por tarea. No cambia el estado de la tarea ni bloquea nada. | El cliente descartó el chat; la investigación UX (Connecteam, Deputy) muestra que las apps de staff necesitan una forma barata de decir «algo está mal» sin llamar. Un aviso de una vía no es un chat. | `[SUPUESTO]` · decidido por el equipo el 11-dic |
 | S-25 | La disponibilidad es un solo rango de horas por día. | El cliente habló de «de qué hora a qué hora». Es lo más simple; dos bloques se pueden ampliar después. | `[SUPUESTO]` |
 
-### Puntos abiertos (para el cliente el 2 de diciembre)
+### Lo que dijo el cliente el 2 de diciembre
+
+- **Confirmado:** S-03 (terminar una tarea que venció en ejecución), S-16 (reabrir una completada), R12 y S-12 (tarea en ejecución bloqueada y visible en solo lectura), R6 (la tarea se queda con quien la tiene si cambia su disponibilidad), hasta 10 usuarios a la vez, y el desuso de borrar usuarios (R23).
+- **Cambió:** R8 (lugar «Otro»), R23 (desactivar en vez de borrar), R2 y S-18 (nombre y foto propios), R30 y R31 (reabrir y disponibles por día). Detalle en `docs/cliente/demo-2-dic.md`.
+- **Sigue abierto:** S-19, S-26 a S-29 y las medidas de éxito (S-10). El cliente no los decidió y no hubo otra sesión; la app aplica el supuesto escrito y la presentación del 14 de diciembre es la última oportunidad de confirmarlos.
+
+### Puntos abiertos (lista de antes del 2 de diciembre; ya respondidos, ver arriba)
 
 - ¿Una tarea vencida se puede completar tarde, o solo después de que un administrador cambie la fecha? (S-02)
 - ¿Qué pasa con una tarea que vence mientras alguien la está ejecutando? (S-03)
@@ -198,9 +204,9 @@ No es requisito todavía: un mapa esquemático de los lugares del evento donde e
 
 Desde la spec 09 (10-dic) el mapa es 3D sobre el campus real de Cumbayá, con los edificios de OpenStreetMap, y cada lugar se ve en su sitio con el estado de sus tareas en vivo. Sigue siendo idea nuestra y lleva la marca «Por confirmar con el cliente»; si el cliente no lo quiere, se quita sin tocar las reglas R1 a R31 [SUPUESTO S-30].
 
-### Prototipo al 1 de diciembre
+### Versión final (13 de diciembre)
 
-Implementa R1 a R27 y R29 con datos de ejemplo guardados en el navegador, sin servidor. Los correos de R4 (credenciales y recuperar contraseña) se simulan con un mensaje, y R28 (evidencia, Could) no está. Donde aplica un supuesto abierto, la pantalla lo marca «Por confirmar con el cliente · S-xx». No decide los puntos abiertos de arriba.
+Todo el Must funciona con Supabase (Auth, PostgreSQL con RLS, tiempo real), publicado en Vercel: R1 a R27 y R29 a R32. Quedan fuera R28 (evidencia, Could), el modo demo para el staff y el registro de auditoría (Could), y el correo de credenciales de R4 (deuda D-03). El prototipo del 1 de diciembre usaba datos en el navegador y marcas «Por confirmar»; ya no.
 
 ---
 

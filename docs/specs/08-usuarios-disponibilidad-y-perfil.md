@@ -28,6 +28,14 @@ H-26.a a H-26.e, H-27.a a H-27.e y H-28.a a H-28.f. Los criterios de las specs 0
 
 ## // Pantallas
 
+Wireframes dibujados el 13-dic a partir de esta sección, después del código (deuda D-04): muestran la estructura, no el diseño final.
+
+| Pantalla | Wireframe |
+| --- | --- |
+| Equipo | `wireframes/01-equipo.svg` |
+| Perfil | `wireframes/02-perfil.svg` |
+| Tablero | `wireframes/03-tablero-hoy.svg` |
+
 - **Equipo:** selector de días (hoy y 6 más, chips de 44 px), lista «Disponibles ese día», luego Staff y Administradores como antes, y al final «Desactivados» plegado. En la ficha, «Desactivar usuario» con confirmación; en un desactivado, «Reactivar».
 - **Tablero:** tarjeta «Hoy en el evento» debajo de los indicadores.
 - **Perfil:** avatar grande con la foto, botones «Cambiar nombre», «Poner foto» o «Cambiar foto» y «Quitar foto».

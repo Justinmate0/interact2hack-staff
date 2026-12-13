@@ -4,9 +4,13 @@
 
 Herramienta del staff del Interact2Hack (USFQ), pensada primero para celular y con versión de escritorio. Los datos viven en Supabase (Auth, PostgreSQL con RLS y Realtime): dos dispositivos ven lo mismo en vivo. Proyecto final de Desarrollo Web 2.
 
+## // Integrantes
+
+- Justin Peñafiel (USFQ). El equipo es de una persona, así que todo el historial es suyo y de la IA que lo ayudó (ver «Qué se hizo con IA»).
+
 ## // Dirección publicada
 
-https://interact2hack-staff.vercel.app (Vercel, despliega `main`). Si pide iniciar sesión en Vercel, es porque la protección del proyecto sigue activa (ver `docs/deuda-tecnica.md`, D-13). La demostración también corre local, con los comandos de abajo.
+https://interact2hack-staff.vercel.app (Vercel, despliega `main`). Abre sin cuenta de Vercel. Las credenciales de los usuarios de prueba (1 administrador y 1 de staff) se entregan en D2L, no están en el repositorio. La app también corre local, con los comandos de abajo.
 
 ## // Cómo correrlo
 
@@ -22,6 +26,8 @@ npm run e2e
 Para verlo en el celular (misma red wifi que la compu): `npm run dev -- --host` y abre en el celular la dirección «Network» que muestra la terminal.
 
 ## // Cuentas de ejemplo
+
+Son las cuentas de los datos de ejemplo del evento. Las de revisión del docente son otras y van en D2L.
 
 | Cuenta | Correo |
 | --- | --- |
@@ -50,15 +56,17 @@ Las contraseñas de ejemplo no están en el repositorio: se entregan aparte. No 
 - Orientación (spec 11): el staff ve arriba la tarjeta «Ahora» con la tarea que le toca y cuántos pasos faltan; el administrador ve «Necesita tu atención» con qué hacer en cada caso. Los avisos de por vencer se resumen en uno solo, el paso que sigue lleva «Sigue», el botón «Ayuda» explica cada estado y una guía de tres pasos sale la primera vez (se reabre desde Perfil).
 - Barra inferior tipo Instagram (spec 10): icono relleno en el destino activo, se esconde al bajar y vuelve al subir, y tocar el destino activo sube al inicio.
 - Escritorio (1024 px o más): la barra se vuelve menú lateral, las tarjetas van en rejilla, el detalle del staff sale como panel a la derecha y las hojas como ventana centrada.
-- Marcas «Por confirmar con el cliente · S-xx» donde la app aplica un supuesto abierto del PRD.
+- Recorrido guiado de primera vez, tablero con tarjetas por estado, ficha de cada lugar con «Cómo llegar», prioridad, buscador y «Mi día» (specs 13 a 16).
+- Trabajo sin conexión: el staff marca pasos y anota sin señal, se envía al volver, y la app se instala y abre sin conexión (spec 17).
+- Reportar un problema: el staff avisa al administrador, que lo marca «Visto» (spec 18).
 - Tema claro y oscuro, y con «reducir movimiento» del sistema nada se desliza ni gira.
-- Reglas en `src/dominio/` con 114 pruebas (Vitest) y 8 pruebas de punta a punta (Playwright).
+- Reglas en `src/dominio/` con 171 pruebas (Vitest) y 44 pruebas de punta a punta (Playwright), comprobadas el 13-dic.
 
 ## // Qué no incluye
 
 - Envío de correos propios: el correo de recuperar contraseña lo manda Supabase Auth; el de credenciales (R4) todavía no se envía (deuda D-03).
 - Evidencia al completar una tarea (R28).
-- Puntos abiertos con el cliente (supuestos S-xx del PRD, entre ellos el mapa S-30, el inicio animado S-31 y la orientación S-32): la app los marca «Por confirmar con el cliente» y no los decide.
+- Puntos que el cliente no llegó a decidir (S-26 a S-32 del PRD): el equipo los resolvió con el supuesto escrito en el PRD y quedan anotados en `docs/cliente/demo-2-dic.md`. No hubo más sesiones con el cliente.
 
 ## // Cómo se construyó y dónde está cada cosa
 
@@ -77,7 +85,7 @@ Las contraseñas de ejemplo no están en el repositorio: se entregan aparte. No 
 
 ## // Qué se hizo con IA y qué se verificó
 
-La IA (Claude) escribió el prototipo, el PRD, el DESIGN.md, las specs, los wireframes, el esquema de base de datos y este README, a partir de lo que dijo el cliente y de las instrucciones de Justin Peñafiel. Lo comprobado de verdad: el 2 de diciembre, `npm test`, `npm run build`, un recorrido con Playwright a 390 px por cada spec con sus capturas y las pruebas de RLS en un PostgreSQL local. Del 9 al 10 de diciembre (specs 05 a 10), las pruebas de cada migración en el Supabase real (`supabase/pruebas/spec-*.sql`), 94 pruebas de dominio, 8 de punta a punta y las capturas de cada spec. Lo que no se comprobó está en el apartado «Resultados» de cada spec y en `docs/deuda-tecnica.md`. La revisión humana de cada pull request es de Justin.
+La IA (Claude) escribió el prototipo, el PRD, el DESIGN.md, las specs, los wireframes, el esquema de base de datos y este README, a partir de lo que dijo el cliente y de las instrucciones de Justin Peñafiel. Lo comprobado de verdad: el 2 de diciembre, `npm test`, `npm run build`, un recorrido con Playwright a 390 px por cada spec con sus capturas y las pruebas de RLS en un PostgreSQL local. Del 9 al 11 de diciembre (specs 05 a 18), las pruebas de cada migración en el Supabase real (`supabase/pruebas/spec-*.sql`), las pruebas de dominio y de punta a punta y las capturas de cada spec. Lo que no se comprobó está en el apartado «Resultados» de cada spec y en `docs/deuda-tecnica.md`. La revisión humana de cada pull request es de Justin.
 
 ## // Seguridad
 
